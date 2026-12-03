@@ -225,3 +225,9 @@ table.data tbody tr[class] { cursor: pointer; }
 .rs-sources h4 { margin: 14px 0 6px; font-size: 13px; color: var(--text-secondary); }
 .rs-sources ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
 .rs-sources a { color: var(--accent); }
+/* Keep wide tables inside their card instead of stretching the page (and the chart with it) */
+.view > *, .stage > *, .tk-grid > *, .card, .table-wrap { min-width: 0; }
+@media (max-width: 900px) { .view { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+/* Pentagon never larger than a comfortable size, even when the layout stacks to one column */
+.chart-card .chart-wrap svg { max-width: 560px; max-height: 58vh; margin: 0 auto; }
