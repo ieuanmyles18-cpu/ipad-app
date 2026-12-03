@@ -31,6 +31,7 @@
       <button role="tab" data-view="adhesives" data-mode="composite" aria-selected="true">Adhesives</button>
       <button role="tab" data-view="plies" data-mode="composite" aria-selected="false">Ply builder</button>
       <button role="tab" data-view="catalog" data-mode="composite" aria-selected="false">Prepregs &amp; resins</button>
+      <button role="tab" data-view="tooling" data-mode="composite" aria-selected="false">Tooling fits</button>
       <button role="tab" data-view="fasteners" data-mode="mechanical" aria-selected="false" hidden>Fasteners</button>
       <button role="tab" data-view="materials" data-mode="mechanical" aria-selected="false" hidden>Materials</button>
       <button role="tab" data-view="toolkit" data-mode="mechanical" aria-selected="false" hidden>Toolkit</button>
@@ -173,11 +174,13 @@
   <section id="view-fasteners" class="view" data-view="fasteners" hidden></section>
   <section id="view-materials" class="view" data-view="materials" hidden></section>
   <section id="view-toolkit" class="view tool" data-view="toolkit" hidden></section>
+  <section id="view-tooling" class="view tool" data-view="tooling" hidden></section>
 </main>
 
 <dialog id="sheet"><div class="sheet-body"><button class="close" id="sheet-close" aria-label="Close">✕</button><div id="sheet-content"></div></div></dialog>
 <div id="tip" class="tip" role="status" hidden></div>
 <script src="app.js"></script>
 <script src="mech.js"></script>
+<script src="thermal.js"></script>
 </body>
 </html>

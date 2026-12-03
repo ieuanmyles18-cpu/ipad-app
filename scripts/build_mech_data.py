@@ -142,6 +142,18 @@ M("ptfe", "PTFE (virgin)", "Plastic", "typical grade", 10, "Yield (approximate)"
 M("pc", "Polycarbonate", "Plastic", "typical grade", 62, "Yield", 65, 2.35, 1.20, 110, 115, "Approximate continuous use", "Transparent and very impact resistant; sensitive to some solvents.")
 M("abs", "ABS", "Plastic", "typical grade", 42, "Yield", 44, 2.3, 1.05, 20, 80, "Approximate continuous use", "Easy to mould and machine; housings.")
 
+# Coefficient of thermal expansion (µm/m·K, about 20–100 °C) and Poisson's ratio for the thermal fit tools.
+# Typical handbook values unless an RS document gave one (src).
+CTE = {"s275": (12, .3), "s355": (12, .3), "c45": (11.5, .3), "42crmo4": (12, .3), "34crnimo6": (12, .3), "1.4301": (17, .3), "1.4404": (16, .3),
+       "6082-t6": (23.4, .33), "6061-t6": (23.6, .33), "7075-t6": (23.4, .33), "2024-t3": (23.2, .33), "5083-h111": (24.2, .33), "ti64": (8.6, .34),
+       "cw614n": (20.9, .35), "gjl250": (11, .26), "gjs400": (12.5, .28), "pa66": (80, .4), "pa66gf30": (25, .4), "pom": (110, .38),
+       "pomh": (110, .38, "rs-pomh"), "pa6c": (55, .4, "rs-pa6"), "peek": (50, .4, "rs-peek"), "uhmwpe": (200, .45), "ptfe": (120, .46), "pc": (65, .37), "abs": (85, .35)}
+for m in mats:
+    c = CTE[m["id"]]
+    src = c[2] if len(c) > 2 else None
+    m["properties"]["cte_umK"] = P(c[0], "µm/m·K", ("CLTE from RS datasheet (ISO 11359)" if src else "Typical CTE, 20–100 °C (handbook value)"), src=src)
+    m["properties"]["poisson"] = P(c[1], "", "Typical Poisson's ratio")
+
 (ROOT / "materials.json").write_text(json.dumps({
     "_about": "Engineering materials for mechanical design. Values with a source are from an RS Components document; the rest are minimum values from the standard named, or typical values. Verify before design use.",
     "sources": SOURCES,

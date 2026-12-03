@@ -61,7 +61,7 @@ document.addEventListener('scroll', hideTip, { passive: true });
 
 // ---------- tabs ----------
 const tabs = document.querySelectorAll('.tabs button');
-const MODES = { composite: ['adhesives', 'plies', 'catalog'], mechanical: ['fasteners', 'materials', 'toolkit'] };
+const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling'], mechanical: ['fasteners', 'materials', 'toolkit'] };
 let mode = MODES[store.get('mode')] ? store.get('mode') : 'composite';
 function setView(v) {
   tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
@@ -347,6 +347,26 @@ function plyArealMass(p, t) { // cured g/m2
   return { m: null, how: '' };
 }
 
+// Ply thermal expansion (1/K) from micromechanics: no prepreg data sheet here gives CTE, so this is an estimate.
+// Fibre: axial modulus Ef (GPa), axial and transverse CTE (µm/m·K, published for T300/T700/IM7/AS4; others assumed),
+// transverse modulus Ef2, Poisson. Matrix: cured epoxy Em 3.2 GPa, αm 55 µm/m·K, νm 0.35.
+const FIBRE_CTE = {
+  T300: [230, -0.41, 7, 15, 0.2], T700: [230, -0.38, 7, 15, 0.2], HTS: [240, -0.1, 7, 15, 0.2], HTS40: [240, -0.1, 7, 15, 0.2],
+  TR50S: [240, -0.4, 7, 15, 0.2], IM7: [276, -0.64, 7, 15, 0.2], AS4C: [231, -0.63, 7, 15, 0.2], 'E-glass': [73, 5.0, 5.0, 73, 0.22] };
+const MATRIX = { Em: 3.2, am: 55, vm: 0.35 };
+function plyCTE(p) {
+  const f = p.reinforcement.fibre, F = FIBRE_CTE[f] || (/glass/i.test(f) ? FIBRE_CTE['E-glass'] : FIBRE_CTE.T300);
+  let vf = p.fibreVolume_pct?.value / 100;
+  if (!vf && p.curedPlyThickness_mm && p.reinforcement.faw_gsm) vf = p.reinforcement.faw_gsm / (p.reinforcement.fibreDensity_gcc * 1000 * p.curedPlyThickness_mm);
+  if (!vf) vf = /glass/i.test(f) ? 0.5 : 0.55;
+  const [Ef, af1, af2, Ef2, vf_] = F, { Em, am, vm } = MATRIX, Vm = 1 - vf;
+  const E1 = Ef * vf + Em * Vm, a1 = (Ef * af1 * vf + Em * am * Vm) / E1;
+  const xi = 2, eta = (Ef2 / Em - 1) / (Ef2 / Em + xi), E2 = Em * (1 + xi * eta * vf) / (1 - eta * vf);
+  const v12 = vf_ * vf + vm * Vm, a2 = (1 + vf_) * af2 * vf + (1 + vm) * am * Vm - a1 * v12; // Schapery
+  const woven = !/UD/i.test(p.reinforcement.form);
+  if (woven) { const a = (E1 * a1 + E2 * a2) / (E1 + E2); return { a1: a, a2: a, woven, vf }; } // balanced 0/90 equivalent
+  return { a1, a2, woven, vf };
+}
 function Qmat(L) { // MPa
   const E1 = L.E1_GPa * 1000, E2 = L.E2_GPa * 1000, G = L.G12_GPa * 1000, v12 = L.v12, v21 = v12 * E2 / E1, d = 1 - v12 * v21;
   return { Q11: E1 / d, Q22: E2 / d, Q12: v12 * E2 / d, Q66: G };
@@ -396,7 +416,15 @@ function analyse() {
     }
   }
   const a = inv3(A), d = inv3(D);
-  const eng = { Ex: 1 / (h * a[0][0]), Ey: 1 / (h * a[1][1]), Gxy: 1 / (h * a[2][2]), vxy: -a[0][1] / a[0][0], Efx: 12 / (h ** 3 * d[0][0]), Efy: 12 / (h ** 3 * d[1][1]) };
+  // laminate CTE: alpha = A^-1 · Σ Qbar·alpha_ply(θ)·t  (free expansion, per kelvin)
+  const NT = [0, 0, 0];
+  for (const l of layers) {
+    const c = plyCTE(l.p), t = l.angle * Math.PI / 180, m = Math.cos(t), n = Math.sin(t);
+    const ax = [c.a1 * m * m + c.a2 * n * n, c.a1 * n * n + c.a2 * m * m, 2 * (c.a1 - c.a2) * m * n];
+    for (let i = 0; i < 3; i++) NT[i] += (l.Qb[i][0] * ax[0] + l.Qb[i][1] * ax[1] + l.Qb[i][2] * ax[2]) * l.t;
+  }
+  const cte = [0, 1, 2].map(i => a[i][0] * NT[0] + a[i][1] * NT[1] + a[i][2] * NT[2]); // µm/m·K
+  const eng = { ax: cte[0], ay: cte[1], Ex: 1 / (h * a[0][0]), Ey: 1 / (h * a[1][1]), Gxy: 1 / (h * a[2][2]), vxy: -a[0][1] / a[0][0], Efx: 12 / (h ** 3 * d[0][0]), Efy: 12 / (h ** 3 * d[1][1]) };
   const ABD = [0, 1, 2].map(i => [...A[i], ...B[i]]).concat([0, 1, 2].map(i => [...B[i], ...D[i]]));
   const L = plyState.loads;
   const loadVec = [L.Nx, L.Ny, L.Nxy, L.Mx, L.My, L.Mxy].map(Number);
@@ -716,6 +744,7 @@ function renderPlyResults() {
     tile('Gxy', fmt(r.eng.Gxy / 1000, 1), 'GPa', 'in-plane'),
     tile('νxy', fmt(r.eng.vxy, 3), '', 'in-plane'),
     tile('Flexural Ex', fmt(r.eng.Efx / 1000, 1), 'GPa', 'from D matrix'),
+    tile('CTE αx / αy', `≈ ${fmt(r.eng.ax, 1)} / ${fmt(r.eng.ay, 1)}`, 'µm/m·K', 'estimate: micromechanics + CLT, no TDS value'),
     r.hasLoad ? tile('First-ply failure RF', fpfTxt, '', r.fpf ? `ply ${r.layers.indexOf(r.fpf.layer) + 1} (${angleLabel(r.fpf.layer.angle)}) · ${r.fpf.mode}` : '', r.fpf && r.fpf.R < 1 ? 'status-fail' : '')
       : tile('First-ply failure RF', '–', '', 'enter a load'),
     r.hasLoad && r.fpf && Number.isFinite(r.fpf.R) && +L.Nx ? tile('FPF stress (Nx)', fmt(r.fpf.R * L.Nx / r.h, 0), 'MPa', 'laminate average') : null,
@@ -870,7 +899,7 @@ Promise.all([fetch('data/adhesives.json').then(r => r.json()), fetch('data/prepr
   document.querySelector('main').prepend(el('div', { class: 'card', text: 'Could not load the material data: ' + err.message }));
 });
 
-window.CMS = { el, sv, fmt, store, showTip, hideTip, openSheet, setView, clamp, SERIES };
+window.CMS = { laminate: () => { const r = analyse(); return r ? { ax: r.eng.ax, ay: r.eng.ay, h: r.h, n: r.layers.length, label: `Ply builder layup (${r.layers.length} plies, ${fmt(r.h, 2)} mm)` } : null; }, el, sv, fmt, store, showTip, hideTip, openSheet, setView, clamp, SERIES };
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

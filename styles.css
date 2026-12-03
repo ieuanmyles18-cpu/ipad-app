@@ -234,3 +234,22 @@ table.data tbody tr[class] { cursor: pointer; }
 .tk-col { display: grid; gap: 16px; min-width: 0; }
 .draw-controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .chart-card.drawing .chart-wrap svg { max-width: 640px; max-height: none; }
+/* thermal fits */
+.tk-controls.two { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.mat-pick { display: grid; gap: 6px; }
+.mat-info { font-size: 11px; line-height: 1.4; }
+.custom-cte { display: flex; gap: 8px; align-items: center; }
+.custom-cte[hidden] { display: none; }
+.th-verdict { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: #1f242b; font-size: 13px; line-height: 1.5; }
+.th-verdict.bad { background: rgba(220,60,61,.14); }
+.th-verdict.good { background: rgba(10,172,35,.12); }
+.th-press { margin: 10px 0; font-size: 14px; }
+.th-press summary { cursor: pointer; color: var(--text-secondary); padding: 6px 0; }
+td.warn { color: #ffb3b3; }
+.th-legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 8px; font-size: 12px; }
+.th-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.th-card .chart-wrap { margin-top: 12px; }
+.th-legend .swatch, .tip .swatch { display: inline-block; width: 14px; height: 0; border-top: 2px solid; margin-right: 6px; vertical-align: middle; }
+.tip .tv .swatch { margin-right: 6px; }
+.tk-controls[hidden] { display: none; }
+.tk-controls { align-items: start; }

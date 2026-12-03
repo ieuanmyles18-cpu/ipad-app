@@ -7,12 +7,13 @@ A dark-themed web app for composite and mechanical engineers, made for the iPad 
 - **Ply builder**: stack Toray and SHD prepreg plies at any angle; get cured thickness, areal mass, in-plane and
   flexural stiffness (classical lamination theory) and first-ply failure under your loads (Tsai-Wu or max stress).
 - **Prepregs & resins**: ply material data plus SHD and Delta Preg resin-system catalogues.
+- **Tooling fits**: thermal expansion between room temperature and cure for a bush bonded into a composite tool (pin clearance in the bore, bondline strain, adhesive Tg against the tool temperature) and for a pin in a machined hole (any pin and hole material, oval holes in directional layups), plus datum pin spacing, slot length and tool scale factor. Laminate CTE comes from the Ply builder layup (micromechanics + CLT, marked as an estimate).
 
 A **Composite / Mechanical** switch at the top changes the tabs. Mechanical has:
 
 - **Fasteners**: pentagon comparison of bolt grades (ISO 898-1, ISO 3506-1, ASTM F468) and loads by size.
 - **Materials**: pentagon comparison of steels, stainless, aluminium, titanium, copper alloys, cast irons and plastics.
-- **Toolkit**: thread dimensions and hardware (metric coarse/fine, UNC/UNF) with a dimensioned drawing of the bolt, clearance or counterbored hole and tapped hole, ISO 286 fits with a shaft-in-hole drawing, bolt preload and torque (VDI 2230) and slip-resistant joints (EN 1993-1-8).
+- **Toolkit**: thread dimensions and hardware (metric coarse/fine, UNC/UNF) with a dimensioned drawing of the bolt, clearance or counterbored hole and tapped hole, ISO 286 fits with a shaft-in-hole drawing and the fit at temperature (hole and shaft materials, press-fit pressure, holding torque and hub stress), bolt preload and torque (VDI 2230) and slip-resistant joints (EN 1993-1-8).
 
 Mechanical values were checked against RS Components documents on docs.rs-online.com: properties that match an RS document are tagged **RS** and link to it in the detail sheet; the rest come from the standard named. The bolt toolkit also shows the Bosch reference torque table (μ 0.12) hosted by RS next to the VDI 2230 calculation.
 

@@ -95,6 +95,16 @@
      "value": 350,
      "unit": "°C",
      "conditions": "Approximate: structural strength falls off above about 350 °C"
+    },
+    "cte_umK": {
+     "value": 12,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.3,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -134,6 +144,16 @@
      "value": 350,
      "unit": "°C",
      "conditions": "Approximate: structural strength falls off above about 350 °C"
+    },
+    "cte_umK": {
+     "value": 12,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.3,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -173,6 +193,16 @@
      "value": 350,
      "unit": "°C",
      "conditions": "Approximate"
+    },
+    "cte_umK": {
+     "value": 11.5,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.3,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -212,6 +242,16 @@
      "value": 400,
      "unit": "°C",
      "conditions": "Approximate: keep below the tempering temperature"
+    },
+    "cte_umK": {
+     "value": 12,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.3,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -251,6 +291,16 @@
      "value": 400,
      "unit": "°C",
      "conditions": "Approximate: keep below the tempering temperature"
+    },
+    "cte_umK": {
+     "value": 12,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.3,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -290,6 +340,16 @@
      "value": 800,
      "unit": "°C",
      "conditions": "Approximate oxidation limit in air; strength is much lower when hot"
+    },
+    "cte_umK": {
+     "value": 17,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.3,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -329,6 +389,16 @@
      "value": 800,
      "unit": "°C",
      "conditions": "Approximate oxidation limit in air; strength is much lower when hot"
+    },
+    "cte_umK": {
+     "value": 16,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.3,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -372,6 +442,16 @@
      "value": 150,
      "unit": "°C",
      "conditions": "Approximate: T6 tempers lose strength with long exposure above about 150 °C"
+    },
+    "cte_umK": {
+     "value": 23.4,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.33,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -411,6 +491,16 @@
      "value": 150,
      "unit": "°C",
      "conditions": "Approximate: T6 tempers lose strength with long exposure above about 150 °C"
+    },
+    "cte_umK": {
+     "value": 23.6,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.33,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -450,6 +540,16 @@
      "value": 120,
      "unit": "°C",
      "conditions": "Approximate"
+    },
+    "cte_umK": {
+     "value": 23.4,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.33,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -489,6 +589,16 @@
      "value": 120,
      "unit": "°C",
      "conditions": "Approximate"
+    },
+    "cte_umK": {
+     "value": 23.2,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.33,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -531,6 +641,16 @@
      "value": 65,
      "unit": "°C",
      "conditions": "Approximate: Mg above 3% risks sensitisation with long exposure above 65 °C"
+    },
+    "cte_umK": {
+     "value": 24.2,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.33,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -574,6 +694,16 @@
      "value": 350,
      "unit": "°C",
      "conditions": "Approximate long-term limit; the RS sheet datasheet claims structural integrity up to 400 °C"
+    },
+    "cte_umK": {
+     "value": 8.6,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.34,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -613,6 +743,16 @@
      "value": 200,
      "unit": "°C",
      "conditions": "Approximate"
+    },
+    "cte_umK": {
+     "value": 20.9,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.35,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -652,6 +792,16 @@
      "value": 350,
      "unit": "°C",
      "conditions": "Approximate"
+    },
+    "cte_umK": {
+     "value": 11,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.26,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -691,6 +841,16 @@
      "value": 350,
      "unit": "°C",
      "conditions": "Approximate"
+    },
+    "cte_umK": {
+     "value": 12.5,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.28,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -734,6 +894,16 @@
      "value": 100,
      "unit": "°C",
      "conditions": "Approximate continuous use; RS gives 170 °C maximum operating temperature"
+    },
+    "cte_umK": {
+     "value": 80,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.4,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -773,6 +943,16 @@
      "value": 120,
      "unit": "°C",
      "conditions": "Approximate continuous use"
+    },
+    "cte_umK": {
+     "value": 25,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.4,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -817,6 +997,16 @@
      "unit": "°C",
      "conditions": "RS maximum operating temperature. From RS document",
      "source": "rs-pomc"
+    },
+    "cte_umK": {
+     "value": 110,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.38,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -862,6 +1052,17 @@
      "unit": "°C",
      "conditions": "RS long-term service temperature (150 °C short term); not for water above 60 °C. From RS document",
      "source": "rs-pomh"
+    },
+    "cte_umK": {
+     "value": 110,
+     "unit": "µm/m·K",
+     "conditions": "CLTE from RS datasheet (ISO 11359)",
+     "source": "rs-pomh"
+    },
+    "poisson": {
+     "value": 0.38,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -905,6 +1106,17 @@
      "value": 100,
      "unit": "°C",
      "conditions": "Approximate continuous use; RS gives 180 °C maximum operating temperature"
+    },
+    "cte_umK": {
+     "value": 55,
+     "unit": "µm/m·K",
+     "conditions": "CLTE from RS datasheet (ISO 11359)",
+     "source": "rs-pa6"
+    },
+    "poisson": {
+     "value": 0.4,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -950,6 +1162,17 @@
      "unit": "°C",
      "conditions": "RS long-term service temperature (300 °C short term). From RS document",
      "source": "rs-peek"
+    },
+    "cte_umK": {
+     "value": 50,
+     "unit": "µm/m·K",
+     "conditions": "CLTE from RS datasheet (ISO 11359)",
+     "source": "rs-peek"
+    },
+    "poisson": {
+     "value": 0.4,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -989,6 +1212,16 @@
      "value": 80,
      "unit": "°C",
      "conditions": "Approximate continuous use"
+    },
+    "cte_umK": {
+     "value": 200,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.45,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -1028,6 +1261,16 @@
      "value": 260,
      "unit": "°C",
      "conditions": "Approximate continuous use"
+    },
+    "cte_umK": {
+     "value": 120,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.46,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -1067,6 +1310,16 @@
      "value": 115,
      "unit": "°C",
      "conditions": "Approximate continuous use"
+    },
+    "cte_umK": {
+     "value": 65,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.37,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   },
@@ -1106,6 +1359,16 @@
      "value": 80,
      "unit": "°C",
      "conditions": "Approximate continuous use"
+    },
+    "cte_umK": {
+     "value": 85,
+     "unit": "µm/m·K",
+     "conditions": "Typical CTE, 20–100 °C (handbook value)"
+    },
+    "poisson": {
+     "value": 0.35,
+     "unit": "",
+     "conditions": "Typical Poisson's ratio"
     }
    }
   }

@@ -273,7 +273,7 @@ const MAX = [
   { key: 'elongation_pct', label: 'Ductility', unit: '%', min: 0.5, max: 400, scale: 'log', better: 'high', show: v => fmt(v, v < 10 ? 1 : 0) + ' %', range: 'elongation 0.5–400 %, log' },
   { key: 'tmax_C', label: 'Heat', unit: '°C', min: 0, max: 800, better: 'high', show: v => fmt(v, 0) + ' °C', range: 'max service 0–800 °C' },
 ];
-const LABELS_M = { yield_MPa: 'Yield / proof strength', tensile_MPa: 'Tensile strength', modulus_GPa: "Young's modulus", density_gcc: 'Density', elongation_pct: 'Elongation at break', tmax_C: 'Max service temperature' };
+const LABELS_M = { cte_umK: 'Thermal expansion (CTE)', poisson: "Poisson's ratio", yield_MPa: 'Yield / proof strength', tensile_MPa: 'Tensile strength', modulus_GPa: "Young's modulus", density_gcc: 'Density', elongation_pct: 'Elongation at break', tmax_C: 'Max service temperature' };
 
 // =====================================================================
 // TOOLKIT
@@ -539,6 +539,7 @@ function shaftLimits(letter, g, D) { // µm
   if (letter === 'k' && (g < 4 || g > 7)) dev = 0;
   return UPPER.has(letter) ? { es: dev, ei: dev - it } : { ei: dev, es: dev + it };
 }
+window.CMS.fits = { itv, shaftLimits, LETTERS };
 const PRESETS = [
   ['H11', 'c', 11, 'Loose running', 'Wide commercial tolerances; loose pins and pivots.'],
   ['H9', 'd', 9, 'Free running', 'Large clearance for high speeds, temperature changes or heavy journal pressure.'],
@@ -559,6 +560,7 @@ function fitsTool() {
   const gSel = el('select', {}, ...[5, 6, 7, 8, 9, 10, 11].map(g => opt(g, g, g === st.g)));
   const chips = el('div', { class: 'chips' }), out = el('div'), svg = sv('svg', { viewBox: '0 0 520 260', role: 'img', 'aria-label': 'Tolerance zone diagram' }), notes = el('p', { class: 'note' });
   const fsvg = sv('svg', { viewBox: '0 0 640 300', role: 'img', 'aria-label': 'Shaft in hole drawing' });
+  const thermal = window.THERM ? window.THERM.fitTempBlock() : null;
   function renderChips() {
     chips.replaceChildren(...PRESETS.map(([h, l, g, name]) => el('button', { class: 'chip', 'aria-pressed': String(st.hole === +h.slice(1) && st.letter === l && st.g === g),
       text: `${h}/${l}${g} · ${name}`, onclick: () => { st.hole = +h.slice(1); st.letter = l; st.g = g; holeSel.value = st.hole; letSel.value = l; gSel.value = g; render(); } })));
@@ -591,6 +593,7 @@ function fitsTool() {
       ...[[H.ES, 120], [H.EI, 120], [s.es, 300], [s.ei, 300]].map(([v, x]) => sv('text', { x: x - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11, text: `${v > 0 ? '+' : ''}${v}` })));
     fsvg.replaceChildren(...fitDrawing(D, `H${st.hole}  Ø${mmv(H.EI)}–${mmv(H.ES)}`, `${st.letter}${st.g}  Ø${mmv(s.ei)}–${mmv(s.es)}`, cMin, cMax,
       (cMin >= 0 ? `Clearance fit: ${(cMin / 1000).toFixed(3)} to ${(cMax / 1000).toFixed(3)} mm` : cMax <= 0 ? `Interference fit: ${(-cMax / 1000).toFixed(3)} to ${(-cMin / 1000).toFixed(3)} mm` : `Transition fit: up to ${(-cMin / 1000).toFixed(3)} mm interference or ${(cMax / 1000).toFixed(3)} mm clearance`) + ' · gap exaggerated'));
+    if (thermal) thermal.update({ D, hole: H, shaft: s, name: `Ø${fmt(D)} H${st.hole}/${st.letter}${st.g}` });
     const parts = [preset ? `${fitName}: ${preset[4]}` : `${fitName}.`];
     if (cMin < 0) {
       const dT = (Math.abs(cMin) / 1000 + 0.001 * D) / (11.5e-6 * D);
@@ -604,10 +607,10 @@ function fitsTool() {
   gSel.addEventListener('change', e => { st.g = +e.target.value; render(); });
   render();
   return el('div', { class: 'tk-grid' },
-    el('div', { class: 'card' },
+    el('div', { class: 'tk-col' }, el('div', { class: 'card' },
       el('div', { class: 'card-head' }, el('h2', { text: 'ISO 286 hole-basis fits' })),
       el('div', { class: 'tk-controls' }, field('Nominal size (mm)', dIn), field('Hole', holeSel), field('Shaft deviation', letSel), field('Shaft grade (IT)', gSel)),
-      el('div', { class: 'field', style: 'margin:10px 0' }, 'Preferred fits', chips), out, notes),
+      el('div', { class: 'field', style: 'margin:10px 0' }, 'Preferred fits', chips), out, notes), thermal ? thermal.node : null),
     el('div', { class: 'tk-col' }, el('div', { class: 'card chart-card drawing' }, el('div', { class: 'card-head' }, el('h2', { text: 'Shaft and hole' })), el('div', { class: 'chart-wrap' }, fsvg)),
     el('div', { class: 'card chart-card' }, el('div', { class: 'card-head' }, el('h2', { text: 'Tolerance zones (µm)' })), el('div', { class: 'chart-wrap' }, svg),
       el('p', { class: 'note', text: 'Limits from the ISO 286-1 IT grades and ISO 286-2 fundamental deviations, for sizes up to 500 mm. Check against the standard tables before releasing a drawing.' }))));
