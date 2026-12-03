@@ -75,6 +75,7 @@
         "fibreDensity_gcc": 1.82,
         "fibreDensitySource": "fibre-typical"
       },
+      "resinDensity_gcc": 1.17,
       "resinContent_wt_pct": 35,
       "fibreVolume_pct": {
         "value": 60,
@@ -111,6 +112,7 @@
         "fibreDensity_gcc": 1.82,
         "fibreDensitySource": "fibre-typical"
       },
+      "resinDensity_gcc": 1.17,
       "resinContent_wt_pct": 35,
       "fibreVolume_pct": {
         "value": 60,
@@ -147,6 +149,7 @@
         "fibreDensity_gcc": 1.77,
         "fibreDensitySource": "fibre-typical"
       },
+      "resinDensity_gcc": 1.21,
       "resinContent_wt_pct": null,
       "fibreVolume_pct": {
         "value": 60,
@@ -182,6 +185,7 @@
         "fibreDensity_gcc": 1.77,
         "fibreDensitySource": "fibre-typical"
       },
+      "resinDensity_gcc": 1.21,
       "resinContent_wt_pct": null,
       "fibreVolume_pct": {
         "value": 60,
@@ -217,6 +221,7 @@
         "fibreDensity_gcc": 2.58,
         "fibreDensitySource": "fibre-typical"
       },
+      "resinDensity_gcc": 1.21,
       "resinContent_wt_pct": 39,
       "fibreVolume_pct": {
         "value": 50,
@@ -252,6 +257,7 @@
         "fibreDensity_gcc": 1.78,
         "fibreDensitySource": "fibre-typical"
       },
+      "resinDensity_gcc": 1.3,
       "resinContent_wt_pct": 36,
       "fibreVolume_pct": {
         "value": 60,
@@ -288,6 +294,7 @@
         "fibreDensity_gcc": 1.78,
         "fibreDensitySource": "fibre-typical"
       },
+      "resinDensity_gcc": 1.3,
       "resinContent_wt_pct": 36,
       "fibreVolume_pct": {
         "value": 60,
@@ -324,6 +331,7 @@
         "fibreDensity_gcc": 1.78,
         "fibreDensitySource": "fibre-typical"
       },
+      "resinDensity_gcc": 1.3,
       "resinContent_wt_pct": null,
       "fibreVolume_pct": {
         "value": 60,
@@ -359,6 +367,7 @@
         "fibreDensity_gcc": 1.76,
         "fibreDensitySource": "fibre-typical"
       },
+      "resinDensity_gcc": null,
       "resinContent_wt_pct": 42,
       "fibreVolume_pct": {
         "value": 49.41,
@@ -394,6 +403,7 @@
         "fibreDensity_gcc": 1.77,
         "fibreDensitySource": "fibre-typical"
       },
+      "resinDensity_gcc": null,
       "resinContent_wt_pct": 42,
       "fibreVolume_pct": {
         "value": 48.79,
@@ -429,6 +439,7 @@
         "fibreDensity_gcc": 1.76,
         "fibreDensitySource": "fibre-typical"
       },
+      "resinDensity_gcc": null,
       "resinContent_wt_pct": 42,
       "fibreVolume_pct": {
         "value": 54.99,
@@ -464,6 +475,7 @@
         "fibreDensity_gcc": 2.58,
         "fibreDensitySource": "fibre-typical"
       },
+      "resinDensity_gcc": null,
       "resinContent_wt_pct": 42,
       "fibreVolume_pct": null,
       "curedPlyThickness_mm": null,

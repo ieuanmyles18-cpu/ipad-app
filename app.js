@@ -1,0 +1,675 @@
+/* Composite Material Selector - no build step, no dependencies.
+   Data: data/adhesives.json, data/prepregs.json (values transcribed from supplier data sheets). */
+(() => {
+'use strict';
+
+// ---------- helpers ----------
+const $ = (s, r = document) => r.querySelector(s);
+const SVGNS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null) n.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return n;
+}
+function sv(tag, attrs = {}, ...kids) {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null) continue;
+    if (k === 'text') n.textContent = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c) n.append(c);
+  return n;
+}
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+function fmt(v, d) {
+  if (v == null || Number.isNaN(v)) return '–';
+  if (Math.abs(v) < 0.005) v = 0;
+  if (d == null) d = Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2;
+  return Number(v).toLocaleString('en-GB', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+}
+function fmtHours(h) {
+  if (h == null) return '–';
+  if (h < 1) return fmt(h * 60, 0) + ' min';
+  return fmt(h, h < 10 ? 1 : 0) + ' h';
+}
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('cms.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('cms.' + k, JSON.stringify(v)); } catch {} },
+};
+const SERIES = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)'];
+
+// tooltip (enhances; values are also in the tables)
+const tip = $('#tip');
+function showTip(evt, rows) {
+  tip.replaceChildren(...rows);
+  tip.hidden = false;
+  const x = (evt.clientX ?? 0) + 14, y = (evt.clientY ?? 0) + 14;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(x, innerWidth - w - 8) + 'px';
+  tip.style.top = Math.min(y, innerHeight - h - 8) + 'px';
+}
+function hideTip() { tip.hidden = true; }
+document.addEventListener('scroll', hideTip, { passive: true });
+
+// ---------- tabs ----------
+const tabs = document.querySelectorAll('.tabs button');
+function setView(v) {
+  tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+  document.querySelectorAll('.view').forEach(s => { s.hidden = s.dataset.view !== v; });
+  store.set('view', v);
+  hideTip();
+  window.scrollTo(0, 0);
+}
+tabs.forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+// ---------- sheet ----------
+const sheet = $('#sheet');
+$('#sheet-close').addEventListener('click', () => sheet.close());
+sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
+function openSheet(...content) { $('#sheet-content').replaceChildren(...content); sheet.showModal(); }
+
+// =====================================================================
+// ADHESIVES
+// =====================================================================
+const AXES = [
+  { key: 'lapShear_MPa', label: 'Lap shear', unit: 'MPa', min: 0, max: 40, scale: 'lin', better: 'high', show: v => fmt(v) + ' MPa' },
+  { key: 'peel_Nmm', label: 'Peel', unit: 'N/mm', min: 0, max: 16, scale: 'lin', better: 'high', show: v => fmt(v) + ' N/mm' },
+  { key: 'elongation_pct', label: 'Elongation', unit: '%', min: 0.5, max: 100, scale: 'log', better: 'high', show: v => fmt(v) + ' %' },
+  { key: 'handlingTime_h', label: 'Speed', unit: 'time to handle', min: 0.1, max: 24, scale: 'log', better: 'low', show: fmtHours },
+  { key: 'tg_C', label: 'Heat resistance', unit: 'Tg °C', min: 20, max: 120, scale: 'lin', better: 'high', show: v => fmt(v, 0) + ' °C' },
+];
+const AXIS_RANGE = a => a.scale === 'log' ? `${a.min}–${a.max} ${a.unit === 'time to handle' ? 'h' : a.unit}, log` : `${a.min}–${a.max} ${a.unit}`;
+const PROP_LABEL = {
+  lapShear_MPa: 'Lap shear (pentagon)', lapShearLow_MPa: 'Lap shear, cold', lapShearHot_MPa: 'Lap shear, hot', lapShearTDS_MPa: 'Lap shear (full TDS)',
+  lapShearAl_MPa: 'Lap shear, aluminium', peel_Nmm: 'Peel (pentagon)', tPeel_Nmm: 'T-peel', elongation_pct: 'Elongation',
+  workLife_min: 'Work life', handlingTime_h: 'Handling / fixture time', tg_C: 'Glass transition (Tg)', serviceTempMax_C: 'Max service temperature',
+};
+function score(axis, v) {
+  if (v == null) return null;
+  let t = axis.scale === 'log'
+    ? (Math.log(v) - Math.log(axis.min)) / (Math.log(axis.max) - Math.log(axis.min))
+    : (v - axis.min) / (axis.max - axis.min);
+  t = clamp(t, 0, 1);
+  return axis.better === 'low' ? 1 - t : t;
+}
+const val = (a, key) => a.properties?.[key]?.value ?? null;
+
+let ADH = [], SOURCES_A = {};
+const adhState = {
+  q: '', brand: 'All', chem: 'All',
+  sel: store.get('adh.sel', null),
+  w: store.get('adh.w', Object.fromEntries(AXES.map(a => [a.key, 2]))),
+};
+const brandOf = a => a.brand === 'Henkel' ? 'Loctite' : a.brand === 'Huntsman' ? 'Araldite' : '3M';
+const chemOf = a => (a.chemistry || '').split(' ')[0];
+
+function matchScore(a) {
+  let s = 0, w = 0, n = 0;
+  for (const ax of AXES) {
+    const sc = score(ax, val(a, ax.key));
+    if (sc == null) continue;
+    n++;
+    s += sc * adhState.w[ax.key]; w += adhState.w[ax.key];
+  }
+  return { score: w ? s / w : null, n };
+}
+
+function miniRadar(a) {
+  const R = 20, c = 24, n = AXES.length;
+  const svg = sv('svg', { viewBox: '0 0 48 48', 'aria-hidden': 'true' });
+  const pt = (i, r) => [c + r * Math.cos(-Math.PI / 2 + i * 2 * Math.PI / n), c + r * Math.sin(-Math.PI / 2 + i * 2 * Math.PI / n)];
+  svg.append(sv('polygon', { points: AXES.map((_, i) => pt(i, R).join(',')).join(' '), fill: 'none', stroke: '#3a3f47', 'stroke-width': 1 }));
+  const pts = AXES.map((ax, i) => pt(i, R * (score(ax, val(a, ax.key)) ?? 0)).join(','));
+  svg.append(sv('polygon', { points: pts.join(' '), fill: 'rgba(51,140,237,.35)', stroke: '#338ced', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }));
+  return svg;
+}
+
+function renderAdhFilters() {
+  const brands = ['All', '3M', 'Araldite', 'Loctite'];
+  $('#adh-brands').replaceChildren(...brands.map(b => el('button', { class: 'chip', 'aria-pressed': String(adhState.brand === b), text: b,
+    onclick: () => { adhState.brand = b; renderAdhFilters(); renderAdhList(); } })));
+  const chems = ['All', ...new Set(ADH.map(chemOf).filter(Boolean))];
+  $('#adh-chem').replaceChildren(...chems.map(c => el('button', { class: 'chip', 'aria-pressed': String(adhState.chem === c), text: c,
+    onclick: () => { adhState.chem = c; renderAdhFilters(); renderAdhList(); } })));
+}
+
+function renderAdhList() {
+  const q = adhState.q.toLowerCase();
+  let items = ADH.filter(a =>
+    (adhState.brand === 'All' || brandOf(a) === adhState.brand) &&
+    (adhState.chem === 'All' || chemOf(a) === adhState.chem) &&
+    (!q || `${a.brand} ${a.series} ${a.product} ${a.chemistry} ${a.notes || ''}`.toLowerCase().includes(q)));
+  items = items.map(a => ({ a, m: a.status === 'collected' ? matchScore(a) : { score: null, n: 0 } }))
+    .sort((x, y) => (y.m.score ?? -1) - (x.m.score ?? -1));
+  $('#adh-count').textContent = `${items.length} adhesives`;
+  $('#adh-list').replaceChildren(...items.map(({ a, m }) => {
+    const idx = adhState.sel.indexOf(a.id);
+    const pending = a.status !== 'collected';
+    const li = el('li', { class: 'item' + (idx >= 0 ? ' sel' : '') + (pending ? ' pending' : ''), tabindex: pending ? null : 0, role: 'button',
+      'aria-pressed': String(idx >= 0),
+      onclick: e => { if (e.target.closest('.info')) return; if (!pending) toggleAdh(a.id); },
+      onkeydown: e => { if ((e.key === 'Enter' || e.key === ' ') && !pending) { e.preventDefault(); toggleAdh(a.id); } } },
+      pending ? el('div') : miniRadar(a),
+      el('div', {}, el('div', { class: 'name', text: `${a.series} ${a.product}` }),
+        el('div', { class: 'meta', text: pending ? `${a.brand} · data sheet still needed` : `${a.brand} · ${a.chemistry} · ${a.form}` })),
+      pending ? el('span') : null,
+      pending ? el('button', { class: 'info', 'aria-label': 'Details', text: 'i', onclick: () => openAdhSheet(a) })
+        : el('div', { class: 'score' }, el('b', { text: m.score == null ? '–' : fmt(m.score * 100, 0) }), `${m.n}/5 axes`),
+      pending ? null : el('button', { class: 'info', 'aria-label': `Details for ${a.product}`, text: 'i', onclick: () => openAdhSheet(a) }));
+    if (idx >= 0) li.style.setProperty('--sel', SERIES[idx]);
+    return li;
+  }));
+}
+
+function toggleAdh(id) {
+  const i = adhState.sel.indexOf(id);
+  if (i >= 0) adhState.sel.splice(i, 1);
+  else { if (adhState.sel.length >= 3) adhState.sel.shift(); adhState.sel.push(id); }
+  store.set('adh.sel', adhState.sel);
+  renderAdh();
+}
+
+function renderRadar() {
+  const svg = $('#adh-radar');
+  const W = 600, H = 470, cx = 300, cy = 245, R = 160, n = AXES.length;
+  const ang = i => -Math.PI / 2 + i * 2 * Math.PI / n;
+  const pt = (i, r) => [cx + r * Math.cos(ang(i)), cy + r * Math.sin(ang(i))];
+  svg.replaceChildren();
+  for (const f of [0.25, 0.5, 0.75, 1]) {
+    svg.append(sv('polygon', { points: AXES.map((_, i) => pt(i, R * f).join(',')).join(' '), fill: 'none', stroke: 'var(--grid)', 'stroke-width': f === 1 ? 1.2 : 0.8 }));
+  }
+  AXES.forEach((ax, i) => {
+    const [x, y] = pt(i, R);
+    svg.append(sv('line', { x1: cx, y1: cy, x2: x, y2: y, stroke: 'var(--grid)', 'stroke-width': 0.8 }));
+    const [lx, ly] = pt(i, R + 26);
+    const c = Math.cos(ang(i));
+    const anchor = Math.abs(c) < 0.2 ? 'middle' : c > 0 ? 'start' : 'end';
+    const dy = Math.sin(ang(i)) < -0.5 ? -14 : 0;
+    svg.append(sv('text', { x: lx, y: ly + dy, 'text-anchor': anchor, fill: 'var(--text-primary)', 'font-size': 15, 'font-weight': 600, text: ax.label }));
+    svg.append(sv('text', { x: lx, y: ly + dy + 17, 'text-anchor': anchor, fill: 'var(--text-secondary)', 'font-size': 12, text: AXIS_RANGE(ax) + (ax.better === 'low' ? ' (shorter = out)' : '') }));
+  });
+  const sel = adhState.sel.map(id => ADH.find(a => a.id === id)).filter(Boolean);
+  if (!sel.length) {
+    svg.append(sv('text', { x: cx, y: cy + 5, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 15, text: 'Tap adhesives in the list to compare' }));
+  }
+  sel.forEach((a, si) => {
+    const color = SERIES[si];
+    const pts = AXES.map((ax, i) => pt(i, R * (score(ax, val(a, ax.key)) ?? 0)));
+    svg.append(sv('polygon', { points: pts.map(p => p.join(',')).join(' '), fill: color, 'fill-opacity': 0.12, stroke: 'none' }));
+    // edges: dashed when either end has no data
+    AXES.forEach((ax, i) => {
+      const j = (i + 1) % n;
+      const missing = val(a, ax.key) == null || val(a, AXES[j].key) == null;
+      svg.append(sv('line', { x1: pts[i][0], y1: pts[i][1], x2: pts[j][0], y2: pts[j][1], stroke: color, 'stroke-width': 2,
+        'stroke-dasharray': missing ? '5 5' : null, 'stroke-linecap': 'round' }));
+    });
+    AXES.forEach((ax, i) => {
+      const v = val(a, ax.key);
+      const [x, y] = pts[i];
+      if (v != null) svg.append(sv('circle', { cx: x, cy: y, r: 5, fill: color, stroke: 'var(--surface-1)', 'stroke-width': 2 }));
+      const hit = sv('circle', { cx: x, cy: y, r: 14, fill: 'transparent', tabindex: 0, 'aria-label': `${a.product} ${ax.label}: ${v == null ? 'no data' : ax.show(v)}` });
+      const show = e => showTip(e.clientX ? e : { clientX: hit.getBoundingClientRect().x, clientY: hit.getBoundingClientRect().y }, [
+        el('div', { class: 'tv', text: v == null ? 'No data' : ax.show(v) }),
+        el('div', { class: 'tl' }, el('span', { class: 'tk', style: `border-color:${color}` }), `${a.series} ${a.product} · ${ax.label}`)]);
+      hit.addEventListener('pointerenter', show); hit.addEventListener('pointerdown', show);
+      hit.addEventListener('pointerleave', hideTip); hit.addEventListener('focus', show); hit.addEventListener('blur', hideTip);
+      svg.append(hit);
+    });
+  });
+  $('#adh-legend').replaceChildren(...sel.map((a, i) => el('span', { class: 'key' },
+    el('i', { style: `border-color:${SERIES[i]}` }), `${a.series} ${a.product}`,
+    el('button', { 'aria-label': `Remove ${a.product}`, text: '✕', onclick: () => toggleAdh(a.id) }))));
+}
+
+function renderWeights() {
+  $('#adh-weights').replaceChildren(...AXES.map(ax => {
+    const out = el('output', { text: adhState.w[ax.key] });
+    const r = el('input', { type: 'range', min: 0, max: 3, step: 1, value: adhState.w[ax.key], 'aria-label': `${ax.label} weight`,
+      oninput: e => { adhState.w[ax.key] = +e.target.value; out.textContent = e.target.value; store.set('adh.w', adhState.w); renderAdhList(); } });
+    return el('div', { class: 'weight' }, el('span', { text: ax.label }), r, out);
+  }));
+}
+$('#adh-reset').addEventListener('click', () => { AXES.forEach(a => adhState.w[a.key] = 2); store.set('adh.w', adhState.w); renderWeights(); renderAdhList(); });
+
+function renderAdhTable() {
+  const sel = adhState.sel.map(id => ADH.find(a => a.id === id)).filter(Boolean);
+  const t = $('#adh-table');
+  if (!sel.length) { t.replaceChildren(el('tbody', {}, el('tr', {}, el('td', { class: 'na', text: 'Select adhesives to compare.' })))); return; }
+  const head = el('tr', {}, el('th', { text: 'Property' }), ...sel.map((a, i) => el('th', {}, el('span', { class: 'swatch', style: `border-color:${SERIES[i]}` }),
+    el('button', { class: 'link', text: `${a.series} ${a.product}`, onclick: () => openAdhSheet(a) }))));
+  const rows = [];
+  for (const ax of AXES) {
+    const vals = sel.map(a => val(a, ax.key));
+    const present = vals.filter(v => v != null);
+    const best = present.length > 1 ? (ax.better === 'low' ? Math.min(...present) : Math.max(...present)) : null;
+    rows.push(el('tr', {}, el('th', { text: `${ax.label} (${ax.unit})` }), ...sel.map((a, i) => {
+      const p = a.properties[ax.key];
+      return el('td', {}, el('div', { class: vals[i] == null ? 'na' : vals[i] === best ? 'best' : '', text: vals[i] == null ? 'no data' : ax.show(vals[i]) }),
+        p ? el('div', { class: 'cond', style: 'color:var(--text-secondary);font-size:12px', text: p.conditions }) : null);
+    })));
+  }
+  const extra = [['workLife_min', v => fmt(v) + ' min'], ['lapShearHot_MPa', v => fmt(v) + ' MPa'], ['tPeel_Nmm', v => fmt(v) + ' N/mm']];
+  for (const [k, f] of extra) {
+    if (!sel.some(a => a.properties[k])) continue;
+    rows.push(el('tr', {}, el('th', { text: PROP_LABEL[k] }), ...sel.map(a => {
+      const p = a.properties[k];
+      return el('td', {}, el('div', { class: p ? '' : 'na', text: p ? f(p.value) : '–' }), p ? el('div', { style: 'color:var(--text-secondary);font-size:12px', text: p.conditions }) : null);
+    })));
+  }
+  rows.push(el('tr', {}, el('th', { text: 'Chemistry / form' }), ...sel.map(a => el('td', { text: `${a.chemistry} · ${a.form}` }))));
+  t.replaceChildren(el('thead', {}, head), el('tbody', {}, rows));
+}
+
+function srcLine(s) {
+  if (!s) return null;
+  return el('div', { class: 'meta' }, `${s.title} (${s.revision}) · ${s.host}`, s.url ? el('span', {}, ' · ', el('a', { href: s.url, target: '_blank', rel: 'noopener', text: 'open PDF' })) : null);
+}
+function openAdhSheet(a) {
+  const props = Object.entries(a.properties || {});
+  const used = [...new Set(props.map(([, p]) => p.source))];
+  openSheet(
+    el('h3', { text: `${a.brand} ${a.series} ${a.product}` }),
+    el('div', { class: 'meta', text: [a.chemistry, a.form, a.variant].filter(Boolean).join(' · ') }),
+    a.notes ? el('p', { class: 'note', text: a.notes }) : null,
+    props.length ? el('div', { class: 'table-wrap' }, el('table', { class: 'data' },
+      el('thead', {}, el('tr', {}, el('th', { text: 'Property' }), el('th', { text: 'Value' }), el('th', { text: 'Conditions' }))),
+      el('tbody', {}, props.map(([k, p]) => el('tr', {}, el('td', { text: PROP_LABEL[k] || k }),
+        el('td', { class: 'num', text: k === 'handlingTime_h' ? fmtHours(p.value) : `${fmt(p.value)} ${p.unit === 'C' ? '°C' : p.unit}` }),
+        el('td', { class: 'cond', text: p.conditions })))))) : el('p', { class: 'note', text: 'No values collected yet: the data sheet is still needed.' }),
+    el('h4', { text: 'Sources', style: 'margin:16px 0 4px' }),
+    ...used.map(s => srcLine(SOURCES_A[s])),
+    el('p', { class: 'note', text: 'Typical manufacturer values, not for specification. Confirm against the current data sheet before design use.' }));
+}
+
+function renderAdh() { renderAdhList(); renderRadar(); renderAdhTable(); }
+$('#adh-search').addEventListener('input', e => { adhState.q = e.target.value; renderAdhList(); });
+
+// =====================================================================
+// PLY BUILDER (classical lamination theory)
+// =====================================================================
+let PLIES = [], SOURCES_P = {};
+const plyState = {
+  mat: store.get('ply.mat', null), angle: 0,
+  stack: store.get('ply.stack', null), sym: store.get('ply.sym', true),
+  loads: store.get('ply.loads', { Nx: 100, Ny: 0, Nxy: 0, Mx: 0, My: 0, Mxy: 0 }),
+  crit: store.get('ply.crit', 'tsaiwu'),
+};
+const matById = id => PLIES.find(p => p.id === id);
+const shortName = p => `${p.resinSystem} ${p.reinforcement.fibre} ${p.reinforcement.form.split(' ')[0]}`;
+
+function plyThickness(p) {
+  if (p.curedPlyThickness_mm) return { t: p.curedPlyThickness_mm, how: 'measured (TDS)' };
+  const r = p.reinforcement, vf = p.fibreVolume_pct?.value;
+  if (r.faw_gsm && r.fibreDensity_gcc && vf) return { t: r.faw_gsm / (r.fibreDensity_gcc * 1000 * vf / 100), how: `FAW / (ρf·Vf) at ${vf}% Vf (${p.fibreVolume_pct.basis})` };
+  return { t: null, how: 'not available' };
+}
+function plyArealMass(p, t) { // cured g/m2
+  const r = p.reinforcement;
+  if (p.resinContent_wt_pct) return { m: r.faw_gsm / (1 - p.resinContent_wt_pct / 100), how: 'FAW / (1 − resin content)' };
+  if (p.resinDensity_gcc && r.fibreDensity_gcc && t) {
+    const vf = r.faw_gsm / (r.fibreDensity_gcc * 1000 * t);
+    return { m: r.faw_gsm + p.resinDensity_gcc * 1000 * t * (1 - vf), how: 'FAW + resin filling the cured ply (no voids)' };
+  }
+  return { m: null, how: '' };
+}
+
+function Qmat(L) { // MPa
+  const E1 = L.E1_GPa * 1000, E2 = L.E2_GPa * 1000, G = L.G12_GPa * 1000, v12 = L.v12, v21 = v12 * E2 / E1, d = 1 - v12 * v21;
+  return { Q11: E1 / d, Q22: E2 / d, Q12: v12 * E2 / d, Q66: G };
+}
+function Qbar(Q, deg) {
+  const t = deg * Math.PI / 180, m = Math.cos(t), n = Math.sin(t), m2 = m * m, n2 = n * n;
+  const { Q11, Q22, Q12, Q66 } = Q;
+  return [
+    [Q11 * m2 * m2 + 2 * (Q12 + 2 * Q66) * m2 * n2 + Q22 * n2 * n2, (Q11 + Q22 - 4 * Q66) * m2 * n2 + Q12 * (m2 * m2 + n2 * n2), (Q11 - Q12 - 2 * Q66) * m2 * m * n + (Q12 - Q22 + 2 * Q66) * m * n2 * n],
+    [0, Q11 * n2 * n2 + 2 * (Q12 + 2 * Q66) * m2 * n2 + Q22 * m2 * m2, (Q11 - Q12 - 2 * Q66) * m * n2 * n + (Q12 - Q22 + 2 * Q66) * m2 * m * n],
+    [0, 0, (Q11 + Q22 - 2 * Q12 - 2 * Q66) * m2 * n2 + Q66 * (m2 * m2 + n2 * n2)],
+  ].map((r, i, M) => r.map((v, j) => j < i ? M[j][i] : v));
+}
+function solve(M, b) { // Gaussian elimination with partial pivoting
+  const n = b.length, A = M.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if (Math.abs(A[p][c]) < 1e-12) return null;
+    [A[c], A[p]] = [A[p], A[c]];
+    for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; }
+  }
+  return A.map((r, i) => r[n] / r[i]);
+}
+function inv3(M) { return [0, 1, 2].map(j => solve(M, [0, 1, 2].map(i => +(i === j)))).reduce((acc, col, j) => { col.forEach((v, i) => { acc[i][j] = v; }); return acc; }, [[0, 0, 0], [0, 0, 0], [0, 0, 0]]); }
+
+function fullStack() {
+  const base = plyState.stack.map(s => ({ ...s }));
+  return plyState.sym ? base.concat(base.slice().reverse().map(s => ({ ...s, mirror: true }))) : base;
+}
+
+function analyse() {
+  const layers = fullStack().map(s => {
+    const p = matById(s.mat);
+    return { ...s, p, t: p ? plyThickness(p).t : null };
+  }).filter(l => l.p && l.t && l.p.status === 'complete');
+  if (!layers.length) return null;
+  const h = layers.reduce((s, l) => s + l.t, 0);
+  const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], B = A.map(r => r.slice()), D = A.map(r => r.slice());
+  let z = -h / 2;
+  for (const l of layers) {
+    l.z0 = z; l.z1 = z + l.t; z = l.z1;
+    l.Q = Qmat(l.p.lamina); l.Qb = Qbar(l.Q, l.angle);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      A[i][j] += l.Qb[i][j] * (l.z1 - l.z0);
+      B[i][j] += l.Qb[i][j] * (l.z1 ** 2 - l.z0 ** 2) / 2;
+      D[i][j] += l.Qb[i][j] * (l.z1 ** 3 - l.z0 ** 3) / 3;
+    }
+  }
+  const a = inv3(A), d = inv3(D);
+  const eng = { Ex: 1 / (h * a[0][0]), Ey: 1 / (h * a[1][1]), Gxy: 1 / (h * a[2][2]), vxy: -a[0][1] / a[0][0], Efx: 12 / (h ** 3 * d[0][0]), Efy: 12 / (h ** 3 * d[1][1]) };
+  const ABD = [0, 1, 2].map(i => [...A[i], ...B[i]]).concat([0, 1, 2].map(i => [...B[i], ...D[i]]));
+  const L = plyState.loads;
+  const loadVec = [L.Nx, L.Ny, L.Nxy, L.Mx, L.My, L.Mxy].map(Number);
+  const hasLoad = loadVec.some(v => v);
+  const sol = hasLoad ? solve(ABD, loadVec) : null;
+  const bCoupled = B.flat().some(v => Math.abs(v) > 1e-6 * Math.max(...A.flat().map(Math.abs)));
+  let fpf = null;
+  if (sol) {
+    const e0 = sol.slice(0, 3), k = sol.slice(3);
+    for (const l of layers) {
+      l.points = [l.z0, l.z1].map(zz => {
+        const e = [e0[0] + zz * k[0], e0[1] + zz * k[1], e0[2] + zz * k[2]];
+        const s = l.Qb.map(r => r[0] * e[0] + r[1] * e[1] + r[2] * e[2]);
+        const t = l.angle * Math.PI / 180, m = Math.cos(t), n = Math.sin(t);
+        const s1 = m * m * s[0] + n * n * s[1] + 2 * m * n * s[2];
+        const s2 = n * n * s[0] + m * m * s[1] - 2 * m * n * s[2];
+        const t12 = -m * n * s[0] + m * n * s[1] + (m * m - n * n) * s[2];
+        return { z: zz, s1, s2, t12, ...rf(l.p.lamina, s1, s2, t12) };
+      });
+      l.worst = l.points.reduce((x, y) => (y.R < x.R ? y : x));
+      if (!fpf || l.worst.R < fpf.R) fpf = { R: l.worst.R, layer: l, mode: l.worst.mode };
+    }
+  }
+  return { layers, h, A, B, D, a, eng, hasLoad, fpf, bCoupled };
+}
+function rf(L, s1, s2, t12) {
+  const { Xt_MPa: Xt, Xc_MPa: Xc, Yt_MPa: Yt, Yc_MPa: Yc, S12_MPa: S } = L;
+  const ms = [
+    [s1 > 0 ? Xt / s1 : s1 < 0 ? Xc / -s1 : Infinity, s1 >= 0 ? 'fibre tension' : 'fibre compression'],
+    [s2 > 0 ? Yt / s2 : s2 < 0 ? Yc / -s2 : Infinity, s2 >= 0 ? 'matrix tension' : 'matrix compression'],
+    [t12 ? S / Math.abs(t12) : Infinity, 'in-plane shear'],
+  ].sort((x, y) => x[0] - y[0]);
+  if (plyState.crit === 'maxstress') return { R: ms[0][0], mode: ms[0][1] };
+  const F1 = 1 / Xt - 1 / Xc, F2 = 1 / Yt - 1 / Yc, F11 = 1 / (Xt * Xc), F22 = 1 / (Yt * Yc), F66 = 1 / (S * S), F12 = -0.5 * Math.sqrt(F11 * F22);
+  const a = F11 * s1 * s1 + F22 * s2 * s2 + F66 * t12 * t12 + 2 * F12 * s1 * s2, b = F1 * s1 + F2 * s2;
+  let R = Infinity;
+  if (a > 1e-18) R = (-b + Math.sqrt(b * b + 4 * a)) / (2 * a); else if (b > 0) R = 1 / b;
+  return { R, mode: ms[0][1] + ' (dominant)' };
+}
+
+function angleGlyph(deg, color = 'var(--text-primary)') {
+  const t = -deg * Math.PI / 180, r = 11;
+  return sv('svg', { viewBox: '0 0 30 30', width: 30, height: 30, 'aria-hidden': 'true' },
+    sv('rect', { x: 2, y: 2, width: 26, height: 26, rx: 5, fill: '#23272e' }),
+    ...[-6, 0, 6].map(o => sv('line', { x1: 15 - r * Math.cos(t) - o * Math.sin(t), y1: 15 + r * Math.sin(t) - o * Math.cos(t), x2: 15 + r * Math.cos(t) - o * Math.sin(t), y2: 15 - r * Math.sin(t) - o * Math.cos(t), stroke: color, 'stroke-width': 1.6, 'stroke-linecap': 'round' })));
+}
+const angleLabel = a => (a > 0 ? '+' : '') + a + '°';
+const stackCode = () => {
+  const s = plyState.stack.map(x => x.angle === 0 || x.angle === 90 ? String(x.angle) : (x.angle > 0 ? '+' : '−') + Math.abs(x.angle));
+  return s.length ? `[${s.join('/')}]${plyState.sym ? 's' : ''}` : '';
+};
+
+function renderMatSelect() {
+  const sel = $('#ply-mat');
+  const groups = {};
+  PLIES.forEach(p => (groups[p.supplier] ||= []).push(p));
+  sel.replaceChildren(...Object.entries(groups).map(([sup, list]) => el('optgroup', { label: sup },
+    list.map(p => el('option', { value: p.id, disabled: p.status !== 'complete' ? true : null,
+      text: `${shortName(p)} ${p.reinforcement.faw_gsm} gsm${p.cure ? ' · ' + p.cure.split(',')[0] : ''}${p.status !== 'complete' ? ' (incomplete data)' : ''}` })))));
+  if (!matById(plyState.mat) || matById(plyState.mat).status !== 'complete') plyState.mat = PLIES.find(p => p.status === 'complete')?.id;
+  sel.value = plyState.mat;
+  renderMatInfo();
+}
+function renderMatInfo() {
+  const p = matById(plyState.mat); if (!p) return;
+  const th = plyThickness(p), L = p.lamina;
+  $('#ply-mat-info').replaceChildren(
+    el('div', {}, el('b', { text: `${p.supplier} ${p.resinSystem}` }), ` · ${p.reinforcement.fibre} ${p.reinforcement.form}, ${p.reinforcement.faw_gsm} gsm` + (p.resinContent_wt_pct ? `, ${p.resinContent_wt_pct}% RC` : '')),
+    el('div', { text: `Ply ${fmt(th.t, 3)} mm (${th.how}) · Tg ${p.tgDry_C ?? '–'} °C` }),
+    el('div', { text: `E1 ${fmt(L.E1_GPa)} · E2 ${fmt(L.E2_GPa)} · G12 ${fmt(L.G12_GPa)} GPa · ν12 ${L.v12}` + (p.v12Source ? ' (assumed)' : '') }),
+    el('div', { text: `Xt ${fmt(L.Xt_MPa)} · Xc ${fmt(L.Xc_MPa)} · Yt ${fmt(L.Yt_MPa)} · Yc ${fmt(L.Yc_MPa)} · S ${fmt(L.S12_MPa)} MPa` }));
+}
+function renderAngleButtons() {
+  document.querySelectorAll('#ply-angles button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.a === plyState.angle)));
+}
+$('#ply-angles').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; plyState.angle = +b.dataset.a; $('#ply-angle-custom').value = ''; renderAngleButtons(); });
+$('#ply-angle-custom').addEventListener('input', e => { const v = clamp(Math.round(+e.target.value), -90, 90); if (!Number.isNaN(v) && e.target.value !== '') { plyState.angle = v; renderAngleButtons(); } });
+$('#ply-mat').addEventListener('change', e => { plyState.mat = e.target.value; store.set('ply.mat', plyState.mat); renderMatInfo(); });
+$('#ply-add').addEventListener('click', () => { plyState.stack.push({ mat: plyState.mat, angle: plyState.angle }); savePly(); renderPly(); });
+$('#ply-sym').addEventListener('change', e => { plyState.sym = e.target.checked; savePly(); renderPly(); });
+$('#ply-presets').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const m = plyState.mat, P = a => a.map(angle => ({ mat: m, angle }));
+  const presets = { qi: [P([0, 45, -45, 90]), true], cross: [P([0, 90, 0, 90]), true], pm45: [P([45, -45, 45, -45]), true], ud: [P([0, 0, 0, 0]), true], clear: [[], plyState.sym] };
+  [plyState.stack, plyState.sym] = presets[b.dataset.p];
+  savePly(); renderPly();
+});
+$('#ply-crit').addEventListener('change', e => { plyState.crit = e.target.value; store.set('ply.crit', plyState.crit); renderPlyResults(); });
+function savePly() { store.set('ply.stack', plyState.stack); store.set('ply.sym', plyState.sym); }
+
+function renderLoads() {
+  const defs = [['Nx', 'Nx (N/mm)'], ['Ny', 'Ny (N/mm)'], ['Nxy', 'Nxy (N/mm)'], ['Mx', 'Mx (N·mm/mm)'], ['My', 'My (N·mm/mm)'], ['Mxy', 'Mxy (N·mm/mm)']];
+  $('#ply-loads').replaceChildren(...defs.map(([k, lab]) => el('label', {}, lab, el('input', { type: 'number', inputmode: 'decimal', step: 'any', value: plyState.loads[k],
+    oninput: e => { plyState.loads[k] = e.target.value === '' ? 0 : +e.target.value; store.set('ply.loads', plyState.loads); renderPlyResults(); } }))));
+}
+
+function renderStack() {
+  const list = $('#ply-stack');
+  const rows = plyState.stack.map((s, i) => {
+    const p = matById(s.mat), th = p ? plyThickness(p) : { t: null };
+    return el('li', { class: 'ply' },
+      el('span', { class: 'idx', text: i + 1 }), angleGlyph(s.angle),
+      el('div', {}, el('div', { class: 'ang', text: angleLabel(s.angle) }), el('div', { class: 'sub2', text: p ? `${shortName(p)} · ${fmt(th.t, 3)} mm` : 'unknown material' })),
+      el('div', { class: 'btns' },
+        el('button', { 'aria-label': 'Move up', text: '↑', disabled: i === 0 ? true : null, onclick: () => { [plyState.stack[i - 1], plyState.stack[i]] = [plyState.stack[i], plyState.stack[i - 1]]; savePly(); renderPly(); } }),
+        el('button', { 'aria-label': 'Move down', text: '↓', disabled: i === plyState.stack.length - 1 ? true : null, onclick: () => { [plyState.stack[i + 1], plyState.stack[i]] = [plyState.stack[i], plyState.stack[i + 1]]; savePly(); renderPly(); } }),
+        el('button', { 'aria-label': 'Remove ply', text: '✕', onclick: () => { plyState.stack.splice(i, 1); savePly(); renderPly(); } })));
+  });
+  if (plyState.sym && plyState.stack.length) {
+    rows.push(el('li', { class: 'mirror-sep', text: '— mid-plane (mirrored plies below) —' }));
+    plyState.stack.slice().reverse().forEach((s, i) => {
+      const p = matById(s.mat);
+      rows.push(el('li', { class: 'ply mirror' }, el('span', { class: 'idx', text: plyState.stack.length + i + 1 }), angleGlyph(s.angle),
+        el('div', {}, el('div', { class: 'ang', text: angleLabel(s.angle) }), el('div', { class: 'sub2', text: p ? shortName(p) : '' })), el('div')));
+    });
+  }
+  if (!plyState.stack.length) rows.push(el('li', { class: 'note', text: 'No plies yet. Choose a prepreg and angle, then Add ply, or pick a preset.' }));
+  list.replaceChildren(...rows);
+  const n = fullStack().length;
+  $('#ply-count').textContent = `${n} plies${plyState.sym ? ' (symmetric)' : ''}`;
+  $('#ply-sym').checked = plyState.sym;
+  $('#ply-code').textContent = stackCode();
+}
+
+function tile(k, v, unit, d, cls) { return el('div', { class: 'tile' + (cls ? ' ' + cls : '') }, el('div', { class: 'k', text: k }), el('div', { class: 'v' }, v, unit ? el('small', { text: unit }) : null), d ? el('div', { class: 'd', text: d }) : null); }
+
+function renderPlyResults() {
+  const r = analyse();
+  const tiles = $('#ply-tiles'), warn = $('#ply-warn');
+  if (!r) {
+    tiles.replaceChildren(tile('Thickness', '–', 'mm'));
+    warn.textContent = 'Add plies to see laminate properties.';
+    $('#ply-polar').replaceChildren(); $('#ply-table').replaceChildren(); $('#ply-fi-chart').replaceChildren();
+    return;
+  }
+  let mass = 0, massOk = true;
+  for (const l of r.layers) { const m = plyArealMass(l.p, l.t).m; if (m == null) massOk = false; else mass += m; }
+  const fpfTxt = r.fpf ? (r.fpf.R === Infinity ? '∞' : fmt(r.fpf.R, 2)) : '–';
+  const L = plyState.loads;
+  const scaleTxt = r.fpf && Number.isFinite(r.fpf.R) ? `First-ply failure at ${fmt(r.fpf.R * (+L.Nx || 0))} N/mm Nx${+L.Ny ? `, ${fmt(r.fpf.R * L.Ny)} Ny` : ''}${+L.Nxy ? `, ${fmt(r.fpf.R * L.Nxy)} Nxy` : ''}` : '';
+  tiles.replaceChildren(
+    tile('Thickness', fmt(r.h, 3), 'mm', `${r.layers.length} plies`),
+    tile('Areal mass', massOk ? fmt(mass, 0) : '–', 'g/m²', massOk ? 'cured, estimated' : 'resin content not given for every ply'),
+    tile('Ex', fmt(r.eng.Ex / 1000, 1), 'GPa', 'in-plane'),
+    tile('Ey', fmt(r.eng.Ey / 1000, 1), 'GPa', 'in-plane'),
+    tile('Gxy', fmt(r.eng.Gxy / 1000, 1), 'GPa', 'in-plane'),
+    tile('νxy', fmt(r.eng.vxy, 3), '', 'in-plane'),
+    tile('Flexural Ex', fmt(r.eng.Efx / 1000, 1), 'GPa', 'from D matrix'),
+    r.hasLoad ? tile('First-ply failure RF', fpfTxt, '', r.fpf ? `ply ${r.layers.indexOf(r.fpf.layer) + 1} (${angleLabel(r.fpf.layer.angle)}) · ${r.fpf.mode}` : '', r.fpf && r.fpf.R < 1 ? 'status-fail' : '')
+      : tile('First-ply failure RF', '–', '', 'enter a load'),
+    r.hasLoad && r.fpf && Number.isFinite(r.fpf.R) && +L.Nx ? tile('FPF stress (Nx)', fmt(r.fpf.R * L.Nx / r.h, 0), 'MPa', 'laminate average') : null,
+  );
+  const notes = [];
+  if (r.hasLoad && r.fpf) notes.push(r.fpf.R < 1 ? '⚠ The applied load exceeds first-ply failure (RF < 1). ' : '✓ Applied load is below first-ply failure. ', scaleTxt + '.');
+  if (r.bCoupled) notes.push(' Note: the stack is unsymmetric, so in-plane loads also bend and twist it (B ≠ 0); stiffness tiles assume no bending.');
+  const mixed = new Set(r.layers.map(l => l.p.id)).size > 1;
+  if (mixed) notes.push(' Mixed materials: each ply keeps its own thickness and properties.');
+  if (r.layers.some(l => l.p.v12Source)) notes.push(' ν12 = 0.30 assumed where the TDS gives none.');
+  warn.textContent = notes.join('');
+  renderPolar(r);
+  renderPlyTable(r);
+}
+
+function renderPolar(r) {
+  const svg = $('#ply-polar'); svg.replaceChildren();
+  const cx = 220, cy = 220, R = 170;
+  const a = r.a, h = r.h;
+  const Ex = th => { const t = th * Math.PI / 180, m = Math.cos(t), n = Math.sin(t);
+    const s11 = a[0][0] * m ** 4 + (2 * a[0][1] + a[2][2]) * m * m * n * n + a[1][1] * n ** 4 + 2 * a[0][2] * m ** 3 * n + 2 * a[1][2] * m * n ** 3;
+    return 1 / (h * s11) / 1000; };
+  const pts = []; for (let th = 0; th <= 360; th += 2) pts.push([th, Ex(th)]);
+  const maxE = Math.max(...pts.map(p => p[1]));
+  const nice = [5, 10, 20, 25, 50, 75, 100, 150, 200, 250].find(v => v >= maxE) || Math.ceil(maxE / 50) * 50;
+  const rings = [0.25, 0.5, 0.75, 1].map(f => f * nice);
+  for (const v of rings) {
+    svg.append(sv('circle', { cx, cy, r: R * v / nice, fill: 'none', stroke: 'var(--grid)', 'stroke-width': 0.8 }));
+    svg.append(sv('text', { x: cx + 4, y: cy - R * v / nice - 3, fill: 'var(--text-secondary)', 'font-size': 11, text: fmt(v, 0) + (v === nice ? ' GPa' : '') }));
+  }
+  for (const d of [0, 45, 90, 135]) {
+    const t = d * Math.PI / 180;
+    svg.append(sv('line', { x1: cx - R * Math.cos(t), y1: cy + R * Math.sin(t), x2: cx + R * Math.cos(t), y2: cy - R * Math.sin(t), stroke: 'var(--grid)', 'stroke-width': 0.8 }));
+    svg.append(sv('text', { x: cx + (R + 18) * Math.cos(t), y: cy - (R + 18) * Math.sin(t) + 4, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 12, text: d + '°' }));
+  }
+  const XY = ([th, e]) => [cx + R * e / nice * Math.cos(th * Math.PI / 180), cy - R * e / nice * Math.sin(th * Math.PI / 180)];
+  svg.append(sv('path', { d: 'M' + pts.map(p => XY(p).map(v => v.toFixed(1)).join(',')).join('L') + 'Z', fill: 'var(--series-1)', 'fill-opacity': 0.12, stroke: 'var(--series-1)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+  const dot = sv('circle', { r: 5, fill: 'var(--series-1)', stroke: 'var(--surface-1)', 'stroke-width': 2, visibility: 'hidden' });
+  svg.append(dot);
+  const hit = sv('rect', { x: 0, y: 0, width: 440, height: 440, fill: 'transparent' });
+  const move = e => {
+    const b = svg.getBoundingClientRect(), x = (e.clientX - b.left) * 440 / b.width - cx, y = cy - (e.clientY - b.top) * 440 / b.height;
+    let th = Math.round(Math.atan2(y, x) * 180 / Math.PI); if (th < 0) th += 360;
+    const e1 = Ex(th), [px, py] = XY([th, e1]);
+    dot.setAttribute('cx', px); dot.setAttribute('cy', py); dot.setAttribute('visibility', 'visible');
+    showTip(e, [el('div', { class: 'tv', text: `${fmt(e1, 1)} GPa` }), el('div', { class: 'tl', text: `Ex at ${th > 180 ? th - 360 : th}° to the laminate x-axis` })]);
+  };
+  hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move);
+  hit.addEventListener('pointerleave', () => { hideTip(); dot.setAttribute('visibility', 'hidden'); });
+  svg.append(hit);
+}
+
+function renderPlyTable(r) {
+  const t = $('#ply-table'), chart = $('#ply-fi-chart');
+  if (!r.hasLoad) { t.replaceChildren(); chart.replaceChildren(el('p', { class: 'note', text: 'Enter a load (for example Nx = 100 N/mm) to see ply stresses and reserve factors.' })); return; }
+  const fi = r.layers.map(l => 1 / l.worst.R);
+  const maxFi = Math.max(1.2, ...fi.filter(Number.isFinite));
+  chart.replaceChildren(el('div', { class: 'note', style: 'margin:0 0 6px', text: 'Failure index (1 / reserve factor) per ply - failure at 1.0' }),
+    ...r.layers.map((l, i) => {
+      const f = fi[i], w = clamp(f / maxFi, 0, 1) * 100, fail = f >= 1;
+      const bar = sv('svg', { viewBox: '0 0 100 14', preserveAspectRatio: 'none', style: 'height:14px;width:100%', role: 'img', 'aria-label': `Ply ${i + 1} failure index ${fmt(f, 2)}` },
+        sv('rect', { x: 0, y: 0, width: 100, height: 14, rx: 2, fill: '#1f2329' }),
+        sv('rect', { x: 0, y: 1, width: Math.max(w, 0.5), height: 12, rx: 2, fill: fail ? 'var(--critical)' : 'var(--series-1)' }),
+        sv('line', { x1: 100 / maxFi, x2: 100 / maxFi, y1: 0, y2: 14, stroke: 'var(--text-primary)', 'stroke-width': 0.6, 'vector-effect': 'non-scaling-stroke' }));
+      const row = el('div', { class: 'fi-row' }, el('span', { class: 'lab', text: `${i + 1} · ${angleLabel(l.angle)}` }), bar, el('span', { class: 'val', text: (fail ? '⚠ ' : '') + fmt(f, 2) }));
+      const show = e => showTip(e, [el('div', { class: 'tv', text: `FI ${fmt(f, 2)} · RF ${fmt(l.worst.R, 2)}` }), el('div', { class: 'tl', text: `Ply ${i + 1} (${angleLabel(l.angle)}) · ${l.worst.mode}` })]);
+      row.addEventListener('pointerenter', show); row.addEventListener('pointerdown', show); row.addEventListener('pointerleave', hideTip);
+      return row;
+    }));
+  const head = el('tr', {}, ...['Ply', 'Angle', 'Material', 't (mm)', 'σ1 (MPa)', 'σ2 (MPa)', 'τ12 (MPa)', 'RF', 'Governing'].map(h => el('th', { text: h })));
+  const rows = r.layers.map((l, i) => {
+    const w = l.worst;
+    return el('tr', { class: w.R < 1 ? 'fail' : '' },
+      el('td', { text: i + 1 + (l.mirror ? ' (m)' : '') }), el('td', { text: angleLabel(l.angle) }), el('td', { text: shortName(l.p) }),
+      el('td', { class: 'num', text: fmt(l.t, 3) }), el('td', { class: 'num', text: fmt(w.s1, 0) }), el('td', { class: 'num', text: fmt(w.s2, 1) }),
+      el('td', { class: 'num', text: fmt(w.t12, 1) }), el('td', { class: 'num' }, w.R < 1 ? el('span', { class: 'badge fail', text: '⚠ ' + fmt(w.R, 2) }) : fmt(w.R, 2)),
+      el('td', { class: 'cond', text: w.mode }));
+  });
+  t.replaceChildren(el('thead', {}, head), el('tbody', {}, rows));
+}
+
+function renderPly() { renderStack(); renderPlyResults(); }
+
+// =====================================================================
+// CATALOGUE
+// =====================================================================
+let RESINS = [];
+const catState = { q: '', sup: 'All' };
+function renderCatalog() {
+  const ph = el('tr', {}, ...['Supplier', 'Resin', 'Reinforcement', 'FAW (gsm)', 'RC (wt%)', 'Vf (%)', 'Ply t (mm)', 'E1 / E2 (GPa)', 'Xt (MPa)', 'Tg dry (°C)', 'Status'].map(h => el('th', { text: h })));
+  $('#cat-plies').replaceChildren(el('thead', {}, ph), el('tbody', {}, PLIES.map(p => {
+    const th = plyThickness(p), L = p.lamina;
+    return el('tr', {}, el('td', { text: p.supplier }),
+      el('td', {}, el('button', { class: 'link', text: p.resinSystem, onclick: () => openPlySheet(p) }), el('div', { class: 'cond', text: p.cure.split(',')[0] })),
+      el('td', { text: `${p.reinforcement.fibre} ${p.reinforcement.form}` }), el('td', { class: 'num', text: p.reinforcement.faw_gsm }),
+      el('td', { class: 'num', text: p.resinContent_wt_pct ?? '–' }), el('td', { class: 'num', text: p.fibreVolume_pct ? `${fmt(p.fibreVolume_pct.value)} ${p.fibreVolume_pct.basis === 'measured' ? '(meas.)' : '(norm.)'}` : '–' }),
+      el('td', { class: 'num', text: th.t ? fmt(th.t, 3) + (p.curedPlyThickness_mm ? '' : '*') : '–' }),
+      el('td', { class: 'num', text: `${fmt(L.E1_GPa)} / ${fmt(L.E2_GPa)}` }), el('td', { class: 'num', text: fmt(L.Xt_MPa) }),
+      el('td', { class: 'num', text: p.tgDry_C ?? '–' }),
+      el('td', {}, el('span', { class: 'badge ' + (p.status === 'complete' ? 'ok' : 'fail'), text: p.status === 'complete' ? '✓ ply builder' : 'incomplete' })));
+  })), el('tfoot', {}, el('tr', {}, el('td', { colspan: 11, class: 'cond', text: '* calculated from FAW, fibre density and normalised fibre volume. Toray values are normalised to the stated Vf; SHD values are actual test results with measured ply thickness.' }))));
+  renderResins();
+  const all = { ...SOURCES_A, ...SOURCES_P };
+  $('#cat-sources').replaceChildren(...Object.values(all).map(s => el('li', {}, `${s.title} - ${s.revision} - ${s.host}`, s.url ? el('span', {}, ' · ', el('a', { href: s.url, target: '_blank', rel: 'noopener', text: 'link' })) : null)));
+}
+function renderResins() {
+  const sups = ['All', ...new Set(RESINS.map(r => r.supplier))];
+  $('#cat-suppliers').replaceChildren(...sups.map(s => el('button', { class: 'chip', 'aria-pressed': String(catState.sup === s), text: s, onclick: () => { catState.sup = s; renderResins(); } })));
+  const q = catState.q.toLowerCase();
+  const list = RESINS.filter(r => (catState.sup === 'All' || r.supplier === catState.sup) &&
+    (!q || JSON.stringify(r).toLowerCase().includes(q)));
+  const head = el('tr', {}, ...['Supplier', 'Resin', 'Description / use', 'Cure (°C)', 'Tg (°C)', 'Process', 'Out-life (days)'].map(h => el('th', { text: h })));
+  $('#cat-resins').replaceChildren(el('thead', {}, head), el('tbody', {}, list.map(r => el('tr', {},
+    el('td', { text: r.supplier }), el('td', { text: r.resin }),
+    el('td', { class: 'cond', text: r.description || [r.category, ...(r.applications || [])].join(' · ') + (r.markets ? ' - ' + r.markets.join(', ') : '') }),
+    el('td', { class: 'num', text: r.cureTemp_C }), el('td', { class: 'num', text: r.tgOnsetMax_C ? `${r.tgOnsetMax_C} onset / ${r.tgPeakMax_C} peak (max)` : r.tgRange_C }),
+    el('td', { text: r.process }), el('td', { class: 'num', text: r.outlife_days_20C ?? '–' })))));
+}
+$('#cat-search').addEventListener('input', e => { catState.q = e.target.value; renderResins(); });
+function openPlySheet(p) {
+  const L = p.lamina, th = plyThickness(p);
+  const rows = [['E1', L.E1_GPa, 'GPa'], ['E2', L.E2_GPa, 'GPa'], ['G12', L.G12_GPa, 'GPa'], ['ν12', L.v12, p.v12Source ? 'assumed' : ''],
+    ['Xt', L.Xt_MPa, 'MPa'], ['Xc', L.Xc_MPa, 'MPa'], ['Yt', L.Yt_MPa, 'MPa'], ['Yc', L.Yc_MPa, 'MPa'], ['S12', L.S12_MPa, 'MPa'],
+    ['Cured ply thickness', th.t, `mm, ${th.how}`]];
+  openSheet(el('h3', { text: `${p.supplier} ${p.resinSystem} · ${p.reinforcement.fibre} ${p.reinforcement.form}` }),
+    el('div', { class: 'meta', text: `${p.reinforcement.faw_gsm} gsm FAW${p.resinContent_wt_pct ? ` · ${p.resinContent_wt_pct}% resin` : ''} · ${p.cure} · ${p.condition}` }),
+    p.notes ? el('p', { class: 'note', text: p.notes }) : null,
+    el('table', { class: 'data' }, el('tbody', {}, rows.map(([k, v, u]) => el('tr', {}, el('th', { text: k }), el('td', { class: 'num', text: v == null ? 'not given' : fmt(v, 3) }), el('td', { class: 'cond', text: u }))))),
+    el('h4', { text: 'Source', style: 'margin:16px 0 4px' }), srcLine(SOURCES_P[p.source]),
+    el('div', { class: 'meta', text: `Fibre density ${p.reinforcement.fibreDensity_gcc ?? '–'} g/cm³: typical value for the fibre grade, not from the prepreg TDS.` }));
+}
+
+// =====================================================================
+// boot
+// =====================================================================
+Promise.all([fetch('data/adhesives.json').then(r => r.json()), fetch('data/prepregs.json').then(r => r.json())]).then(([ad, pp]) => {
+  ADH = ad.adhesives; SOURCES_A = ad.sources;
+  PLIES = pp.plies; SOURCES_P = pp.sources; RESINS = pp.resinSystems;
+  if (!Array.isArray(adhState.sel)) adhState.sel = ['3m-dp420', 'loctite-ea9466', 'huntsman-2015-1'].filter(id => ADH.some(a => a.id === id));
+  adhState.sel = adhState.sel.filter(id => ADH.some(a => a.id === id && a.status === 'collected')).slice(0, 3);
+  AXES.forEach(a => { if (adhState.w[a.key] == null) adhState.w[a.key] = 2; });
+  renderAdhFilters(); renderWeights(); renderAdh();
+  renderMatSelect();
+  if (!Array.isArray(plyState.stack)) plyState.stack = [0, 45, -45, 90].map(angle => ({ mat: plyState.mat, angle }));
+  plyState.stack = plyState.stack.filter(s => matById(s.mat));
+  $('#ply-crit').value = plyState.crit;
+  renderAngleButtons(); renderLoads(); renderPly();
+  renderCatalog();
+  setView(store.get('view', 'adhesives'));
+}).catch(err => {
+  document.querySelector('main').prepend(el('div', { class: 'card', text: 'Could not load the material data: ' + err.message }));
+});
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
