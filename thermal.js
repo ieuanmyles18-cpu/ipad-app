@@ -45,7 +45,7 @@ TH.limits = (kind, tol, D) => { const [l, g] = TH.parseTol(tol); return kind ===
 // returns { node, get() -> { name, ax, ay, E, nu, tmax, ys, iso, est, src, note } }
 TH.matPicker = (key, defId, o = {}) => {
   const st = store.get('th.' + key, { id: defId, cte: 20 });
-  const groups = [...new Set(MATS.map(m => m.group))];
+  const groups = [...new Set(MATS.map(m => m.group))].sort((a, b) => (b === 'Tooling board') - (a === 'Tooling board'));
   const sel = el('select', {},
     o.laminate ? opt('layup', 'Ply builder layup (calculated)', st.id === 'layup') : null,
     ...groups.map(g => el('optgroup', { label: g }, MATS.filter(m => m.group === g).map(m => opt(m.id, `${m.name} · ${fmt(m.cte, 1)}`, m.id === st.id)))),
@@ -232,10 +232,10 @@ const sgn = v => (v >= 0 ? '+' : '−') + fmt(Math.abs(v), Math.abs(v) < 0.1 ? 3
 function dirs(m) { return m.iso ? [['', m.ax]] : [[' (x)', m.ax], [' (y)', m.ay]]; }
 
 TH.toolingView = root => {
-  const st = store.get('th.tool', { scen: 'bush' });
+  const st = store.get('th.tool.v2', { scen: 'pin' });
   const body = el('div');
-  const tabs = el('div', { class: 'tk-tabs' }, [['bush', 'Bonded bush in composite tool'], ['pin', 'Pin in hole']].map(([k, t]) =>
-    el('button', { class: 'chip', 'aria-pressed': String(st.scen === k), text: t, onclick: e => { st.scen = k; store.set('th.tool', st); [...tabs.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.target))); show(); } })));
+  const tabs = el('div', { class: 'tk-tabs' }, [['pin', 'Pin in hole'], ['bush', 'Bonded bush in composite tool']].map(([k, t]) =>
+    el('button', { class: 'chip', 'aria-pressed': String(st.scen === k), text: t, onclick: e => { st.scen = k; store.set('th.tool.v2', st); [...tabs.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.target))); show(); } })));
   function show() { body.replaceChildren(st.scen === 'bush' ? bushScenario() : pinScenario()); }
   root.replaceChildren(el('div', { class: 'card tk-head' }, el('div', { class: 'card-head' }, el('h2', { text: 'Tooling fits at temperature' }), tabs),
     el('p', { class: 'note', text: 'How clearances, bondlines and pin positions change between room temperature and cure. Free, uniform expansion; every material is chosen below, including your Ply builder layup.' })), body);
@@ -335,7 +335,7 @@ function bushScenario() {
 }
 
 function pinScenario() {
-  const pin = TH.matPicker('pin.pin', 'bush-steel'), hole = TH.matPicker('pin.hole', 'base-be769', { laminate: true });
+  const pin = TH.matPicker('pin.pin', 'bush-steel'), hole = TH.matPicker('pin.hole.v2', 'base-be769', { laminate: true });
   const tc = TH.tempControls('pin', { T0: 20, Tmin: 20, Tmax: 120, presets: [60, 80, 120, 135, 180], T0label: 'Fit-up temperature (°C)', Tmaxlabel: 'Cure temperature (°C)' });
   const s = store.get('th.pin', { D: 10, pinTol: 'h6', holeTol: 'H7' });
   const D = num(s.D, { min: 0.5 }), pinTol = TH.tolSelect('shaft', s.pinTol), holeTol = TH.tolSelect('hole', s.holeTol);

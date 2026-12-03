@@ -20,6 +20,72 @@
  },
  "items": [
   {
+   "id": "base-be769",
+   "name": "Base Materials BE769 (high-temp epoxy board)",
+   "group": "Tooling board",
+   "cte": 39,
+   "E": 2.5,
+   "nu": 0.35,
+   "tmax": 180,
+   "source": "base-be769",
+   "note": "Tg 180 °C (max temperature taken as Tg: check the data sheet's service limit). E is an estimate."
+  },
+  {
+   "id": "base-be978",
+   "name": "Base Materials BE978 (medium-temp epoxy board)",
+   "group": "Tooling board",
+   "cte": 39,
+   "E": 2.5,
+   "nu": 0.35,
+   "tmax": 145,
+   "source": "base-be978",
+   "note": "Tg 145 °C (max temperature taken as Tg: check the data sheet's service limit). E is an estimate."
+  },
+  {
+   "id": "sika-m945",
+   "name": "SikaBlock M945 (PU board)",
+   "group": "Tooling board",
+   "cte": 66,
+   "E": 2.5,
+   "nu": 0.35,
+   "tmax": 80,
+   "source": "sika-m945",
+   "note": "HDT 80 °C: a master-model board, not for heated cure. E is a typical estimate."
+  },
+  {
+   "id": "sika-m976",
+   "name": "SikaBlock M976 EP (epoxy board)",
+   "group": "Tooling board",
+   "cte": 38,
+   "E": 6,
+   "nu": 0.35,
+   "tmax": 120,
+   "source": "sika-m976",
+   "note": "Max temperature and E are typical estimates, not from the data sheet."
+  },
+  {
+   "id": "board-ht",
+   "name": "High-temperature epoxy board (generic)",
+   "group": "Tooling board",
+   "cte": 40,
+   "E": 6,
+   "nu": 0.35,
+   "tmax": 180,
+   "estimate": true,
+   "note": "Generic: high-temperature epoxy boards are typically 35–55 µm/m·K. Enter your grade's data sheet value."
+  },
+  {
+   "id": "board-pu",
+   "name": "PU modelling board (generic)",
+   "group": "Tooling board",
+   "cte": 60,
+   "E": 2,
+   "nu": 0.35,
+   "tmax": 80,
+   "estimate": true,
+   "note": "Generic: PU boards are typically 50–70 µm/m·K."
+  },
+  {
    "id": "invar36",
    "name": "Invar 36 (1.3912)",
    "group": "Tooling metal",
@@ -103,72 +169,6 @@
    "E": 10,
    "nu": 0.2,
    "tmax": 400
-  },
-  {
-   "id": "base-be769",
-   "name": "Base Materials BE769 (high-temp epoxy board)",
-   "group": "Tooling board",
-   "cte": 39,
-   "E": 2.5,
-   "nu": 0.35,
-   "tmax": 180,
-   "source": "base-be769",
-   "note": "Tg 180 °C (max temperature taken as Tg: check the data sheet's service limit). E is an estimate."
-  },
-  {
-   "id": "base-be978",
-   "name": "Base Materials BE978 (medium-temp epoxy board)",
-   "group": "Tooling board",
-   "cte": 39,
-   "E": 2.5,
-   "nu": 0.35,
-   "tmax": 145,
-   "source": "base-be978",
-   "note": "Tg 145 °C (max temperature taken as Tg: check the data sheet's service limit). E is an estimate."
-  },
-  {
-   "id": "sika-m945",
-   "name": "SikaBlock M945 (PU board)",
-   "group": "Tooling board",
-   "cte": 66,
-   "E": 2.5,
-   "nu": 0.35,
-   "tmax": 80,
-   "source": "sika-m945",
-   "note": "HDT 80 °C: a master-model board, not for heated cure. E is a typical estimate."
-  },
-  {
-   "id": "sika-m976",
-   "name": "SikaBlock M976 EP (epoxy board)",
-   "group": "Tooling board",
-   "cte": 38,
-   "E": 6,
-   "nu": 0.35,
-   "tmax": 120,
-   "source": "sika-m976",
-   "note": "Max temperature and E are typical estimates, not from the data sheet."
-  },
-  {
-   "id": "board-ht",
-   "name": "High-temperature epoxy board (generic)",
-   "group": "Tooling board",
-   "cte": 40,
-   "E": 6,
-   "nu": 0.35,
-   "tmax": 180,
-   "estimate": true,
-   "note": "Generic: high-temperature epoxy boards are typically 35–55 µm/m·K. Enter your grade's data sheet value."
-  },
-  {
-   "id": "board-pu",
-   "name": "PU modelling board (generic)",
-   "group": "Tooling board",
-   "cte": 60,
-   "E": 2,
-   "nu": 0.35,
-   "tmax": 80,
-   "estimate": true,
-   "note": "Generic: PU boards are typically 50–70 µm/m·K."
   }
  ]
 }
