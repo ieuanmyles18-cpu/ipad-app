@@ -46,7 +46,11 @@
           <div id="adh-legend" class="legend"></div>
         </div>
         <div class="chart-wrap"><svg id="adh-radar" viewBox="0 0 600 470" role="img" aria-label="Pentagon comparison of selected adhesives"></svg></div>
-        <p class="note">Each axis is scaled to the range shown under its name. Further out is always better (faster cure = shorter handling time). A dashed edge to the centre means the data sheet gives no value for that axis.</p>
+        <div class="chart-foot">
+          <label class="toggle"><input type="checkbox" id="adh-est"> Fill gaps with estimates</label>
+          <span class="dotkey"><i class="dot"></i>data sheet <i class="dot hollow"></i>estimate</span>
+        </div>
+        <p class="note">Each axis is scaled to the range shown under its name. Further out is always better (faster cure = shorter handling time). Estimates come from the product's own data (for example its hot-strength curve) or from similar adhesives here; tap a point or open the details to see how each was made. With estimates off, a dashed edge to the centre means the data sheet gives no value.</p>
       </div>
       <div class="card">
         <div class="card-head"><h2>Your priorities</h2><button class="ghost" id="adh-reset">Reset</button></div>
@@ -61,11 +65,41 @@
   </section>
 
   <section id="view-plies" class="view" data-view="plies" hidden>
-    <aside class="side card">
-      <label class="field">Prepreg
-        <select id="ply-mat"></select>
-      </label>
+    <aside class="side card scroll-side">
+      <div class="step"><span class="num">1</span> Choose a prepreg</div>
+      <div class="seg full" id="ply-src" role="tablist">
+        <button data-s="lib" aria-pressed="true">Supplier library</button><button data-s="custom" aria-pressed="false">Custom material</button>
+      </div>
+      <div id="ply-lib">
+        <ul id="ply-matlist" class="list mats" aria-label="Prepreg materials"></ul>
+      </div>
+      <div id="ply-custom" class="custom" hidden>
+        <label class="field">Fibre &amp; weave <span class="hint">(property data comes from this reference)</span>
+          <select id="cu-ref"></select>
+        </label>
+        <div class="field">Fibre areal weight
+          <div class="slide"><input type="range" id="cu-faw-r" min="50" max="800" step="5" aria-label="Fibre areal weight slider"><span class="unitbox"><input type="number" id="cu-faw" inputmode="decimal" min="20" max="2000" step="1" aria-label="Fibre areal weight, gsm"><span>gsm</span></span></div>
+        </div>
+        <div class="field">Resin content
+          <div class="slide"><input type="range" id="cu-rc-r" min="20" max="60" step="0.5" aria-label="Resin content slider"><span class="unitbox"><input type="number" id="cu-rc" inputmode="decimal" min="10" max="80" step="0.5" aria-label="Resin content, weight percent"><span>wt%</span></span></div>
+        </div>
+        <label class="field">Resin system
+          <select id="cu-resin"></select>
+        </label>
+        <div class="field">Cured resin density
+          <span class="unitbox wide"><input type="number" id="cu-rho" inputmode="decimal" min="0.9" max="2" step="0.01" aria-label="Cured resin density"><span>g/cm³</span></span>
+          <span class="hint" id="cu-rho-note"></span>
+        </div>
+        <label class="field">Name <input type="text" id="cu-name" autocomplete="off" placeholder="e.g. TC275-1 T700 UD 200 gsm"></label>
+        <div id="cu-out" class="cu-out" aria-live="polite"></div>
+        <p id="cu-warn" class="note"></p>
+        <div class="row">
+          <button class="primary" id="cu-save">Save &amp; use</button>
+          <span class="row" style="gap:8px"><button class="ghost" id="cu-delete" hidden>Delete</button><button class="ghost" id="cu-cancel">Cancel</button></span>
+        </div>
+      </div>
       <div id="ply-mat-info" class="mat-info"></div>
+      <div class="step"><span class="num">2</span> Add plies</div>
       <div class="field">Fibre angle
         <div class="seg" id="ply-angles">
           <button data-a="0">0°</button><button data-a="45">+45°</button><button data-a="-45">−45°</button><button data-a="90">90°</button>
@@ -73,7 +107,7 @@
         </div>
       </div>
       <div class="row">
-        <button class="primary" id="ply-add">Add ply</button>
+        <button class="primary" id="ply-add">Add 0° ply</button>
         <label class="toggle"><input type="checkbox" id="ply-sym"> Symmetric</label>
       </div>
       <div class="field">Presets
@@ -81,6 +115,7 @@
           <button data-p="qi">[0/±45/90]s</button><button data-p="cross">[0/90]2s</button><button data-p="pm45">[±45]2s</button><button data-p="ud">[0]8</button><button data-p="clear">Clear</button>
         </div>
       </div>
+      <div class="step"><span class="num">3</span> Your stack</div>
       <div class="list-head"><span id="ply-count"></span><span class="hint">Ply 1 is the top face</span></div>
       <ol id="ply-stack" class="stack"></ol>
     </aside>

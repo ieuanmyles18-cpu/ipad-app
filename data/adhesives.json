@@ -1,1540 +1,1835 @@
 {
-  "_about": "Structural adhesives library for the composite material selector. Every value was transcribed from a manufacturer document listed in 'sources', with its test conditions. Manufacturer data is typical, not for specification: confirm against the current TDS before design use.",
-  "collected": "2026-12-03",
-  "sources": {
-    "3m-guide": {
-      "title": "3M Scotch-Weld Structural Adhesives Product Selection Guide (EMEA)",
-      "revision": "March 2020",
-      "url": "https://docs.rs-online.com/71a3/A700000007361811.pdf",
-      "host": "RS Components copy"
-    },
-    "3m-dp110-tds": {
-      "title": "3M Scotch-Weld Epoxy Adhesive DP110 Translucent and Gray, Technical Data",
-      "revision": "March 2019",
-      "url": "https://docs.rs-online.com/734c/A700000006534721.pdf",
-      "host": "RS Components copy"
-    },
-    "3m-dp420-tds": {
-      "title": "3M Scotch-Weld Epoxy Adhesive DP420 Off White, Technical Data Sheet (English-US)",
-      "revision": "June 2024",
-      "url": "https://assets.rs-online.com/v1725877227/Datasheets/18362dcc2968908d7e65b222760512fa.pdf",
-      "host": "RS Components copy"
-    },
-    "3m-dp8010-tds": {
-      "title": "3M Scotch-Weld Structural Plastic Adhesive DP8010 Blue, Technical Data Sheet (English-US)",
-      "revision": "June 2024",
-      "url": "https://assets.rs-online.com/image/upload/v1725636440/Datasheets/2f80860bf3a020a922513ade85cf48bc.pdf",
-      "host": "RS Components copy"
-    },
-    "h-2011-tds": {
-      "title": "Araldite 2011 Technical Data Sheet",
-      "revision": "August 2014",
-      "url": "https://docs.rs-online.com/7e8f/0900766b80034503.pdf",
-      "host": "RS Components copy"
-    },
-    "h-2012-tds": {
-      "title": "Araldite 2012 Technical Data Sheet",
-      "revision": "August 2015",
-      "url": "https://www.chemical-concepts.com/wp-content/uploads/2023/10/Araldite-2012-TDS.pdf",
-      "host": "Chemical Concepts copy"
-    },
-    "h-2015-1-tds": {
-      "title": "Araldite 2015-1 A/B Technical Datasheet (US)",
-      "revision": "January 2018",
-      "url": "https://www.chemical-concepts.com/wp-content/uploads/2022/06/47e731f62fe3d9767848733bd251fc70.pdf",
-      "host": "Chemical Concepts copy"
-    },
-    "h-2014-2-tds": {
-      "title": "Araldite 2014-2 Technical Data Sheet",
-      "revision": "January 2017",
-      "url": "https://www.conro.com/downloads/Manuals/Araldite-2014-2-TDS.pdf",
-      "host": "Conro copy"
-    },
-    "h-2021-1-tds": {
-      "title": "Araldite 2021-1 Technical Data Sheet",
-      "revision": "December 2019",
-      "url": "https://www.conro.com/downloads/Manuals/Araldite-2021-1-TDS.pdf",
-      "host": "Conro copy"
-    },
-    "l-ea9466": {
-      "title": "LOCTITE EA 9466 Technical Data Sheet",
-      "revision": "March 2025",
-      "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9466-en_GL.pdf",
-      "host": "Henkel (official)"
-    },
-    "l-ea9497": {
-      "title": "LOCTITE EA 9497 Technical Data Sheet",
-      "revision": "October 2014",
-      "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9497-en_GL.pdf",
-      "host": "Henkel (official)"
-    },
-    "l-ea9461": {
-      "title": "LOCTITE EA 9461 Technical Data Sheet",
-      "revision": "September 2016",
-      "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9461-en_GL.pdf",
-      "host": "Henkel (official)"
-    },
-    "l-ea9492": {
-      "title": "LOCTITE EA 9492 Technical Data Sheet",
-      "revision": "November 2014",
-      "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9492-en_GL.pdf",
-      "host": "Henkel (official)"
-    },
-    "l-ea9483": {
-      "title": "LOCTITE EA 9483 Technical Data Sheet",
-      "revision": "June 2014",
-      "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9483-en_GL.pdf",
-      "host": "Henkel (official)"
-    },
-    "l-ea3430": {
-      "title": "LOCTITE EA 3430 Technical Data Sheet",
-      "revision": "October 2014",
-      "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-3430-en_GL.pdf",
-      "host": "Henkel (official)"
-    },
-    "l-eae120hp": {
-      "title": "LOCTITE EA E-120HP Technical Data Sheet",
-      "revision": "September 2026",
-      "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-E-120HP-en_GL.pdf",
-      "host": "Henkel (official)"
-    },
-    "l-aah8000": {
-      "title": "LOCTITE AA H8000 Technical Data Sheet",
-      "revision": "September 2022",
-      "url": "https://datasheets.tdx.henkel.com/LOCTITE-AA-H8000-en_GL.pdf",
-      "host": "Henkel (official)"
-    },
-    "l-aah8500": {
-      "title": "LOCTITE AA H8500 Technical Data Sheet",
-      "revision": "January 2015",
-      "url": "https://datasheets.tdx.henkel.com/LOCTITE-AA-H8500-en_GL.pdf",
-      "host": "Henkel (official)"
-    },
-    "h-2031-1-tds": {
-      "title": "Araldite 2031-1 Technical Datasheet",
-      "revision": "July 2018",
-      "url": "https://docs.rs-online.com/8929/0900766b816d32b2.pdf",
-      "host": "RS Components copy"
-    }
+ "_about": "Structural adhesives library for the composite material selector. Every value was transcribed from a manufacturer document listed in 'sources', with its test conditions. Manufacturer data is typical, not for specification: confirm against the current TDS before design use.",
+ "collected": "2026-12-03",
+ "sources": {
+  "3m-guide": {
+   "title": "3M Scotch-Weld Structural Adhesives Product Selection Guide (EMEA)",
+   "revision": "March 2020",
+   "url": "https://docs.rs-online.com/71a3/A700000007361811.pdf",
+   "host": "RS Components copy"
   },
-  "adhesives": [
-    {
-      "id": "3m-dp100-plus",
-      "brand": "3M",
-      "series": "Scotch-Weld",
-      "product": "DP100 Plus",
-      "variant": "Clear",
-      "chemistry": "Epoxy (flexible)",
-      "form": "2-part 1:1",
-      "status": "collected",
-      "properties": {
-        "workLife_min": {
-          "value": 4,
-          "unit": "min",
-          "conditions": "Mixed work life at 24 C",
-          "source": "3m-guide"
-        },
-        "handlingTime_h": {
-          "value": 0.33,
-          "unit": "h",
-          "conditions": "Time to handling strength at 24 C",
-          "source": "3m-guide"
-        },
-        "peel_Nmm": {
-          "value": 9.8,
-          "unit": "N/mm",
-          "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
-          "source": "3m-guide"
-        },
-        "lapShear_MPa": {
-          "value": 24,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShearLow_MPa": {
-          "value": 21,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
-          "source": "3m-guide"
-        },
-        "lapShearHot_MPa": {
-          "value": 1,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
-          "source": "3m-guide"
-        }
-      }
+  "3m-dp110-tds": {
+   "title": "3M Scotch-Weld Epoxy Adhesive DP110 Translucent and Gray, Technical Data",
+   "revision": "March 2019",
+   "url": "https://docs.rs-online.com/734c/A700000006534721.pdf",
+   "host": "RS Components copy"
+  },
+  "3m-dp420-tds": {
+   "title": "3M Scotch-Weld Epoxy Adhesive DP420 Off White, Technical Data Sheet (English-US)",
+   "revision": "June 2024",
+   "url": "https://assets.rs-online.com/v1725877227/Datasheets/18362dcc2968908d7e65b222760512fa.pdf",
+   "host": "RS Components copy"
+  },
+  "3m-dp8010-tds": {
+   "title": "3M Scotch-Weld Structural Plastic Adhesive DP8010 Blue, Technical Data Sheet (English-US)",
+   "revision": "June 2024",
+   "url": "https://assets.rs-online.com/image/upload/v1725636440/Datasheets/2f80860bf3a020a922513ade85cf48bc.pdf",
+   "host": "RS Components copy"
+  },
+  "h-2011-tds": {
+   "title": "Araldite 2011 Technical Data Sheet",
+   "revision": "August 2014",
+   "url": "https://docs.rs-online.com/7e8f/0900766b80034503.pdf",
+   "host": "RS Components copy"
+  },
+  "h-2012-tds": {
+   "title": "Araldite 2012 Technical Data Sheet",
+   "revision": "August 2015",
+   "url": "https://www.chemical-concepts.com/wp-content/uploads/2023/10/Araldite-2012-TDS.pdf",
+   "host": "Chemical Concepts copy"
+  },
+  "h-2015-1-tds": {
+   "title": "Araldite 2015-1 A/B Technical Datasheet (US)",
+   "revision": "January 2018",
+   "url": "https://www.chemical-concepts.com/wp-content/uploads/2022/06/47e731f62fe3d9767848733bd251fc70.pdf",
+   "host": "Chemical Concepts copy"
+  },
+  "h-2014-2-tds": {
+   "title": "Araldite 2014-2 Technical Data Sheet",
+   "revision": "January 2017",
+   "url": "https://www.conro.com/downloads/Manuals/Araldite-2014-2-TDS.pdf",
+   "host": "Conro copy"
+  },
+  "h-2021-1-tds": {
+   "title": "Araldite 2021-1 Technical Data Sheet",
+   "revision": "December 2019",
+   "url": "https://www.conro.com/downloads/Manuals/Araldite-2021-1-TDS.pdf",
+   "host": "Conro copy"
+  },
+  "l-ea9466": {
+   "title": "LOCTITE EA 9466 Technical Data Sheet",
+   "revision": "March 2025",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9466-en_GL.pdf",
+   "host": "Henkel (official)"
+  },
+  "l-ea9497": {
+   "title": "LOCTITE EA 9497 Technical Data Sheet",
+   "revision": "October 2014",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9497-en_GL.pdf",
+   "host": "Henkel (official)"
+  },
+  "l-ea9461": {
+   "title": "LOCTITE EA 9461 Technical Data Sheet",
+   "revision": "September 2016",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9461-en_GL.pdf",
+   "host": "Henkel (official)"
+  },
+  "l-ea9492": {
+   "title": "LOCTITE EA 9492 Technical Data Sheet",
+   "revision": "November 2014",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9492-en_GL.pdf",
+   "host": "Henkel (official)"
+  },
+  "l-ea9483": {
+   "title": "LOCTITE EA 9483 Technical Data Sheet",
+   "revision": "June 2014",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9483-en_GL.pdf",
+   "host": "Henkel (official)"
+  },
+  "l-ea3430": {
+   "title": "LOCTITE EA 3430 Technical Data Sheet",
+   "revision": "October 2014",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-3430-en_GL.pdf",
+   "host": "Henkel (official)"
+  },
+  "l-eae120hp": {
+   "title": "LOCTITE EA E-120HP Technical Data Sheet",
+   "revision": "September 2026",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-E-120HP-en_GL.pdf",
+   "host": "Henkel (official)"
+  },
+  "l-aah8000": {
+   "title": "LOCTITE AA H8000 Technical Data Sheet",
+   "revision": "September 2022",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-AA-H8000-en_GL.pdf",
+   "host": "Henkel (official)"
+  },
+  "l-aah8500": {
+   "title": "LOCTITE AA H8500 Technical Data Sheet",
+   "revision": "January 2015",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-AA-H8500-en_GL.pdf",
+   "host": "Henkel (official)"
+  },
+  "h-2031-1-tds": {
+   "title": "Araldite 2031-1 Technical Datasheet",
+   "revision": "July 2018",
+   "url": "https://docs.rs-online.com/8929/0900766b816d32b2.pdf",
+   "host": "RS Components copy"
+  }
+ },
+ "adhesives": [
+  {
+   "id": "3m-dp100-plus",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "DP100 Plus",
+   "variant": "Clear",
+   "chemistry": "Epoxy (flexible)",
+   "form": "2-part 1:1",
+   "status": "collected",
+   "properties": {
+    "workLife_min": {
+     "value": 4,
+     "unit": "min",
+     "conditions": "Mixed work life at 24 C",
+     "source": "3m-guide"
     },
-    {
-      "id": "3m-dp105",
-      "brand": "3M",
-      "series": "Scotch-Weld",
-      "product": "DP105",
-      "variant": "Clear",
-      "chemistry": "Epoxy (flexible)",
-      "form": "2-part 1:1",
-      "status": "collected",
-      "properties": {
-        "workLife_min": {
-          "value": 5,
-          "unit": "min",
-          "conditions": "Mixed work life at 24 C",
-          "source": "3m-guide"
-        },
-        "handlingTime_h": {
-          "value": 0.33,
-          "unit": "h",
-          "conditions": "Time to handling strength at 24 C",
-          "source": "3m-guide"
-        },
-        "peel_Nmm": {
-          "value": 8.9,
-          "unit": "N/mm",
-          "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
-          "source": "3m-guide"
-        },
-        "lapShear_MPa": {
-          "value": 14,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShearLow_MPa": {
-          "value": 24,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
-          "source": "3m-guide"
-        },
-        "lapShearHot_MPa": {
-          "value": 1,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
-          "source": "3m-guide"
-        }
-      }
+    "handlingTime_h": {
+     "value": 0.33,
+     "unit": "h",
+     "conditions": "Time to handling strength at 24 C",
+     "source": "3m-guide"
     },
-    {
-      "id": "3m-dp110",
-      "brand": "3M",
-      "series": "Scotch-Weld",
-      "product": "DP110",
-      "variant": "Gray",
-      "chemistry": "Epoxy (flexible)",
-      "form": "2-part 1:1",
-      "status": "collected",
-      "properties": {
-        "workLife_min": {
-          "value": 8,
-          "unit": "min",
-          "conditions": "Mixed work life at 24 C",
-          "source": "3m-guide"
-        },
-        "handlingTime_h": {
-          "value": 0.33,
-          "unit": "h",
-          "conditions": "Time to handling strength at 24 C",
-          "source": "3m-guide"
-        },
-        "peel_Nmm": {
-          "value": 7.1,
-          "unit": "N/mm",
-          "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
-          "source": "3m-guide"
-        },
-        "lapShear_MPa": {
-          "value": 24,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShearLow_MPa": {
-          "value": 19,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
-          "source": "3m-guide"
-        },
-        "lapShearHot_MPa": {
-          "value": 2,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
-          "source": "3m-guide"
-        },
-        "elongation_pct": {
-          "value": 40,
-          "unit": "%",
-          "conditions": "Approx. elongation, cured adhesive",
-          "source": "3m-dp110-tds"
-        },
-        "tg_C": {
-          "value": 16,
-          "unit": "C",
-          "conditions": "Glass transition temperature, Gray",
-          "source": "3m-dp110-tds"
-        },
-        "tPeel_Nmm": {
-          "value": 3.5,
-          "unit": "N/mm",
-          "conditions": "T-peel at 24 C, FPL-etched 2024-T3 clad Al, similar to ASTM D1876 (20 piw)",
-          "source": "3m-dp110-tds"
-        },
-        "lapShearTDS_MPa": {
-          "value": 24.1,
-          "unit": "MPa",
-          "conditions": "Overlap shear at 24 C, FPL-etched 2024-T3 clad Al, 48 h at 23 C cure, similar to ASTM D1002 (3500 psi)",
-          "source": "3m-dp110-tds"
-        }
-      },
-      "notes": "TDS notes: avoid on metals exposed to high humidity / hot water."
+    "peel_Nmm": {
+     "value": 9.8,
+     "unit": "N/mm",
+     "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
+     "source": "3m-guide"
     },
-    {
-      "id": "3m-dp125",
-      "brand": "3M",
-      "series": "Scotch-Weld",
-      "product": "DP125",
-      "variant": "Gray",
-      "chemistry": "Epoxy (flexible)",
-      "form": "2-part 1:1",
-      "status": "collected",
-      "properties": {
-        "workLife_min": {
-          "value": 25,
-          "unit": "min",
-          "conditions": "Mixed work life at 24 C",
-          "source": "3m-guide"
-        },
-        "handlingTime_h": {
-          "value": 2.5,
-          "unit": "h",
-          "conditions": "Time to handling strength at 24 C",
-          "source": "3m-guide"
-        },
-        "peel_Nmm": {
-          "value": 16.0,
-          "unit": "N/mm",
-          "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
-          "source": "3m-guide"
-        },
-        "lapShear_MPa": {
-          "value": 30,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShearLow_MPa": {
-          "value": 23,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
-          "source": "3m-guide"
-        },
-        "lapShearHot_MPa": {
-          "value": 3,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
-          "source": "3m-guide"
-        }
-      }
+    "lapShear_MPa": {
+     "value": 24,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
+     "source": "3m-guide"
     },
-    {
-      "id": "3m-dp190",
-      "brand": "3M",
-      "series": "Scotch-Weld",
-      "product": "DP190",
-      "variant": "Gray",
-      "chemistry": "Epoxy (flexible)",
-      "form": "2-part 1:1",
-      "status": "collected",
-      "properties": {
-        "workLife_min": {
-          "value": 90,
-          "unit": "min",
-          "conditions": "Mixed work life at 24 C",
-          "source": "3m-guide"
-        },
-        "handlingTime_h": {
-          "value": 10,
-          "unit": "h",
-          "conditions": "Time to handling strength at 24 C",
-          "source": "3m-guide"
-        },
-        "peel_Nmm": {
-          "value": 8.9,
-          "unit": "N/mm",
-          "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
-          "source": "3m-guide"
-        },
-        "lapShear_MPa": {
-          "value": 17,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShearLow_MPa": {
-          "value": 10,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
-          "source": "3m-guide"
-        },
-        "lapShearHot_MPa": {
-          "value": 3,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
-          "source": "3m-guide"
-        }
-      }
+    "lapShearLow_MPa": {
+     "value": 21,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
+     "source": "3m-guide"
     },
-    {
-      "id": "3m-dp410",
-      "brand": "3M",
-      "series": "Scotch-Weld",
-      "product": "DP410",
-      "variant": "Off-White",
-      "chemistry": "Epoxy (toughened)",
-      "form": "2-part 2:1",
-      "status": "collected",
-      "properties": {
-        "workLife_min": {
-          "value": 12,
-          "unit": "min",
-          "conditions": "Mixed work life at 24 C",
-          "source": "3m-guide"
-        },
-        "handlingTime_h": {
-          "value": 1.33,
-          "unit": "h",
-          "conditions": "Time to handling strength at 24 C",
-          "source": "3m-guide"
-        },
-        "peel_Nmm": {
-          "value": 9.6,
-          "unit": "N/mm",
-          "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
-          "source": "3m-guide"
-        },
-        "lapShear_MPa": {
-          "value": 38,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShearLow_MPa": {
-          "value": 28,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
-          "source": "3m-guide"
-        },
-        "lapShearHot_MPa": {
-          "value": 8,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
-          "source": "3m-guide"
-        }
-      },
-      "notes": "High impact resistance (selection guide)."
+    "lapShearHot_MPa": {
+     "value": 1,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
+     "source": "3m-guide"
     },
-    {
-      "id": "3m-dp420",
-      "brand": "3M",
-      "series": "Scotch-Weld",
-      "product": "DP420",
-      "variant": "Off-White",
-      "chemistry": "Epoxy (toughened)",
-      "form": "2-part 2:1",
-      "status": "collected",
-      "properties": {
-        "workLife_min": {
-          "value": 20,
-          "unit": "min",
-          "conditions": "Mixed work life at 24 C",
-          "source": "3m-guide"
-        },
-        "handlingTime_h": {
-          "value": 2,
-          "unit": "h",
-          "conditions": "Time to handling strength at 24 C",
-          "source": "3m-guide"
-        },
-        "peel_Nmm": {
-          "value": 12.5,
-          "unit": "N/mm",
-          "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
-          "source": "3m-guide"
-        },
-        "lapShear_MPa": {
-          "value": 31,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShearLow_MPa": {
-          "value": 31,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
-          "source": "3m-guide"
-        },
-        "lapShearHot_MPa": {
-          "value": 9,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
-          "source": "3m-guide"
-        },
-        "tPeel_Nmm": {
-          "value": 8.8,
-          "unit": "N/mm",
-          "conditions": "T-peel at 22 C on aluminium, ASTM D1876 (50 lb/in width)",
-          "source": "3m-dp420-tds"
-        },
-        "lapShearTDS_MPa": {
-          "value": 24.1,
-          "unit": "MPa",
-          "conditions": "Overlap shear at 22 C, aluminium, MEK/abrade/MEK, 7 d dwell, ASTM D1002 / ISO 4587 (3500 psi)",
-          "source": "3m-dp420-tds"
-        }
-      }
+    "tg_C": {
+     "value": 27,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "modelled",
+     "basis": "From strength retention at 82 °C in the 3M selection guide (1 of 24 MPa = 4%), taking Tg as the half-strength temperature of a logistic fall-off; below the model floor, so treat as an upper bound.",
+     "conditions": "Estimate, not from a data sheet test"
     },
-    {
-      "id": "3m-dp460",
-      "brand": "3M",
-      "series": "Scotch-Weld",
-      "product": "DP460",
-      "variant": "Off-White",
-      "chemistry": "Epoxy (toughened)",
-      "form": "2-part 2:1",
-      "status": "collected",
-      "properties": {
-        "workLife_min": {
-          "value": 60,
-          "unit": "min",
-          "conditions": "Mixed work life at 24 C",
-          "source": "3m-guide"
-        },
-        "handlingTime_h": {
-          "value": 4,
-          "unit": "h",
-          "conditions": "Time to handling strength at 24 C",
-          "source": "3m-guide"
-        },
-        "peel_Nmm": {
-          "value": 14.2,
-          "unit": "N/mm",
-          "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
-          "source": "3m-guide"
-        },
-        "lapShear_MPa": {
-          "value": 31,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShearLow_MPa": {
-          "value": 31,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
-          "source": "3m-guide"
-        },
-        "lapShearHot_MPa": {
-          "value": 5,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
-          "source": "3m-guide"
-        }
-      }
-    },
-    {
-      "id": "3m-dp490",
-      "brand": "3M",
-      "series": "Scotch-Weld",
-      "product": "DP490",
-      "variant": "Black",
-      "chemistry": "Epoxy (toughened)",
-      "form": "2-part 2:1",
-      "status": "collected",
-      "properties": {
-        "workLife_min": {
-          "value": 90,
-          "unit": "min",
-          "conditions": "Mixed work life at 24 C",
-          "source": "3m-guide"
-        },
-        "handlingTime_h": {
-          "value": 4,
-          "unit": "h",
-          "conditions": "Time to handling strength at 24 C",
-          "source": "3m-guide"
-        },
-        "peel_Nmm": {
-          "value": 6.0,
-          "unit": "N/mm",
-          "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
-          "source": "3m-guide"
-        },
-        "lapShear_MPa": {
-          "value": 31,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShearLow_MPa": {
-          "value": 25,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
-          "source": "3m-guide"
-        },
-        "lapShearHot_MPa": {
-          "value": 14,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
-          "source": "3m-guide"
-        }
-      }
-    },
-    {
-      "id": "3m-dp8005",
-      "brand": "3M",
-      "series": "Scotch-Weld",
-      "product": "DP8005",
-      "variant": "Black",
-      "chemistry": "Acrylic (LSE)",
-      "form": "2-part 10:1",
-      "status": "collected",
-      "properties": {
-        "workLife_min": {
-          "value": 3,
-          "unit": "min",
-          "conditions": "Mixed work life at 24 C",
-          "source": "3m-guide"
-        },
-        "handlingTime_h": {
-          "value": 3,
-          "unit": "h",
-          "conditions": "Time to handling strength at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShear_MPa": {
-          "value": 14,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShearLow_MPa": {
-          "value": 6,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -29 C",
-          "source": "3m-guide"
-        },
-        "lapShearHot_MPa": {
-          "value": 3,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 66 C",
-          "source": "3m-guide"
-        }
-      }
-    },
-    {
-      "id": "3m-dp8010-blue",
-      "brand": "3M",
-      "series": "Scotch-Weld",
-      "product": "DP8010 Blue",
-      "variant": "Blue",
-      "chemistry": "Acrylic (LSE)",
-      "form": "2-part 10:1",
-      "status": "collected",
-      "properties": {
-        "workLife_min": {
-          "value": 10,
-          "unit": "min",
-          "conditions": "Mixed work life at 24 C",
-          "source": "3m-guide"
-        },
-        "handlingTime_h": {
-          "value": 1,
-          "unit": "h",
-          "conditions": "Time to handling strength at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShear_MPa": {
-          "value": 19,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShearLow_MPa": {
-          "value": 19,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -29 C",
-          "source": "3m-guide"
-        },
-        "lapShearHot_MPa": {
-          "value": 3,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 66 C",
-          "source": "3m-guide"
-        },
-        "elongation_pct": {
-          "value": 90,
-          "unit": "%",
-          "conditions": "Strain at break, ASTM D638, 22 C",
-          "source": "3m-dp8010-tds"
-        },
-        "tg_C": {
-          "value": 61,
-          "unit": "C",
-          "conditions": "Tg mid-point by DSC, 20 C/min, second heat",
-          "source": "3m-dp8010-tds"
-        },
-        "lapShearTDS_MPa": {
-          "value": 13.5,
-          "unit": "MPa",
-          "conditions": "Overlap shear at 22 C, aluminium, MEK/abrade/MEK, 7 d dwell, ASTM D1002 / ISO 4587 (1960 psi, cohesive failure)",
-          "source": "3m-dp8010-tds"
-        }
-      },
-      "notes": "Bonds many PP, PE and TPO grades without surface treatment. The June 2024 TDS gives an 8 min work life; the 2020 guide gives 10 min."
-    },
-    {
-      "id": "3m-dp6310ns",
-      "brand": "3M",
-      "series": "Scotch-Weld",
-      "product": "DP6310NS",
-      "variant": "Green",
-      "chemistry": "Polyurethane (semi-rigid)",
-      "form": "2-part 1:1",
-      "status": "collected",
-      "properties": {
-        "workLife_min": {
-          "value": 9,
-          "unit": "min",
-          "conditions": "Mixed work life at 24 C",
-          "source": "3m-guide"
-        },
-        "handlingTime_h": {
-          "value": 0.75,
-          "unit": "h",
-          "conditions": "Time to handling strength at 24 C",
-          "source": "3m-guide"
-        },
-        "peel_Nmm": {
-          "value": 3.6,
-          "unit": "N/mm",
-          "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
-          "source": "3m-guide"
-        },
-        "lapShear_MPa": {
-          "value": 25,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShearLow_MPa": {
-          "value": 24,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -40 C",
-          "source": "3m-guide"
-        },
-        "lapShearHot_MPa": {
-          "value": 6,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
-          "source": "3m-guide"
-        }
-      }
-    },
-    {
-      "id": "3m-2216",
-      "brand": "3M",
-      "series": "Scotch-Weld",
-      "product": "2216 B/A",
-      "variant": "Gray",
-      "chemistry": "Epoxy (flexible)",
-      "form": "2-part 2:3",
-      "status": "collected",
-      "properties": {
-        "workLife_min": {
-          "value": 90,
-          "unit": "min",
-          "conditions": "Mixed work life at 24 C",
-          "source": "3m-guide"
-        },
-        "handlingTime_h": {
-          "value": 10,
-          "unit": "h",
-          "conditions": "Time to handling strength at 24 C",
-          "source": "3m-guide"
-        },
-        "peel_Nmm": {
-          "value": 8.9,
-          "unit": "N/mm",
-          "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
-          "source": "3m-guide"
-        },
-        "lapShear_MPa": {
-          "value": 22,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
-          "source": "3m-guide"
-        },
-        "lapShearLow_MPa": {
-          "value": 21,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
-          "source": "3m-guide"
-        },
-        "lapShearHot_MPa": {
-          "value": 3,
-          "unit": "MPa",
-          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
-          "source": "3m-guide"
-        }
-      }
-    },
-    {
-      "id": "3m-af163-2",
-      "brand": "3M",
-      "series": "Scotch-Weld",
-      "product": "AF 163-2",
-      "chemistry": "Epoxy",
-      "form": "Film",
-      "status": "tds-pending",
-      "notes": "No distributor copy of the TDS was found. Upload the TDS to data/tds to fill in.",
-      "properties": {}
-    },
-    {
-      "id": "huntsman-2011",
-      "brand": "Huntsman",
-      "series": "Araldite",
-      "product": "2011",
-      "variant": "Pale yellow",
-      "chemistry": "Epoxy",
-      "form": "2-part",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 19,
-          "unit": "MPa",
-          "conditions": "Specified minimum (>19 MPa) at 23 C, Huntsman method A501",
-          "source": "h-2011-tds"
-        },
-        "peel_Nmm": {
-          "value": 5,
-          "unit": "N/mm",
-          "conditions": "Roller peel, ISO 4578, cured 16 h at 40 C",
-          "source": "h-2011-tds"
-        },
-        "workLife_min": {
-          "value": 100,
-          "unit": "min",
-          "conditions": "Pot life, 100 g at 25 C (approx.)",
-          "source": "h-2011-tds"
-        },
-        "handlingTime_h": {
-          "value": 10,
-          "unit": "h",
-          "conditions": "Cure time to reach LSS > 10 MPa at 23 C",
-          "source": "h-2011-tds"
-        },
-        "tg_C": {
-          "value": 45,
-          "unit": "C",
-          "conditions": "Glass transition, cured 16 h at 40 C (approx.)",
-          "source": "h-2011-tds"
-        }
-      },
-      "notes": "Lap shear is the specified minimum, not a typical value."
-    },
-    {
-      "id": "huntsman-2012",
-      "brand": "Huntsman",
-      "series": "Araldite",
-      "product": "2012",
-      "variant": "Pale yellow",
-      "chemistry": "Epoxy (rapid)",
-      "form": "2-part 1:1",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 20,
-          "unit": "MPa",
-          "conditions": "Specified minimum (>20 MPa) at 25 C, Huntsman method A501",
-          "source": "h-2012-tds"
-        },
-        "peel_Nmm": {
-          "value": 5.5,
-          "unit": "N/mm",
-          "conditions": "Roller peel, ISO 4578, etched aluminium, cured 16 h at 40 C (3.5 N/mm after 48 h at 20 C)",
-          "source": "h-2012-tds"
-        },
-        "workLife_min": {
-          "value": 6.5,
-          "unit": "min",
-          "conditions": "Pot life, 100 g at 25 C: 5-8 min (mid-point)",
-          "source": "h-2012-tds"
-        },
-        "handlingTime_h": {
-          "value": 1,
-          "unit": "h",
-          "conditions": "Cure time to reach LSS > 10 MPa at 23 C (60 min)",
-          "source": "h-2012-tds"
-        }
-      },
-      "notes": "Lap shear is the specified minimum, not a typical value."
-    },
-    {
-      "id": "huntsman-2015-1",
-      "brand": "Huntsman",
-      "series": "Araldite",
-      "product": "2015-1",
-      "variant": "Gray",
-      "chemistry": "Epoxy (toughened paste)",
-      "form": "2-part 1:1",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 18.2,
-          "unit": "MPa",
-          "conditions": "Primed aluminium, IPA degrease, cured 24 h at 25 C, tested at 25 C, ASTM D1002 (2640 psi)",
-          "source": "h-2015-1-tds"
-        },
-        "workLife_min": {
-          "value": 50,
-          "unit": "min",
-          "conditions": "Pot life, 100 g at 25 C: 45-55 min (mid-point)",
-          "source": "h-2015-1-tds"
-        },
-        "handlingTime_h": {
-          "value": 6.5,
-          "unit": "h",
-          "conditions": "Time to > 1500 psi (10.3 MPa) lap shear at 25 C",
-          "source": "h-2015-1-tds"
-        },
-        "tg_C": {
-          "value": 77,
-          "unit": "C",
-          "conditions": "Tg by DMA, cured 1 h at 80 C",
-          "source": "h-2015-1-tds"
-        }
-      },
-      "notes": "Non-sag to 10 mm; suited to SMC and GRP bonding. The US TDS table header mislabels the components as 2013-1."
-    },
-    {
-      "id": "huntsman-2031-1",
-      "brand": "Huntsman",
-      "series": "Araldite",
-      "product": "2031-1",
-      "variant": "Black",
-      "chemistry": "Epoxy (toughened paste)",
-      "form": "2-part",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 20,
-          "unit": "MPa",
-          "conditions": "Specified minimum (>20 MPa) at 25 C, Huntsman method A501",
-          "source": "h-2031-1-tds"
-        },
-        "peel_Nmm": {
-          "value": 5,
-          "unit": "N/mm",
-          "conditions": "Roller peel, ISO 4578, sand-blasted aluminium, cured 16 h at 40 C",
-          "source": "h-2031-1-tds"
-        },
-        "workLife_min": {
-          "value": 65,
-          "unit": "min",
-          "conditions": "Pot life, 100 g at 25 C: 60-70 min (mid-point)",
-          "source": "h-2031-1-tds"
-        },
-        "handlingTime_h": {
-          "value": 15,
-          "unit": "h",
-          "conditions": "Cure time to reach LSS > 10 MPa at 23 C",
-          "source": "h-2031-1-tds"
-        },
-        "tg_C": {
-          "value": 75,
-          "unit": "C",
-          "conditions": "Tg by DMA (ISO 6721), cured 16 h at 40 C",
-          "source": "h-2031-1-tds"
-        },
-        "elongation_pct": {
-          "value": 12,
-          "unit": "%",
-          "conditions": "Elongation at break, ISO 527, cured 16 h at 40 C",
-          "source": "h-2031-1-tds"
-        }
-      },
-      "notes": "Contains spacers for a minimum 0.05 mm bondline; suited to GRP, CFRP and SMC. Lap shear is the specified minimum."
-    },
-    {
-      "id": "loctite-ea9466",
-      "brand": "Henkel",
-      "series": "Loctite",
-      "product": "EA 9466",
-      "variant": "Off-white",
-      "chemistry": "Epoxy (toughened)",
-      "form": "2-part 2:1",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 37.0,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 5 d at 22 C",
-          "source": "l-ea9466"
-        },
-        "lapShearAl_MPa": {
-          "value": 26.0,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
-          "source": "l-ea9466"
-        },
-        "peel_Nmm": {
-          "value": 8.0,
-          "unit": "N/mm",
-          "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
-          "source": "l-ea9466"
-        },
-        "elongation_pct": {
-          "value": 2,
-          "unit": "%",
-          "conditions": "Elongation at break, ISO 527-3, 7 d at 22 C",
-          "source": "l-ea9466"
-        },
-        "tg_C": {
-          "value": 62,
-          "unit": "C",
-          "conditions": "Tg, ASTM E1640, 7 d at 22 C",
-          "source": "l-ea9466"
-        },
-        "workLife_min": {
-          "value": 60,
-          "unit": "min",
-          "conditions": "Working life at 22 C",
-          "source": "l-ea9466"
-        },
-        "handlingTime_h": {
-          "value": 3,
-          "unit": "h",
-          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
-          "source": "l-ea9466"
-        }
-      },
-      "notes": "Extended work life, high peel. Strength falls steeply above ~40 C (hot-strength graph)."
-    },
-    {
-      "id": "loctite-ea9461",
-      "brand": "Henkel",
-      "series": "Loctite",
-      "product": "EA 9461",
-      "variant": "Gray",
-      "chemistry": "Epoxy (toughened)",
-      "form": "2-part 1:1",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 25,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 7 d at 22 C",
-          "source": "l-ea9461"
-        },
-        "peel_Nmm": {
-          "value": 10,
-          "unit": "N/mm",
-          "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
-          "source": "l-ea9461"
-        },
-        "elongation_pct": {
-          "value": 3.5,
-          "unit": "%",
-          "conditions": "Elongation, ISO 527-2, 7 d at 22 C",
-          "source": "l-ea9461"
-        },
-        "workLife_min": {
-          "value": 40,
-          "unit": "min",
-          "conditions": "Pot life, 100 g at 22 C",
-          "source": "l-ea9461"
-        },
-        "handlingTime_h": {
-          "value": 4,
-          "unit": "h",
-          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
-          "source": "l-ea9461"
-        }
-      },
-      "notes": "Non-sag, max gap 3 mm. Handling strength in 4-5 h at room temperature."
-    },
-    {
-      "id": "loctite-ea9497",
-      "brand": "Henkel",
-      "series": "Loctite",
-      "product": "EA 9497",
-      "variant": "Gray",
-      "chemistry": "Epoxy (thermally conductive)",
-      "form": "2-part 2:1",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 20,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 7 d at 22 C",
-          "source": "l-ea9497"
-        },
-        "lapShearAl_MPa": {
-          "value": 15,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
-          "source": "l-ea9497"
-        },
-        "elongation_pct": {
-          "value": 2.9,
-          "unit": "%",
-          "conditions": "Elongation, ISO 37, 7 d at 22 C",
-          "source": "l-ea9497"
-        },
-        "tg_C": {
-          "value": 67,
-          "unit": "C",
-          "conditions": "Tg, ISO 11359-2, 7 d at 22 C (97 C after +30 min at 80 C; 116 C after +15 min at 120 C)",
-          "source": "l-ea9497"
-        },
-        "workLife_min": {
-          "value": 210,
-          "unit": "min",
-          "conditions": "Pot life at 25 C: 165-255 min (mid-point)",
-          "source": "l-ea9497"
-        },
-        "handlingTime_h": {
-          "value": 8,
-          "unit": "h",
-          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
-          "source": "l-ea9497"
-        }
-      },
-      "notes": "High compression strength and hot-strength applications."
-    },
-    {
-      "id": "loctite-ea9492",
-      "brand": "Henkel",
-      "series": "Loctite",
-      "product": "EA 9492",
-      "variant": "White",
-      "chemistry": "Epoxy (high temperature)",
-      "form": "2-part 2:1",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 20,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 7 d at 22 C",
-          "source": "l-ea9492"
-        },
-        "lapShearAl_MPa": {
-          "value": 14,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
-          "source": "l-ea9492"
-        },
-        "peel_Nmm": {
-          "value": 1.6,
-          "unit": "N/mm",
-          "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
-          "source": "l-ea9492"
-        },
-        "elongation_pct": {
-          "value": 0.8,
-          "unit": "%",
-          "conditions": "Elongation, ISO 527-3, 7 d at 22 C",
-          "source": "l-ea9492"
-        },
-        "workLife_min": {
-          "value": 15,
-          "unit": "min",
-          "conditions": "Pot life, 100 g at 22 C",
-          "source": "l-ea9492"
-        },
-        "handlingTime_h": {
-          "value": 1.25,
-          "unit": "h",
-          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
-          "source": "l-ea9492"
-        }
-      },
-      "notes": "High temperature resistance, very low outgassing (Tg not stated in TDS)."
-    },
-    {
-      "id": "loctite-ea9483",
-      "brand": "Henkel",
-      "series": "Loctite",
-      "product": "EA 9483",
-      "variant": "Ultra clear",
-      "chemistry": "Epoxy (clear)",
-      "form": "2-part 2:1",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 23,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 5 d at 22 C",
-          "source": "l-ea9483"
-        },
-        "lapShearAl_MPa": {
-          "value": 10,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
-          "source": "l-ea9483"
-        },
-        "peel_Nmm": {
-          "value": 1.5,
-          "unit": "N/mm",
-          "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
-          "source": "l-ea9483"
-        },
-        "elongation_pct": {
-          "value": 3.2,
-          "unit": "%",
-          "conditions": "Elongation, ISO 527-3, 7 d at 22 C",
-          "source": "l-ea9483"
-        },
-        "tg_C": {
-          "value": 61,
-          "unit": "C",
-          "conditions": "Tg, ASTM E1640, 7 d at 22 C",
-          "source": "l-ea9483"
-        },
-        "workLife_min": {
-          "value": 42.5,
-          "unit": "min",
-          "conditions": "Pot life, 100 g at 22 C: 25-60 min (mid-point)",
-          "source": "l-ea9483"
-        },
-        "handlingTime_h": {
-          "value": 3.5,
-          "unit": "h",
-          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
-          "source": "l-ea9483"
-        }
-      },
-      "notes": "Optically clear; for decorative panels, displays and potting."
-    },
-    {
-      "id": "loctite-ea3430",
-      "brand": "Henkel",
-      "series": "Loctite",
-      "product": "EA 3430",
-      "variant": "Ultra clear",
-      "chemistry": "Epoxy (fast, clear)",
-      "form": "2-part 1:1",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 22,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 7 d at 22 C",
-          "source": "l-ea3430"
-        },
-        "lapShearAl_MPa": {
-          "value": 14,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
-          "source": "l-ea3430"
-        },
-        "peel_Nmm": {
-          "value": 3,
-          "unit": "N/mm",
-          "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
-          "source": "l-ea3430"
-        },
-        "elongation_pct": {
-          "value": 2,
-          "unit": "%",
-          "conditions": "Elongation, ISO 527-3, 7 d at 22 C",
-          "source": "l-ea3430"
-        },
-        "tg_C": {
-          "value": 58,
-          "unit": "C",
-          "conditions": "Tg, ASTM E1640, 7 d at 22 C",
-          "source": "l-ea3430"
-        },
-        "workLife_min": {
-          "value": 7.5,
-          "unit": "min",
-          "conditions": "Gel time at 25 C: 5-10 min (mid-point)",
-          "source": "l-ea3430"
-        },
-        "handlingTime_h": {
-          "value": 0.25,
-          "unit": "h",
-          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
-          "source": "l-ea3430"
-        }
-      },
-      "notes": "Fast general-purpose clear epoxy; gap filling."
-    },
-    {
-      "id": "loctite-eae120hp",
-      "brand": "Henkel",
-      "series": "Loctite",
-      "product": "EA E-120HP",
-      "variant": "Amber-beige",
-      "chemistry": "Epoxy (toughened)",
-      "form": "2-part 2:1",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 30,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, grit-blasted steel, cured 12 h at 65 C",
-          "source": "l-eae120hp"
-        },
-        "elongation_pct": {
-          "value": 10,
-          "unit": "%",
-          "conditions": "Elongation, ISO 527-5, 7 d at 22 C",
-          "source": "l-eae120hp"
-        },
-        "tg_C": {
-          "value": 90,
-          "unit": "C",
-          "conditions": "Tg, ASTM E1640, 7 d at 22 C",
-          "source": "l-eae120hp"
-        },
-        "workLife_min": {
-          "value": 120,
-          "unit": "min",
-          "conditions": "Working life at 25 C",
-          "source": "l-eae120hp"
-        }
-      },
-      "notes": "Aerospace use noted (nose cones). Etched+abraded aluminium 33 MPa. Fixture time not stated; strength starts building after ~6 h at 25 C (graph)."
-    },
-    {
-      "id": "loctite-aah8000",
-      "brand": "Henkel",
-      "series": "Loctite",
-      "product": "AA H8000",
-      "variant": "Green",
-      "chemistry": "Methacrylate (MMA)",
-      "form": "2-part 10:1",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 24,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 72 h at 22 C",
-          "source": "l-aah8000"
-        },
-        "lapShearAl_MPa": {
-          "value": 21,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
-          "source": "l-aah8000"
-        },
-        "peel_Nmm": {
-          "value": 8,
-          "unit": "N/mm",
-          "conditions": "T-peel, ISO 11339, steel (aluminium: 2 N/mm), cured 72 h at 22 C",
-          "source": "l-aah8000"
-        },
-        "elongation_pct": {
-          "value": 13,
-          "unit": "%",
-          "conditions": "Elongation at break, ISO 527-2",
-          "source": "l-aah8000"
-        },
-        "tg_C": {
-          "value": 71,
-          "unit": "C",
-          "conditions": "Tg, ISO 11359-2",
-          "source": "l-aah8000"
-        },
-        "workLife_min": {
-          "value": 30,
-          "unit": "min",
-          "conditions": "Working time at 25 C (steel/aluminium/PE)",
-          "source": "l-aah8000"
-        },
-        "handlingTime_h": {
-          "value": 0.46,
-          "unit": "h",
-          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
-          "source": "l-aah8000"
-        }
-      },
-      "notes": "Non-sag, little or no surface preparation; for metals, FRP, RTM and gelcoat. Fixture 25-30 min on GBMS."
-    },
-    {
-      "id": "loctite-aah8500",
-      "brand": "Henkel",
-      "series": "Loctite",
-      "product": "AA H8500",
-      "variant": "Grey",
-      "chemistry": "Methacrylate (MMA)",
-      "form": "2-part 10:1",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 26,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 72 h at 22 C",
-          "source": "l-aah8500"
-        },
-        "lapShearAl_MPa": {
-          "value": 15,
-          "unit": "MPa",
-          "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
-          "source": "l-aah8500"
-        },
-        "peel_Nmm": {
-          "value": 16,
-          "unit": "N/mm",
-          "conditions": "T-peel, ISO 11339, steel (aluminium: 9 N/mm), cured 72 h at 22 C",
-          "source": "l-aah8500"
-        },
-        "elongation_pct": {
-          "value": 28,
-          "unit": "%",
-          "conditions": "Elongation at break, ISO 527-2",
-          "source": "l-aah8500"
-        },
-        "tg_C": {
-          "value": 98,
-          "unit": "C",
-          "conditions": "Tg, ISO 11359-2",
-          "source": "l-aah8500"
-        },
-        "workLife_min": {
-          "value": 25,
-          "unit": "min",
-          "conditions": "Working time at 25 C (steel/aluminium)",
-          "source": "l-aah8500"
-        },
-        "handlingTime_h": {
-          "value": 0.46,
-          "unit": "h",
-          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
-          "source": "l-aah8500"
-        }
-      },
-      "notes": "High peel and impact; 0.75 mm spacer beads. Fixture 25-30 min on GBMS, 4.5-5 min on aluminium."
-    },
-    {
-      "id": "huntsman-2014-2",
-      "brand": "Huntsman",
-      "series": "Araldite",
-      "product": "2014-2",
-      "variant": "Grey",
-      "chemistry": "Epoxy (high temperature paste)",
-      "form": "2-part",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 14,
-          "unit": "MPa",
-          "conditions": "Specified minimum (>14 MPa) at 25 C, Huntsman method A501",
-          "source": "h-2014-2-tds"
-        },
-        "workLife_min": {
-          "value": 110,
-          "unit": "min",
-          "conditions": "Pot life, 100 g at 25 C",
-          "source": "h-2014-2-tds"
-        },
-        "handlingTime_h": {
-          "value": 8,
-          "unit": "h",
-          "conditions": "Cure time to reach LSS > 10 MPa at 23 C",
-          "source": "h-2014-2-tds"
-        },
-        "tg_C": {
-          "value": 69,
-          "unit": "C",
-          "conditions": "Tg by DMA, cured 16 h at 40 C (ca. 85 C by DSC after 24 h at 23 C + 1 h at 80 C)",
-          "source": "h-2014-2-tds"
-        },
-        "elongation_pct": {
-          "value": 0.9,
-          "unit": "%",
-          "conditions": "Elongation at break, ISO 527, cured 16 h at 40 C",
-          "source": "h-2014-2-tds"
-        }
-      },
-      "notes": "For higher temperature or more aggressive environments. Lap shear is the specified minimum."
-    },
-    {
-      "id": "huntsman-2021-1",
-      "brand": "Huntsman",
-      "series": "Araldite",
-      "product": "2021-1",
-      "variant": "Yellow",
-      "chemistry": "Methacrylate (MMA)",
-      "form": "2-part",
-      "status": "collected",
-      "properties": {
-        "lapShear_MPa": {
-          "value": 25.5,
-          "unit": "MPa",
-          "conditions": "Aluminium L165, sandblasted, cured 16 h at 40 C, ISO 4587 - read from TDS bar chart (approx.)",
-          "source": "h-2021-1-tds"
-        },
-        "workLife_min": {
-          "value": 3,
-          "unit": "min",
-          "conditions": "Pot life, 100 g at 25 C (approx.)",
-          "source": "h-2021-1-tds"
-        },
-        "handlingTime_h": {
-          "value": 0.22,
-          "unit": "h",
-          "conditions": "Cure time to reach LSS > 10 MPa at 23 C (13 min)",
-          "source": "h-2021-1-tds"
-        },
-        "elongation_pct": {
-          "value": 10,
-          "unit": "%",
-          "conditions": "Elongation at break > 10% (lower bound)",
-          "source": "h-2021-1-tds"
-        },
-        "serviceTempMax_C": {
-          "value": 100,
-          "unit": "C",
-          "conditions": "Suitable for service up to 100 C",
-          "source": "h-2021-1-tds"
-        }
-      },
-      "notes": "Rapid assembly on plastics, composites and metals. Not for copper or brass."
-    },
-    {
-      "id": "huntsman-2026-1",
-      "brand": "Huntsman",
-      "series": "Araldite",
-      "product": "2026-1",
-      "chemistry": "Polyurethane",
-      "form": "2-part",
-      "status": "tds-pending",
-      "notes": "No TDS copy found on the allowed sites. Upload the TDS to data/tds to fill in.",
-      "properties": {}
-    },
-    {
-      "id": "huntsman-aw4858",
-      "brand": "Huntsman",
-      "series": "Araldite",
-      "product": "AW 4858 / HW 4858",
-      "chemistry": "Epoxy",
-      "form": "2-part",
-      "status": "tds-pending",
-      "notes": "No TDS copy found on the allowed sites. Upload the TDS to data/tds to fill in.",
-      "properties": {}
-    },
-    {
-      "id": "huntsman-420",
-      "brand": "Huntsman",
-      "series": "Araldite",
-      "product": "420 A/B",
-      "chemistry": "Epoxy",
-      "form": "2-part",
-      "status": "tds-pending",
-      "notes": "No copy found (Silmid and Conro links not available). Upload the TDS to data/tds to fill in.",
-      "properties": {}
+    "elongation_pct": {
+     "value": 40,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of flexible 2-part epoxies with a measured elongation in this library (DP110 40).",
+     "conditions": "Estimate, not from a data sheet test"
     }
-  ]
+   }
+  },
+  {
+   "id": "3m-dp105",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "DP105",
+   "variant": "Clear",
+   "chemistry": "Epoxy (flexible)",
+   "form": "2-part 1:1",
+   "status": "collected",
+   "properties": {
+    "workLife_min": {
+     "value": 5,
+     "unit": "min",
+     "conditions": "Mixed work life at 24 C",
+     "source": "3m-guide"
+    },
+    "handlingTime_h": {
+     "value": 0.33,
+     "unit": "h",
+     "conditions": "Time to handling strength at 24 C",
+     "source": "3m-guide"
+    },
+    "peel_Nmm": {
+     "value": 8.9,
+     "unit": "N/mm",
+     "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
+     "source": "3m-guide"
+    },
+    "lapShear_MPa": {
+     "value": 14,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
+     "source": "3m-guide"
+    },
+    "lapShearLow_MPa": {
+     "value": 24,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
+     "source": "3m-guide"
+    },
+    "lapShearHot_MPa": {
+     "value": 1,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
+     "source": "3m-guide"
+    },
+    "tg_C": {
+     "value": 37,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "modelled",
+     "basis": "From strength retention at 82 °C in the 3M selection guide (1 of 14 MPa = 7%), taking Tg as the half-strength temperature of a logistic fall-off; roughly ±20 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 40,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of flexible 2-part epoxies with a measured elongation in this library (DP110 40).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   }
+  },
+  {
+   "id": "3m-dp110",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "DP110",
+   "variant": "Gray",
+   "chemistry": "Epoxy (flexible)",
+   "form": "2-part 1:1",
+   "status": "collected",
+   "properties": {
+    "workLife_min": {
+     "value": 8,
+     "unit": "min",
+     "conditions": "Mixed work life at 24 C",
+     "source": "3m-guide"
+    },
+    "handlingTime_h": {
+     "value": 0.33,
+     "unit": "h",
+     "conditions": "Time to handling strength at 24 C",
+     "source": "3m-guide"
+    },
+    "peel_Nmm": {
+     "value": 7.1,
+     "unit": "N/mm",
+     "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
+     "source": "3m-guide"
+    },
+    "lapShear_MPa": {
+     "value": 24,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
+     "source": "3m-guide"
+    },
+    "lapShearLow_MPa": {
+     "value": 19,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
+     "source": "3m-guide"
+    },
+    "lapShearHot_MPa": {
+     "value": 2,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
+     "source": "3m-guide"
+    },
+    "elongation_pct": {
+     "value": 40,
+     "unit": "%",
+     "conditions": "Approx. elongation, cured adhesive",
+     "source": "3m-dp110-tds"
+    },
+    "tg_C": {
+     "value": 16,
+     "unit": "C",
+     "conditions": "Glass transition temperature, Gray",
+     "source": "3m-dp110-tds"
+    },
+    "tPeel_Nmm": {
+     "value": 3.5,
+     "unit": "N/mm",
+     "conditions": "T-peel at 24 C, FPL-etched 2024-T3 clad Al, similar to ASTM D1876 (20 piw)",
+     "source": "3m-dp110-tds"
+    },
+    "lapShearTDS_MPa": {
+     "value": 24.1,
+     "unit": "MPa",
+     "conditions": "Overlap shear at 24 C, FPL-etched 2024-T3 clad Al, 48 h at 23 C cure, similar to ASTM D1002 (3500 psi)",
+     "source": "3m-dp110-tds"
+    }
+   },
+   "notes": "TDS notes: avoid on metals exposed to high humidity / hot water."
+  },
+  {
+   "id": "3m-dp125",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "DP125",
+   "variant": "Gray",
+   "chemistry": "Epoxy (flexible)",
+   "form": "2-part 1:1",
+   "status": "collected",
+   "properties": {
+    "workLife_min": {
+     "value": 25,
+     "unit": "min",
+     "conditions": "Mixed work life at 24 C",
+     "source": "3m-guide"
+    },
+    "handlingTime_h": {
+     "value": 2.5,
+     "unit": "h",
+     "conditions": "Time to handling strength at 24 C",
+     "source": "3m-guide"
+    },
+    "peel_Nmm": {
+     "value": 16.0,
+     "unit": "N/mm",
+     "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
+     "source": "3m-guide"
+    },
+    "lapShear_MPa": {
+     "value": 30,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
+     "source": "3m-guide"
+    },
+    "lapShearLow_MPa": {
+     "value": 23,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
+     "source": "3m-guide"
+    },
+    "lapShearHot_MPa": {
+     "value": 3,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
+     "source": "3m-guide"
+    },
+    "tg_C": {
+     "value": 47,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "modelled",
+     "basis": "From strength retention at 82 °C in the 3M selection guide (3 of 30 MPa = 10%), taking Tg as the half-strength temperature of a logistic fall-off; roughly ±20 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 40,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of flexible 2-part epoxies with a measured elongation in this library (DP110 40).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   }
+  },
+  {
+   "id": "3m-dp190",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "DP190",
+   "variant": "Gray",
+   "chemistry": "Epoxy (flexible)",
+   "form": "2-part 1:1",
+   "status": "collected",
+   "properties": {
+    "workLife_min": {
+     "value": 90,
+     "unit": "min",
+     "conditions": "Mixed work life at 24 C",
+     "source": "3m-guide"
+    },
+    "handlingTime_h": {
+     "value": 10,
+     "unit": "h",
+     "conditions": "Time to handling strength at 24 C",
+     "source": "3m-guide"
+    },
+    "peel_Nmm": {
+     "value": 8.9,
+     "unit": "N/mm",
+     "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
+     "source": "3m-guide"
+    },
+    "lapShear_MPa": {
+     "value": 17,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
+     "source": "3m-guide"
+    },
+    "lapShearLow_MPa": {
+     "value": 10,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
+     "source": "3m-guide"
+    },
+    "lapShearHot_MPa": {
+     "value": 3,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
+     "source": "3m-guide"
+    },
+    "tg_C": {
+     "value": 60,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "modelled",
+     "basis": "From strength retention at 82 °C in the 3M selection guide (3 of 17 MPa = 18%), taking Tg as the half-strength temperature of a logistic fall-off; roughly ±20 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 40,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of flexible 2-part epoxies with a measured elongation in this library (DP110 40).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   }
+  },
+  {
+   "id": "3m-dp410",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "DP410",
+   "variant": "Off-White",
+   "chemistry": "Epoxy (toughened)",
+   "form": "2-part 2:1",
+   "status": "collected",
+   "properties": {
+    "workLife_min": {
+     "value": 12,
+     "unit": "min",
+     "conditions": "Mixed work life at 24 C",
+     "source": "3m-guide"
+    },
+    "handlingTime_h": {
+     "value": 1.33,
+     "unit": "h",
+     "conditions": "Time to handling strength at 24 C",
+     "source": "3m-guide"
+    },
+    "peel_Nmm": {
+     "value": 9.6,
+     "unit": "N/mm",
+     "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
+     "source": "3m-guide"
+    },
+    "lapShear_MPa": {
+     "value": 38,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
+     "source": "3m-guide"
+    },
+    "lapShearLow_MPa": {
+     "value": 28,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
+     "source": "3m-guide"
+    },
+    "lapShearHot_MPa": {
+     "value": 8,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
+     "source": "3m-guide"
+    },
+    "tg_C": {
+     "value": 63,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "modelled",
+     "basis": "From strength retention at 82 °C in the 3M selection guide (8 of 38 MPa = 21%), taking Tg as the half-strength temperature of a logistic fall-off; roughly ±20 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 4.2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of toughened 2-part epoxies with a measured elongation in this library (EA 9466 2, EA 9461 3.5, EA E-120HP 10, 2015-1 4.2, 2031-1 12).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "High impact resistance (selection guide)."
+  },
+  {
+   "id": "3m-dp420",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "DP420",
+   "variant": "Off-White",
+   "chemistry": "Epoxy (toughened)",
+   "form": "2-part 2:1",
+   "status": "collected",
+   "properties": {
+    "workLife_min": {
+     "value": 20,
+     "unit": "min",
+     "conditions": "Mixed work life at 24 C",
+     "source": "3m-guide"
+    },
+    "handlingTime_h": {
+     "value": 2,
+     "unit": "h",
+     "conditions": "Time to handling strength at 24 C",
+     "source": "3m-guide"
+    },
+    "peel_Nmm": {
+     "value": 12.5,
+     "unit": "N/mm",
+     "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
+     "source": "3m-guide"
+    },
+    "lapShear_MPa": {
+     "value": 31,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
+     "source": "3m-guide"
+    },
+    "lapShearLow_MPa": {
+     "value": 31,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
+     "source": "3m-guide"
+    },
+    "lapShearHot_MPa": {
+     "value": 9,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
+     "source": "3m-guide"
+    },
+    "tPeel_Nmm": {
+     "value": 8.8,
+     "unit": "N/mm",
+     "conditions": "T-peel at 22 C on aluminium, ASTM D1876 (50 lb/in width)",
+     "source": "3m-dp420-tds"
+    },
+    "lapShearTDS_MPa": {
+     "value": 24.1,
+     "unit": "MPa",
+     "conditions": "Overlap shear at 22 C, aluminium, MEK/abrade/MEK, 7 d dwell, ASTM D1002 / ISO 4587 (3500 psi)",
+     "source": "3m-dp420-tds"
+    },
+    "tg_C": {
+     "value": 69,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "modelled",
+     "basis": "From strength retention at 82 °C in the 3M selection guide (9 of 31 MPa = 29%), taking Tg as the half-strength temperature of a logistic fall-off; roughly ±20 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 4.2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of toughened 2-part epoxies with a measured elongation in this library (EA 9466 2, EA 9461 3.5, EA E-120HP 10, 2015-1 4.2, 2031-1 12).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   }
+  },
+  {
+   "id": "3m-dp460",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "DP460",
+   "variant": "Off-White",
+   "chemistry": "Epoxy (toughened)",
+   "form": "2-part 2:1",
+   "status": "collected",
+   "properties": {
+    "workLife_min": {
+     "value": 60,
+     "unit": "min",
+     "conditions": "Mixed work life at 24 C",
+     "source": "3m-guide"
+    },
+    "handlingTime_h": {
+     "value": 4,
+     "unit": "h",
+     "conditions": "Time to handling strength at 24 C",
+     "source": "3m-guide"
+    },
+    "peel_Nmm": {
+     "value": 14.2,
+     "unit": "N/mm",
+     "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
+     "source": "3m-guide"
+    },
+    "lapShear_MPa": {
+     "value": 31,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
+     "source": "3m-guide"
+    },
+    "lapShearLow_MPa": {
+     "value": 31,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
+     "source": "3m-guide"
+    },
+    "lapShearHot_MPa": {
+     "value": 5,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
+     "source": "3m-guide"
+    },
+    "tg_C": {
+     "value": 58,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "modelled",
+     "basis": "From strength retention at 82 °C in the 3M selection guide (5 of 31 MPa = 16%), taking Tg as the half-strength temperature of a logistic fall-off; roughly ±20 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 4.2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of toughened 2-part epoxies with a measured elongation in this library (EA 9466 2, EA 9461 3.5, EA E-120HP 10, 2015-1 4.2, 2031-1 12).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   }
+  },
+  {
+   "id": "3m-dp490",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "DP490",
+   "variant": "Black",
+   "chemistry": "Epoxy (toughened)",
+   "form": "2-part 2:1",
+   "status": "collected",
+   "properties": {
+    "workLife_min": {
+     "value": 90,
+     "unit": "min",
+     "conditions": "Mixed work life at 24 C",
+     "source": "3m-guide"
+    },
+    "handlingTime_h": {
+     "value": 4,
+     "unit": "h",
+     "conditions": "Time to handling strength at 24 C",
+     "source": "3m-guide"
+    },
+    "peel_Nmm": {
+     "value": 6.0,
+     "unit": "N/mm",
+     "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
+     "source": "3m-guide"
+    },
+    "lapShear_MPa": {
+     "value": 31,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
+     "source": "3m-guide"
+    },
+    "lapShearLow_MPa": {
+     "value": 25,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
+     "source": "3m-guide"
+    },
+    "lapShearHot_MPa": {
+     "value": 14,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
+     "source": "3m-guide"
+    },
+    "tg_C": {
+     "value": 78,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "modelled",
+     "basis": "From strength retention at 82 °C in the 3M selection guide (14 of 31 MPa = 45%), taking Tg as the half-strength temperature of a logistic fall-off; roughly ±20 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 4.2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of toughened 2-part epoxies with a measured elongation in this library (EA 9466 2, EA 9461 3.5, EA E-120HP 10, 2015-1 4.2, 2031-1 12).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   }
+  },
+  {
+   "id": "3m-dp8005",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "DP8005",
+   "variant": "Black",
+   "chemistry": "Acrylic (LSE)",
+   "form": "2-part 10:1",
+   "status": "collected",
+   "properties": {
+    "workLife_min": {
+     "value": 3,
+     "unit": "min",
+     "conditions": "Mixed work life at 24 C",
+     "source": "3m-guide"
+    },
+    "handlingTime_h": {
+     "value": 3,
+     "unit": "h",
+     "conditions": "Time to handling strength at 24 C",
+     "source": "3m-guide"
+    },
+    "lapShear_MPa": {
+     "value": 14,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
+     "source": "3m-guide"
+    },
+    "lapShearLow_MPa": {
+     "value": 6,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -29 C",
+     "source": "3m-guide"
+    },
+    "lapShearHot_MPa": {
+     "value": 3,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 66 C",
+     "source": "3m-guide"
+    },
+    "tg_C": {
+     "value": 47,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "modelled",
+     "basis": "From strength retention at 66 °C in the 3M selection guide (3 of 14 MPa = 21%), taking Tg as the half-strength temperature of a logistic fall-off; roughly ±20 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 90,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Taken from its sister low-surface-energy acrylic DP8010 Blue (90%). Low confidence: DP8005 is the more rigid of the two.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "peel_Nmm": {
+     "value": 12.0,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of methacrylates (no low-surface-energy acrylic peel data in the library; low confidence) in this library (AA H8000 8, AA H8500 16).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   }
+  },
+  {
+   "id": "3m-dp8010-blue",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "DP8010 Blue",
+   "variant": "Blue",
+   "chemistry": "Acrylic (LSE)",
+   "form": "2-part 10:1",
+   "status": "collected",
+   "properties": {
+    "workLife_min": {
+     "value": 10,
+     "unit": "min",
+     "conditions": "Mixed work life at 24 C",
+     "source": "3m-guide"
+    },
+    "handlingTime_h": {
+     "value": 1,
+     "unit": "h",
+     "conditions": "Time to handling strength at 24 C",
+     "source": "3m-guide"
+    },
+    "lapShear_MPa": {
+     "value": 19,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
+     "source": "3m-guide"
+    },
+    "lapShearLow_MPa": {
+     "value": 19,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -29 C",
+     "source": "3m-guide"
+    },
+    "lapShearHot_MPa": {
+     "value": 3,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 66 C",
+     "source": "3m-guide"
+    },
+    "elongation_pct": {
+     "value": 90,
+     "unit": "%",
+     "conditions": "Strain at break, ASTM D638, 22 C",
+     "source": "3m-dp8010-tds"
+    },
+    "tg_C": {
+     "value": 61,
+     "unit": "C",
+     "conditions": "Tg mid-point by DSC, 20 C/min, second heat",
+     "source": "3m-dp8010-tds"
+    },
+    "lapShearTDS_MPa": {
+     "value": 13.5,
+     "unit": "MPa",
+     "conditions": "Overlap shear at 22 C, aluminium, MEK/abrade/MEK, 7 d dwell, ASTM D1002 / ISO 4587 (1960 psi, cohesive failure)",
+     "source": "3m-dp8010-tds"
+    },
+    "peel_Nmm": {
+     "value": 12.0,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of methacrylates (no low-surface-energy acrylic peel data in the library; low confidence) in this library (AA H8000 8, AA H8500 16).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Bonds many PP, PE and TPO grades without surface treatment. The June 2024 TDS gives an 8 min work life; the 2020 guide gives 10 min."
+  },
+  {
+   "id": "3m-dp6310ns",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "DP6310NS",
+   "variant": "Green",
+   "chemistry": "Polyurethane (semi-rigid)",
+   "form": "2-part 1:1",
+   "status": "collected",
+   "properties": {
+    "workLife_min": {
+     "value": 9,
+     "unit": "min",
+     "conditions": "Mixed work life at 24 C",
+     "source": "3m-guide"
+    },
+    "handlingTime_h": {
+     "value": 0.75,
+     "unit": "h",
+     "conditions": "Time to handling strength at 24 C",
+     "source": "3m-guide"
+    },
+    "peel_Nmm": {
+     "value": 3.6,
+     "unit": "N/mm",
+     "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
+     "source": "3m-guide"
+    },
+    "lapShear_MPa": {
+     "value": 25,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
+     "source": "3m-guide"
+    },
+    "lapShearLow_MPa": {
+     "value": 24,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -40 C",
+     "source": "3m-guide"
+    },
+    "lapShearHot_MPa": {
+     "value": 6,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
+     "source": "3m-guide"
+    },
+    "tg_C": {
+     "value": 65,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "modelled",
+     "basis": "From strength retention at 82 °C in the 3M selection guide (6 of 25 MPa = 24%), taking Tg as the half-strength temperature of a logistic fall-off; roughly ±20 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 30,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No polyurethane with a measured elongation in this library; typical semi-rigid structural urethanes fall between 20 and 50%. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   }
+  },
+  {
+   "id": "3m-2216",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "2216 B/A",
+   "variant": "Gray",
+   "chemistry": "Epoxy (flexible)",
+   "form": "2-part 2:3",
+   "status": "collected",
+   "properties": {
+    "workLife_min": {
+     "value": 90,
+     "unit": "min",
+     "conditions": "Mixed work life at 24 C",
+     "source": "3m-guide"
+    },
+    "handlingTime_h": {
+     "value": 10,
+     "unit": "h",
+     "conditions": "Time to handling strength at 24 C",
+     "source": "3m-guide"
+    },
+    "peel_Nmm": {
+     "value": 8.9,
+     "unit": "N/mm",
+     "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
+     "source": "3m-guide"
+    },
+    "lapShear_MPa": {
+     "value": 22,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
+     "source": "3m-guide"
+    },
+    "lapShearLow_MPa": {
+     "value": 21,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
+     "source": "3m-guide"
+    },
+    "lapShearHot_MPa": {
+     "value": 3,
+     "unit": "MPa",
+     "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
+     "source": "3m-guide"
+    },
+    "tg_C": {
+     "value": 54,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "modelled",
+     "basis": "From strength retention at 82 °C in the 3M selection guide (3 of 22 MPa = 14%), taking Tg as the half-strength temperature of a logistic fall-off; roughly ±20 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 40,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of flexible 2-part epoxies with a measured elongation in this library (DP110 40).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   }
+  },
+  {
+   "id": "3m-af163-2",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "AF 163-2",
+   "chemistry": "Epoxy",
+   "form": "Film",
+   "status": "tds-pending",
+   "notes": "No distributor copy of the TDS was found. Upload the TDS to data/tds to fill in.",
+   "properties": {}
+  },
+  {
+   "id": "huntsman-2011",
+   "brand": "Huntsman",
+   "series": "Araldite",
+   "product": "2011",
+   "variant": "Pale yellow",
+   "chemistry": "Epoxy",
+   "form": "2-part",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 19,
+     "unit": "MPa",
+     "conditions": "Specified minimum (>19 MPa) at 23 C, Huntsman method A501",
+     "source": "h-2011-tds"
+    },
+    "peel_Nmm": {
+     "value": 5,
+     "unit": "N/mm",
+     "conditions": "Roller peel, ISO 4578, cured 16 h at 40 C",
+     "source": "h-2011-tds"
+    },
+    "workLife_min": {
+     "value": 100,
+     "unit": "min",
+     "conditions": "Pot life, 100 g at 25 C (approx.)",
+     "source": "h-2011-tds"
+    },
+    "handlingTime_h": {
+     "value": 10,
+     "unit": "h",
+     "conditions": "Cure time to reach LSS > 10 MPa at 23 C",
+     "source": "h-2011-tds"
+    },
+    "tg_C": {
+     "value": 45,
+     "unit": "C",
+     "conditions": "Glass transition, cured 16 h at 40 C (approx.)",
+     "source": "h-2011-tds"
+    },
+    "elongation_pct": {
+     "value": 2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of rigid room-cure epoxies with a measured elongation in this library (EA 9497 2.9, EA 9492 0.8, EA 9483 3.2, EA 3430 2, 2014-2 0.9).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Lap shear is the specified minimum, not a typical value."
+  },
+  {
+   "id": "huntsman-2012",
+   "brand": "Huntsman",
+   "series": "Araldite",
+   "product": "2012",
+   "variant": "Pale yellow",
+   "chemistry": "Epoxy (rapid)",
+   "form": "2-part 1:1",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 20,
+     "unit": "MPa",
+     "conditions": "Specified minimum (>20 MPa) at 25 C, Huntsman method A501",
+     "source": "h-2012-tds"
+    },
+    "peel_Nmm": {
+     "value": 5.5,
+     "unit": "N/mm",
+     "conditions": "Roller peel, ISO 4578, etched aluminium, cured 16 h at 40 C (3.5 N/mm after 48 h at 20 C)",
+     "source": "h-2012-tds"
+    },
+    "workLife_min": {
+     "value": 6.5,
+     "unit": "min",
+     "conditions": "Pot life, 100 g at 25 C: 5-8 min (mid-point)",
+     "source": "h-2012-tds"
+    },
+    "handlingTime_h": {
+     "value": 1,
+     "unit": "h",
+     "conditions": "Cure time to reach LSS > 10 MPa at 23 C (60 min)",
+     "source": "h-2012-tds"
+    },
+    "elongation_pct": {
+     "value": 2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of rigid room-cure epoxies with a measured elongation in this library (EA 9497 2.9, EA 9492 0.8, EA 9483 3.2, EA 3430 2, 2014-2 0.9).",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "tg_C": {
+     "value": 58,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of general-purpose room-cure epoxies in this library (2011 45, EA 9483 61, EA 3430 58).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Lap shear is the specified minimum, not a typical value."
+  },
+  {
+   "id": "huntsman-2015-1",
+   "brand": "Huntsman",
+   "series": "Araldite",
+   "product": "2015-1",
+   "variant": "Gray",
+   "chemistry": "Epoxy (toughened paste)",
+   "form": "2-part 1:1",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 18.2,
+     "unit": "MPa",
+     "conditions": "Primed aluminium, IPA degrease, cured 24 h at 25 C, tested at 25 C, ASTM D1002 (2640 psi)",
+     "source": "h-2015-1-tds"
+    },
+    "workLife_min": {
+     "value": 50,
+     "unit": "min",
+     "conditions": "Pot life, 100 g at 25 C: 45-55 min (mid-point)",
+     "source": "h-2015-1-tds"
+    },
+    "handlingTime_h": {
+     "value": 6.5,
+     "unit": "h",
+     "conditions": "Time to > 1500 psi (10.3 MPa) lap shear at 25 C",
+     "source": "h-2015-1-tds"
+    },
+    "tg_C": {
+     "value": 77,
+     "unit": "C",
+     "conditions": "Tg by DMA, cured 1 h at 80 C",
+     "source": "h-2015-1-tds"
+    },
+    "elongation_pct": {
+     "value": 4.2,
+     "unit": "%",
+     "conditions": "Elongation at break, ISO 527, cured 16 h at 40 C, tested at 23 C",
+     "source": "h-2015-1-tds"
+    },
+    "peel_Nmm": {
+     "value": 5,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of Huntsman toughened epoxies tested to the same roller-peel method in this library (2031-1 5).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Non-sag to 10 mm; suited to SMC and GRP bonding. The US TDS table header mislabels the components as 2013-1."
+  },
+  {
+   "id": "huntsman-2031-1",
+   "brand": "Huntsman",
+   "series": "Araldite",
+   "product": "2031-1",
+   "variant": "Black",
+   "chemistry": "Epoxy (toughened paste)",
+   "form": "2-part",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 20,
+     "unit": "MPa",
+     "conditions": "Specified minimum (>20 MPa) at 25 C, Huntsman method A501",
+     "source": "h-2031-1-tds"
+    },
+    "peel_Nmm": {
+     "value": 5,
+     "unit": "N/mm",
+     "conditions": "Roller peel, ISO 4578, sand-blasted aluminium, cured 16 h at 40 C",
+     "source": "h-2031-1-tds"
+    },
+    "workLife_min": {
+     "value": 65,
+     "unit": "min",
+     "conditions": "Pot life, 100 g at 25 C: 60-70 min (mid-point)",
+     "source": "h-2031-1-tds"
+    },
+    "handlingTime_h": {
+     "value": 15,
+     "unit": "h",
+     "conditions": "Cure time to reach LSS > 10 MPa at 23 C",
+     "source": "h-2031-1-tds"
+    },
+    "tg_C": {
+     "value": 75,
+     "unit": "C",
+     "conditions": "Tg by DMA (ISO 6721), cured 16 h at 40 C",
+     "source": "h-2031-1-tds"
+    },
+    "elongation_pct": {
+     "value": 12,
+     "unit": "%",
+     "conditions": "Elongation at break, ISO 527, cured 16 h at 40 C",
+     "source": "h-2031-1-tds"
+    }
+   },
+   "notes": "Contains spacers for a minimum 0.05 mm bondline; suited to GRP, CFRP and SMC. Lap shear is the specified minimum."
+  },
+  {
+   "id": "loctite-ea9466",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "EA 9466",
+   "variant": "Off-white",
+   "chemistry": "Epoxy (toughened)",
+   "form": "2-part 2:1",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 37.0,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 5 d at 22 C",
+     "source": "l-ea9466"
+    },
+    "lapShearAl_MPa": {
+     "value": 26.0,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
+     "source": "l-ea9466"
+    },
+    "peel_Nmm": {
+     "value": 8.0,
+     "unit": "N/mm",
+     "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
+     "source": "l-ea9466"
+    },
+    "elongation_pct": {
+     "value": 2,
+     "unit": "%",
+     "conditions": "Elongation at break, ISO 527-3, 7 d at 22 C",
+     "source": "l-ea9466"
+    },
+    "tg_C": {
+     "value": 62,
+     "unit": "C",
+     "conditions": "Tg, ASTM E1640, 7 d at 22 C",
+     "source": "l-ea9466"
+    },
+    "workLife_min": {
+     "value": 60,
+     "unit": "min",
+     "conditions": "Working life at 22 C",
+     "source": "l-ea9466"
+    },
+    "handlingTime_h": {
+     "value": 3,
+     "unit": "h",
+     "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+     "source": "l-ea9466"
+    }
+   },
+   "notes": "Extended work life, high peel. Strength falls steeply above ~40 C (hot-strength graph)."
+  },
+  {
+   "id": "loctite-ea9461",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "EA 9461",
+   "variant": "Gray",
+   "chemistry": "Epoxy (toughened)",
+   "form": "2-part 1:1",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 25,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 7 d at 22 C",
+     "source": "l-ea9461"
+    },
+    "peel_Nmm": {
+     "value": 10,
+     "unit": "N/mm",
+     "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
+     "source": "l-ea9461"
+    },
+    "elongation_pct": {
+     "value": 3.5,
+     "unit": "%",
+     "conditions": "Elongation, ISO 527-2, 7 d at 22 C",
+     "source": "l-ea9461"
+    },
+    "workLife_min": {
+     "value": 40,
+     "unit": "min",
+     "conditions": "Pot life, 100 g at 22 C",
+     "source": "l-ea9461"
+    },
+    "handlingTime_h": {
+     "value": 4,
+     "unit": "h",
+     "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+     "source": "l-ea9461"
+    },
+    "tg_C": {
+     "value": 40,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "derived",
+     "basis": "Read from the TDS hot-strength curve: shear strength halves from 25 MPa at about 40 °C. Roughly ±10 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Non-sag, max gap 3 mm. Handling strength in 4-5 h at room temperature."
+  },
+  {
+   "id": "loctite-ea9497",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "EA 9497",
+   "variant": "Gray",
+   "chemistry": "Epoxy (thermally conductive)",
+   "form": "2-part 2:1",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 20,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 7 d at 22 C",
+     "source": "l-ea9497"
+    },
+    "lapShearAl_MPa": {
+     "value": 15,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
+     "source": "l-ea9497"
+    },
+    "elongation_pct": {
+     "value": 2.9,
+     "unit": "%",
+     "conditions": "Elongation, ISO 37, 7 d at 22 C",
+     "source": "l-ea9497"
+    },
+    "tg_C": {
+     "value": 67,
+     "unit": "C",
+     "conditions": "Tg, ISO 11359-2, 7 d at 22 C (97 C after +30 min at 80 C; 116 C after +15 min at 120 C)",
+     "source": "l-ea9497"
+    },
+    "workLife_min": {
+     "value": 210,
+     "unit": "min",
+     "conditions": "Pot life at 25 C: 165-255 min (mid-point)",
+     "source": "l-ea9497"
+    },
+    "handlingTime_h": {
+     "value": 8,
+     "unit": "h",
+     "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+     "source": "l-ea9497"
+    },
+    "peel_Nmm": {
+     "value": 1.6,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of rigid Henkel epoxies in this library (EA 9492 1.6, EA 9483 1.5, EA 3430 3).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "High compression strength and hot-strength applications."
+  },
+  {
+   "id": "loctite-ea9492",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "EA 9492",
+   "variant": "White",
+   "chemistry": "Epoxy (high temperature)",
+   "form": "2-part 2:1",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 20,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 7 d at 22 C",
+     "source": "l-ea9492"
+    },
+    "lapShearAl_MPa": {
+     "value": 14,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
+     "source": "l-ea9492"
+    },
+    "peel_Nmm": {
+     "value": 1.6,
+     "unit": "N/mm",
+     "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
+     "source": "l-ea9492"
+    },
+    "elongation_pct": {
+     "value": 0.8,
+     "unit": "%",
+     "conditions": "Elongation, ISO 527-3, 7 d at 22 C",
+     "source": "l-ea9492"
+    },
+    "workLife_min": {
+     "value": 15,
+     "unit": "min",
+     "conditions": "Pot life, 100 g at 22 C",
+     "source": "l-ea9492"
+    },
+    "handlingTime_h": {
+     "value": 1.25,
+     "unit": "h",
+     "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+     "source": "l-ea9492"
+    },
+    "tg_C": {
+     "value": 100,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "derived",
+     "basis": "Read from the TDS hot-strength curve: a sharp step from 20 to 3 MPa centred near 100 °C. Roughly ±10 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "High temperature resistance, very low outgassing (Tg not stated in TDS)."
+  },
+  {
+   "id": "loctite-ea9483",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "EA 9483",
+   "variant": "Ultra clear",
+   "chemistry": "Epoxy (clear)",
+   "form": "2-part 2:1",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 23,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 5 d at 22 C",
+     "source": "l-ea9483"
+    },
+    "lapShearAl_MPa": {
+     "value": 10,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
+     "source": "l-ea9483"
+    },
+    "peel_Nmm": {
+     "value": 1.5,
+     "unit": "N/mm",
+     "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
+     "source": "l-ea9483"
+    },
+    "elongation_pct": {
+     "value": 3.2,
+     "unit": "%",
+     "conditions": "Elongation, ISO 527-3, 7 d at 22 C",
+     "source": "l-ea9483"
+    },
+    "tg_C": {
+     "value": 61,
+     "unit": "C",
+     "conditions": "Tg, ASTM E1640, 7 d at 22 C",
+     "source": "l-ea9483"
+    },
+    "workLife_min": {
+     "value": 42.5,
+     "unit": "min",
+     "conditions": "Pot life, 100 g at 22 C: 25-60 min (mid-point)",
+     "source": "l-ea9483"
+    },
+    "handlingTime_h": {
+     "value": 3.5,
+     "unit": "h",
+     "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+     "source": "l-ea9483"
+    }
+   },
+   "notes": "Optically clear; for decorative panels, displays and potting."
+  },
+  {
+   "id": "loctite-ea3430",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "EA 3430",
+   "variant": "Ultra clear",
+   "chemistry": "Epoxy (fast, clear)",
+   "form": "2-part 1:1",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 22,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 7 d at 22 C",
+     "source": "l-ea3430"
+    },
+    "lapShearAl_MPa": {
+     "value": 14,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
+     "source": "l-ea3430"
+    },
+    "peel_Nmm": {
+     "value": 3,
+     "unit": "N/mm",
+     "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
+     "source": "l-ea3430"
+    },
+    "elongation_pct": {
+     "value": 2,
+     "unit": "%",
+     "conditions": "Elongation, ISO 527-3, 7 d at 22 C",
+     "source": "l-ea3430"
+    },
+    "tg_C": {
+     "value": 58,
+     "unit": "C",
+     "conditions": "Tg, ASTM E1640, 7 d at 22 C",
+     "source": "l-ea3430"
+    },
+    "workLife_min": {
+     "value": 7.5,
+     "unit": "min",
+     "conditions": "Gel time at 25 C: 5-10 min (mid-point)",
+     "source": "l-ea3430"
+    },
+    "handlingTime_h": {
+     "value": 0.25,
+     "unit": "h",
+     "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+     "source": "l-ea3430"
+    }
+   },
+   "notes": "Fast general-purpose clear epoxy; gap filling."
+  },
+  {
+   "id": "loctite-eae120hp",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "EA E-120HP",
+   "variant": "Amber-beige",
+   "chemistry": "Epoxy (toughened)",
+   "form": "2-part 2:1",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 30,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, grit-blasted steel, cured 12 h at 65 C",
+     "source": "l-eae120hp"
+    },
+    "elongation_pct": {
+     "value": 10,
+     "unit": "%",
+     "conditions": "Elongation, ISO 527-5, 7 d at 22 C",
+     "source": "l-eae120hp"
+    },
+    "tg_C": {
+     "value": 90,
+     "unit": "C",
+     "conditions": "Tg, ASTM E1640, 7 d at 22 C",
+     "source": "l-eae120hp"
+    },
+    "workLife_min": {
+     "value": 120,
+     "unit": "min",
+     "conditions": "Working life at 25 C",
+     "source": "l-eae120hp"
+    },
+    "peel_Nmm": {
+     "value": 9.0,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of Henkel toughened epoxies tested to the same 180° peel method in this library (EA 9466 8, EA 9461 10).",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "handlingTime_h": {
+     "value": 10.0,
+     "unit": "h",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Work life 120 min × the library's median ratio of handling time to work life (5.0, from 27 products).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Aerospace use noted (nose cones). Etched+abraded aluminium 33 MPa. Fixture time not stated; strength starts building after ~6 h at 25 C (graph)."
+  },
+  {
+   "id": "loctite-aah8000",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "AA H8000",
+   "variant": "Green",
+   "chemistry": "Methacrylate (MMA)",
+   "form": "2-part 10:1",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 24,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 72 h at 22 C",
+     "source": "l-aah8000"
+    },
+    "lapShearAl_MPa": {
+     "value": 21,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
+     "source": "l-aah8000"
+    },
+    "peel_Nmm": {
+     "value": 8,
+     "unit": "N/mm",
+     "conditions": "T-peel, ISO 11339, steel (aluminium: 2 N/mm), cured 72 h at 22 C",
+     "source": "l-aah8000"
+    },
+    "elongation_pct": {
+     "value": 13,
+     "unit": "%",
+     "conditions": "Elongation at break, ISO 527-2",
+     "source": "l-aah8000"
+    },
+    "tg_C": {
+     "value": 71,
+     "unit": "C",
+     "conditions": "Tg, ISO 11359-2",
+     "source": "l-aah8000"
+    },
+    "workLife_min": {
+     "value": 30,
+     "unit": "min",
+     "conditions": "Working time at 25 C (steel/aluminium/PE)",
+     "source": "l-aah8000"
+    },
+    "handlingTime_h": {
+     "value": 0.46,
+     "unit": "h",
+     "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+     "source": "l-aah8000"
+    }
+   },
+   "notes": "Non-sag, little or no surface preparation; for metals, FRP, RTM and gelcoat. Fixture 25-30 min on GBMS."
+  },
+  {
+   "id": "loctite-aah8500",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "AA H8500",
+   "variant": "Grey",
+   "chemistry": "Methacrylate (MMA)",
+   "form": "2-part 10:1",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 26,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 72 h at 22 C",
+     "source": "l-aah8500"
+    },
+    "lapShearAl_MPa": {
+     "value": 15,
+     "unit": "MPa",
+     "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
+     "source": "l-aah8500"
+    },
+    "peel_Nmm": {
+     "value": 16,
+     "unit": "N/mm",
+     "conditions": "T-peel, ISO 11339, steel (aluminium: 9 N/mm), cured 72 h at 22 C",
+     "source": "l-aah8500"
+    },
+    "elongation_pct": {
+     "value": 28,
+     "unit": "%",
+     "conditions": "Elongation at break, ISO 527-2",
+     "source": "l-aah8500"
+    },
+    "tg_C": {
+     "value": 98,
+     "unit": "C",
+     "conditions": "Tg, ISO 11359-2",
+     "source": "l-aah8500"
+    },
+    "workLife_min": {
+     "value": 25,
+     "unit": "min",
+     "conditions": "Working time at 25 C (steel/aluminium)",
+     "source": "l-aah8500"
+    },
+    "handlingTime_h": {
+     "value": 0.46,
+     "unit": "h",
+     "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+     "source": "l-aah8500"
+    }
+   },
+   "notes": "High peel and impact; 0.75 mm spacer beads. Fixture 25-30 min on GBMS, 4.5-5 min on aluminium."
+  },
+  {
+   "id": "huntsman-2014-2",
+   "brand": "Huntsman",
+   "series": "Araldite",
+   "product": "2014-2",
+   "variant": "Grey",
+   "chemistry": "Epoxy (high temperature paste)",
+   "form": "2-part",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 14,
+     "unit": "MPa",
+     "conditions": "Specified minimum (>14 MPa) at 25 C, Huntsman method A501",
+     "source": "h-2014-2-tds"
+    },
+    "workLife_min": {
+     "value": 110,
+     "unit": "min",
+     "conditions": "Pot life, 100 g at 25 C",
+     "source": "h-2014-2-tds"
+    },
+    "handlingTime_h": {
+     "value": 8,
+     "unit": "h",
+     "conditions": "Cure time to reach LSS > 10 MPa at 23 C",
+     "source": "h-2014-2-tds"
+    },
+    "tg_C": {
+     "value": 69,
+     "unit": "C",
+     "conditions": "Tg by DMA, cured 16 h at 40 C (ca. 85 C by DSC after 24 h at 23 C + 1 h at 80 C)",
+     "source": "h-2014-2-tds"
+    },
+    "elongation_pct": {
+     "value": 0.9,
+     "unit": "%",
+     "conditions": "Elongation at break, ISO 527, cured 16 h at 40 C",
+     "source": "h-2014-2-tds"
+    },
+    "peel_Nmm": {
+     "value": 1.55,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of rigid epoxies with elongation below 4% in this library (EA 9492 1.6, EA 9483 1.5).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "For higher temperature or more aggressive environments. Lap shear is the specified minimum."
+  },
+  {
+   "id": "huntsman-2021-1",
+   "brand": "Huntsman",
+   "series": "Araldite",
+   "product": "2021-1",
+   "variant": "Yellow",
+   "chemistry": "Methacrylate (MMA)",
+   "form": "2-part",
+   "status": "collected",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 25.5,
+     "unit": "MPa",
+     "conditions": "Aluminium L165, sandblasted, cured 16 h at 40 C, ISO 4587 - read from TDS bar chart (approx.)",
+     "source": "h-2021-1-tds"
+    },
+    "workLife_min": {
+     "value": 3,
+     "unit": "min",
+     "conditions": "Pot life, 100 g at 25 C (approx.)",
+     "source": "h-2021-1-tds"
+    },
+    "handlingTime_h": {
+     "value": 0.22,
+     "unit": "h",
+     "conditions": "Cure time to reach LSS > 10 MPa at 23 C (13 min)",
+     "source": "h-2021-1-tds"
+    },
+    "elongation_pct": {
+     "value": 10,
+     "unit": "%",
+     "conditions": "Elongation at break > 10% (lower bound)",
+     "source": "h-2021-1-tds"
+    },
+    "serviceTempMax_C": {
+     "value": 100,
+     "unit": "C",
+     "conditions": "Suitable for service up to 100 C",
+     "source": "h-2021-1-tds"
+    },
+    "peel_Nmm": {
+     "value": 12.0,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of methacrylates in this library (AA H8000 8, AA H8500 16).",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "tg_C": {
+     "value": 84,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of methacrylates in this library (AA H8000 71, AA H8500 98).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Rapid assembly on plastics, composites and metals. Not for copper or brass."
+  },
+  {
+   "id": "huntsman-2026-1",
+   "brand": "Huntsman",
+   "series": "Araldite",
+   "product": "2026-1",
+   "chemistry": "Polyurethane",
+   "form": "2-part",
+   "status": "tds-pending",
+   "notes": "No TDS copy found on the allowed sites. Upload the TDS to data/tds to fill in.",
+   "properties": {}
+  },
+  {
+   "id": "huntsman-aw4858",
+   "brand": "Huntsman",
+   "series": "Araldite",
+   "product": "AW 4858 / HW 4858",
+   "chemistry": "Epoxy",
+   "form": "2-part",
+   "status": "tds-pending",
+   "notes": "No TDS copy found on the allowed sites. Upload the TDS to data/tds to fill in.",
+   "properties": {}
+  },
+  {
+   "id": "huntsman-420",
+   "brand": "Huntsman",
+   "series": "Araldite",
+   "product": "420 A/B",
+   "chemistry": "Epoxy",
+   "form": "2-part",
+   "status": "tds-pending",
+   "notes": "No copy found (Silmid and Conro links not available). Upload the TDS to data/tds to fill in.",
+   "properties": {}
+  }
+ ],
+ "_estimates": "Where a data sheet gives no value for a pentagon axis, an estimate is stored with estimate=true, a confidence (derived, modelled, peer or generic) and its basis. Estimates are for comparison only. Generated by scripts/estimate_adhesives.py."
 }

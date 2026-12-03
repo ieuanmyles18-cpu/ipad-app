@@ -83,9 +83,9 @@ const AXES = [
   { key: 'peel_Nmm', label: 'Peel', unit: 'N/mm', min: 0, max: 16, scale: 'lin', better: 'high', show: v => fmt(v) + ' N/mm' },
   { key: 'elongation_pct', label: 'Elongation', unit: '%', min: 0.5, max: 100, scale: 'log', better: 'high', show: v => fmt(v) + ' %' },
   { key: 'handlingTime_h', label: 'Speed', unit: 'time to handle', min: 0.1, max: 24, scale: 'log', better: 'low', show: fmtHours },
-  { key: 'tg_C', label: 'Heat resistance', unit: 'Tg °C', min: 20, max: 120, scale: 'lin', better: 'high', show: v => fmt(v, 0) + ' °C' },
+  { key: 'tg_C', label: 'Heat resistance', unit: 'Tg °C', range: 'Tg 20–120 °C', min: 20, max: 120, scale: 'lin', better: 'high', show: v => fmt(v, 0) + ' °C' },
 ];
-const AXIS_RANGE = a => a.scale === 'log' ? `${a.min}–${a.max} ${a.unit === 'time to handle' ? 'h' : a.unit}, log` : `${a.min}–${a.max} ${a.unit}`;
+const AXIS_RANGE = a => a.range ? a.range : a.scale === 'log' ? `${a.min}–${a.max} ${a.unit === 'time to handle' ? 'h' : a.unit}, log` : `${a.min}–${a.max} ${a.unit}`;
 const PROP_LABEL = {
   lapShear_MPa: 'Lap shear (pentagon)', lapShearLow_MPa: 'Lap shear, cold', lapShearHot_MPa: 'Lap shear, hot', lapShearTDS_MPa: 'Lap shear (full TDS)',
   lapShearAl_MPa: 'Lap shear, aluminium', peel_Nmm: 'Peel (pentagon)', tPeel_Nmm: 'T-peel', elongation_pct: 'Elongation',
@@ -99,7 +99,12 @@ function score(axis, v) {
   t = clamp(t, 0, 1);
   return axis.better === 'low' ? 1 - t : t;
 }
-const val = (a, key) => a.properties?.[key]?.value ?? null;
+const adhOpt = { est: store.get('adh.est', true) };
+const prop = (a, key) => { const p = a.properties?.[key]; return p && (!p.estimate || adhOpt.est) ? p : null; };
+const val = (a, key) => prop(a, key)?.value ?? null;
+const isEst = (a, key) => !!prop(a, key)?.estimate;
+const CONF = { derived: 'read from its data sheet', modelled: 'modelled from its data sheet', peer: 'from similar adhesives', generic: 'typical for its chemistry' };
+const estNote = p => `Estimate, ${CONF[p.confidence] || p.confidence}: ${p.basis}`;
 
 let ADH = [], SOURCES_A = {};
 const adhState = {
@@ -111,14 +116,14 @@ const brandOf = a => a.brand === 'Henkel' ? 'Loctite' : a.brand === 'Huntsman' ?
 const chemOf = a => (a.chemistry || '').split(' ')[0];
 
 function matchScore(a) {
-  let s = 0, w = 0, n = 0;
+  let s = 0, w = 0, n = 0, e = 0;
   for (const ax of AXES) {
     const sc = score(ax, val(a, ax.key));
     if (sc == null) continue;
-    n++;
+    n++; if (isEst(a, ax.key)) e++;
     s += sc * adhState.w[ax.key]; w += adhState.w[ax.key];
   }
-  return { score: w ? s / w : null, n };
+  return { score: w ? s / w : null, n, e };
 }
 
 function miniRadar(a) {
@@ -161,7 +166,7 @@ function renderAdhList() {
         el('div', { class: 'meta', text: pending ? `${a.brand} · data sheet still needed` : `${a.brand} · ${a.chemistry} · ${a.form}` })),
       pending ? el('span') : null,
       pending ? el('button', { class: 'info', 'aria-label': 'Details', text: 'i', onclick: () => openAdhSheet(a) })
-        : el('div', { class: 'score' }, el('b', { text: m.score == null ? '–' : fmt(m.score * 100, 0) }), `${m.n}/5 axes`),
+        : el('div', { class: 'score' }, el('b', { text: m.score == null ? '–' : fmt(m.score * 100, 0) }), m.e ? `${m.n - m.e} data + ${m.e} est.` : `${m.n}/5 axes`),
       pending ? null : el('button', { class: 'info', 'aria-label': `Details for ${a.product}`, text: 'i', onclick: () => openAdhSheet(a) }));
     if (idx >= 0) li.style.setProperty('--sel', SERIES[idx]);
     return li;
@@ -213,11 +218,16 @@ function renderRadar() {
     AXES.forEach((ax, i) => {
       const v = val(a, ax.key);
       const [x, y] = pts[i];
-      if (v != null) svg.append(sv('circle', { cx: x, cy: y, r: 5, fill: color, stroke: 'var(--surface-1)', 'stroke-width': 2 }));
-      const hit = sv('circle', { cx: x, cy: y, r: 14, fill: 'transparent', tabindex: 0, 'aria-label': `${a.product} ${ax.label}: ${v == null ? 'no data' : ax.show(v)}` });
+      const est = isEst(a, ax.key);
+      if (v != null) svg.append(est
+        ? sv('circle', { cx: x, cy: y, r: 5, fill: 'var(--surface-1)', stroke: color, 'stroke-width': 2.5 })
+        : sv('circle', { cx: x, cy: y, r: 5, fill: color, stroke: 'var(--surface-1)', 'stroke-width': 2 }));
+      const shown = v == null ? 'No data' : (est ? '≈ ' : '') + ax.show(v);
+      const hit = sv('circle', { cx: x, cy: y, r: 14, fill: 'transparent', tabindex: 0, 'aria-label': `${a.product} ${ax.label}: ${shown}${est ? ' (estimate)' : ''}` });
       const show = e => showTip(e.clientX ? e : { clientX: hit.getBoundingClientRect().x, clientY: hit.getBoundingClientRect().y }, [
-        el('div', { class: 'tv', text: v == null ? 'No data' : ax.show(v) }),
-        el('div', { class: 'tl' }, el('span', { class: 'tk', style: `border-color:${color}` }), `${a.series} ${a.product} · ${ax.label}`)]);
+        el('div', { class: 'tv', text: shown }),
+        el('div', { class: 'tl' }, el('span', { class: 'tk', style: `border-color:${color}` }), `${a.series} ${a.product} · ${ax.label}`),
+        est ? el('div', { class: 'tl', text: `Estimate, ${CONF[prop(a, ax.key).confidence]}` }) : null]);
       hit.addEventListener('pointerenter', show); hit.addEventListener('pointerdown', show);
       hit.addEventListener('pointerleave', hideTip); hit.addEventListener('focus', show); hit.addEventListener('blur', hideTip);
       svg.append(hit);
@@ -250,9 +260,10 @@ function renderAdhTable() {
     const present = vals.filter(v => v != null);
     const best = present.length > 1 ? (ax.better === 'low' ? Math.min(...present) : Math.max(...present)) : null;
     rows.push(el('tr', {}, el('th', { text: `${ax.label} (${ax.unit})` }), ...sel.map((a, i) => {
-      const p = a.properties[ax.key];
-      return el('td', {}, el('div', { class: vals[i] == null ? 'na' : vals[i] === best ? 'best' : '', text: vals[i] == null ? 'no data' : ax.show(vals[i]) }),
-        p ? el('div', { class: 'cond', style: 'color:var(--text-secondary);font-size:12px', text: p.conditions }) : null);
+      const p = prop(a, ax.key);
+      const cls = vals[i] == null ? 'na' : [vals[i] === best ? 'best' : '', p.estimate ? 'est' : ''].join(' ').trim();
+      return el('td', {}, el('div', { class: cls, text: vals[i] == null ? 'no data' : (p.estimate ? '≈ ' : '') + ax.show(vals[i]) }),
+        p ? el('div', { class: 'cond', style: 'color:var(--text-secondary);font-size:12px', text: p.estimate ? estNote(p) : p.conditions }) : null);
     })));
   }
   const extra = [['workLife_min', v => fmt(v) + ' min'], ['lapShearHot_MPa', v => fmt(v) + ' MPa'], ['tPeel_Nmm', v => fmt(v) + ' N/mm']];
@@ -273,7 +284,7 @@ function srcLine(s) {
 }
 function openAdhSheet(a) {
   const props = Object.entries(a.properties || {});
-  const used = [...new Set(props.map(([, p]) => p.source))];
+  const used = [...new Set(props.map(([, p]) => p.source).filter(Boolean))];
   openSheet(
     el('h3', { text: `${a.brand} ${a.series} ${a.product}` }),
     el('div', { class: 'meta', text: [a.chemistry, a.form, a.variant].filter(Boolean).join(' · ') }),
@@ -281,14 +292,16 @@ function openAdhSheet(a) {
     props.length ? el('div', { class: 'table-wrap' }, el('table', { class: 'data' },
       el('thead', {}, el('tr', {}, el('th', { text: 'Property' }), el('th', { text: 'Value' }), el('th', { text: 'Conditions' }))),
       el('tbody', {}, props.map(([k, p]) => el('tr', {}, el('td', { text: PROP_LABEL[k] || k }),
-        el('td', { class: 'num', text: k === 'handlingTime_h' ? fmtHours(p.value) : `${fmt(p.value)} ${p.unit === 'C' ? '°C' : p.unit}` }),
-        el('td', { class: 'cond', text: p.conditions })))))) : el('p', { class: 'note', text: 'No values collected yet: the data sheet is still needed.' }),
+        el('td', { class: 'num' + (p.estimate ? ' est' : ''), text: (p.estimate ? '≈ ' : '') + (k === 'handlingTime_h' ? fmtHours(p.value) : `${fmt(p.value)} ${p.unit === 'C' ? '°C' : p.unit}`) }),
+        el('td', { class: 'cond', text: p.estimate ? estNote(p) : p.conditions })))))) : el('p', { class: 'note', text: 'No values collected yet: the data sheet is still needed.' }),
     el('h4', { text: 'Sources', style: 'margin:16px 0 4px' }),
     ...used.map(s => srcLine(SOURCES_A[s])),
     el('p', { class: 'note', text: 'Typical manufacturer values, not for specification. Confirm against the current data sheet before design use.' }));
 }
 
 function renderAdh() { renderAdhList(); renderRadar(); renderAdhTable(); }
+$('#adh-est').checked = adhOpt.est;
+$('#adh-est').addEventListener('change', e => { adhOpt.est = e.target.checked; store.set('adh.est', adhOpt.est); renderAdh(); });
 $('#adh-search').addEventListener('input', e => { adhState.q = e.target.value; renderAdhList(); });
 
 // =====================================================================
@@ -302,9 +315,10 @@ const plyState = {
   crit: store.get('ply.crit', 'tsaiwu'),
 };
 const matById = id => PLIES.find(p => p.id === id);
-const shortName = p => `${p.resinSystem} ${p.reinforcement.fibre} ${p.reinforcement.form.split(' ')[0]}`;
+const shortName = p => p.custom ? p.custom.name : `${p.resinSystem} ${p.reinforcement.fibre} ${p.reinforcement.form.split(' ')[0]}`;
 
 function plyThickness(p) {
+  if (p.custom) return { t: p.curedPlyThickness_mm, how: `calculated from ${fmt(p.reinforcement.faw_gsm, 0)} gsm, ${fmt(p.resinContent_wt_pct, 1)}% resin and densities` };
   if (p.curedPlyThickness_mm) return { t: p.curedPlyThickness_mm, how: 'measured (TDS)' };
   const r = p.reinforcement, vf = p.fibreVolume_pct?.value;
   if (r.faw_gsm && r.fibreDensity_gcc && vf) return { t: r.faw_gsm / (r.fibreDensity_gcc * 1000 * vf / 100), how: `FAW / (ρf·Vf) at ${vf}% Vf (${p.fibreVolume_pct.basis})` };
@@ -422,32 +436,203 @@ const stackCode = () => {
   return s.length ? `[${s.join('/')}]${plyState.sym ? 's' : ''}` : '';
 };
 
-function renderMatSelect() {
-  const sel = $('#ply-mat');
+// ---------- material picker: supplier library + custom materials ----------
+const plyUI = { src: 'lib', editing: null, draft: null };
+const isComplete = p => p.status === 'complete';
+const RHO_RESIN_DEFAULT = 1.20; // typical cured epoxy, g/cm3
+const refVf = p => p.curedPlyThickness_mm ? p.reinforcement.faw_gsm / (p.reinforcement.fibreDensity_gcc * 1000 * p.curedPlyThickness_mm) * 100 : p.fibreVolume_pct?.value;
+const resinKey = r => `${r.supplier}|${r.resin}`;
+const resinTg = r => r ? (r.tgOnsetMax_C ? `${r.tgOnsetMax_C} °C onset (max)` : r.tgRange_C ? `${r.tgRange_C} °C` : '–') : '–';
+
+function libName(p) { return p.custom ? p.custom.name : `${p.supplier} ${p.resinSystem}`; }
+function libSub(p) {
+  const r = p.reinforcement, th = plyThickness(p);
+  const cure = p.custom ? '' : (p.cure || '').split(',')[0].replace(/\s*\(\d+ F\)/, '').replace(/ C\b/, ' °C');
+  return `${r.fibre} ${r.form} · ${fmt(r.faw_gsm, 0)} gsm` + (p.resinContent_wt_pct ? ` · ${fmt(p.resinContent_wt_pct, 1)}% RC` : '') + (th.t ? ` · ${fmt(th.t, 3)} mm` : '') + (cure ? ` · ${cure}` : '');
+}
+
+// Build a ply from a custom recipe. Vf from FAW, resin content and densities (no voids, no bleed);
+// fibre-dominated properties scale with Vf from the reference ply (fibre-volume normalisation),
+// matrix-dominated properties are kept at the reference values.
+function buildCustom(c) {
+  const ref = matById(c.ref); if (!ref) return null;
+  const r = ref.reinforcement, rf = r.fibreDensity_gcc, rr = c.rho;
+  const vFib = c.faw / rf, vRes = c.faw * (c.rc / (100 - c.rc)) / rr;
+  const vf = vFib / (vFib + vRes);
+  const t = c.faw / (rf * 1000 * vf);
+  const vf0 = refVf(ref) / 100, k = vf / vf0;
+  const L = ref.lamina, ud = /UD/i.test(r.form);
+  const sc = v => v == null ? null : v * k;
+  const lamina = { ...L, E1_GPa: sc(L.E1_GPa), Xt_MPa: sc(L.Xt_MPa), Xc_MPa: sc(L.Xc_MPa) };
+  if (!ud) Object.assign(lamina, { E2_GPa: sc(L.E2_GPa), Yt_MPa: sc(L.Yt_MPa), Yc_MPa: sc(L.Yc_MPa) });
+  const resin = c.resin === 'ref' ? null : RESINS.find(x => resinKey(x) === c.resin);
+  return {
+    id: c.id, supplier: 'My materials', status: 'complete',
+    resinSystem: resin ? resin.resin : ref.resinSystem,
+    reinforcement: { ...r, faw_gsm: c.faw },
+    resinContent_wt_pct: c.rc, resinDensity_gcc: rr,
+    fibreVolume_pct: { value: vf * 100, basis: 'calculated' }, curedPlyThickness_mm: t,
+    cure: resin ? `${resin.cureTemp_C} °C cure (${resin.supplier})` : ref.cure, tgDry_C: resin ? null : ref.tgDry_C,
+    lamina, condition: ref.condition, source: ref.source, v12Source: ref.v12Source,
+    notes: `Custom material. Fibre and weave data from ${ref.supplier} ${ref.resinSystem} at ${fmt(vf0 * 100, 1)}% Vf; fibre-dominated properties scaled ×${fmt(k, 3)} to ${fmt(vf * 100, 1)}% Vf.`,
+    custom: { ...c, vf, k, vf0, ud, refName: `${ref.supplier} ${ref.resinSystem}`, resinObj: resin, resinChanged: !!resin },
+  };
+}
+function loadCustoms() {
+  PLIES = PLIES.filter(p => !p.custom);
+  for (const c of store.get('ply.custom', [])) { const m = buildCustom(c); if (m) PLIES.push(m); }
+}
+function saveCustoms() { store.set('ply.custom', PLIES.filter(p => p.custom).map(p => { const { id, name, ref, faw, rc, resin, rho } = p.custom; return { id, name, ref, faw, rc, resin, rho }; })); }
+
+function selectMat(id) { plyState.mat = id; store.set('ply.mat', id); renderMatList(); renderMatInfo(); }
+function renderMatSelect() { // library list
+  if (!matById(plyState.mat) || !isComplete(matById(plyState.mat))) plyState.mat = PLIES.find(isComplete)?.id;
+  renderMatList(); renderMatInfo(); renderSrc();
+}
+function renderMatList() {
   const groups = {};
   PLIES.forEach(p => (groups[p.supplier] ||= []).push(p));
-  sel.replaceChildren(...Object.entries(groups).map(([sup, list]) => el('optgroup', { label: sup },
-    list.map(p => el('option', { value: p.id, disabled: p.status !== 'complete' ? true : null,
-      text: `${shortName(p)} ${p.reinforcement.faw_gsm} gsm${p.cure ? ' · ' + p.cure.split(',')[0] : ''}${p.status !== 'complete' ? ' (incomplete data)' : ''}` })))));
-  if (!matById(plyState.mat) || matById(plyState.mat).status !== 'complete') plyState.mat = PLIES.find(p => p.status === 'complete')?.id;
-  sel.value = plyState.mat;
-  renderMatInfo();
+  const order = Object.keys(groups).sort((a, b) => (a === 'My materials') - (b === 'My materials'));
+  const rows = [];
+  for (const g of order) {
+    rows.push(el('li', { class: 'group', text: g }));
+    for (const p of groups[g]) {
+      const ok = isComplete(p), sel = p.id === plyState.mat;
+      rows.push(el('li', { class: 'mat' + (sel ? ' sel' : '') + (ok ? '' : ' pending'), role: 'button', tabindex: ok ? 0 : null, 'aria-pressed': String(sel),
+        onclick: e => { if (e.target.closest('button')) return; if (ok) selectMat(p.id); },
+        onkeydown: e => { if (ok && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectMat(p.id); } } },
+        el('div', {}, el('div', { class: 'name', text: libName(p) }), el('div', { class: 'meta', text: ok ? libSub(p) : `${p.reinforcement.fibre} ${p.reinforcement.form} · incomplete data, not usable yet` })),
+        p.custom ? el('button', { class: 'ghost sm', text: 'Edit', onclick: () => editCustom(p.id) })
+          : el('button', { class: 'info', 'aria-label': `Details for ${libName(p)}`, text: 'i', onclick: () => openPlySheet(p) })));
+    }
+  }
+  rows.push(el('li', {}, el('button', { class: 'ghost addcustom', text: '+ New custom material', onclick: () => editCustom(null) })));
+  $('#ply-matlist').replaceChildren(...rows);
 }
 function renderMatInfo() {
-  const p = matById(plyState.mat); if (!p) return;
+  const p = matById(plyState.mat); if (!p) { $('#ply-mat-info').replaceChildren(); return; }
   const th = plyThickness(p), L = p.lamina;
   $('#ply-mat-info').replaceChildren(
-    el('div', {}, el('b', { text: `${p.supplier} ${p.resinSystem}` }), ` · ${p.reinforcement.fibre} ${p.reinforcement.form}, ${p.reinforcement.faw_gsm} gsm` + (p.resinContent_wt_pct ? `, ${p.resinContent_wt_pct}% RC` : '')),
-    el('div', { text: `Ply ${fmt(th.t, 3)} mm (${th.how}) · Tg ${p.tgDry_C ?? '–'} °C` }),
-    el('div', { text: `E1 ${fmt(L.E1_GPa)} · E2 ${fmt(L.E2_GPa)} · G12 ${fmt(L.G12_GPa)} GPa · ν12 ${L.v12}` + (p.v12Source ? ' (assumed)' : '') }),
-    el('div', { text: `Xt ${fmt(L.Xt_MPa)} · Xc ${fmt(L.Xc_MPa)} · Yt ${fmt(L.Yt_MPa)} · Yc ${fmt(L.Yc_MPa)} · S ${fmt(L.S12_MPa)} MPa` }));
+    el('div', { class: 'mi-head' }, el('span', { class: 'hint', text: 'Adding' }), el('b', { text: libName(p) })),
+    el('div', { class: 'mi-grid' },
+      el('div', {}, el('span', { text: 'Ply' }), el('b', { text: `${fmt(th.t, 3)} mm` })),
+      el('div', {}, el('span', { text: 'Vf' }), el('b', { text: p.fibreVolume_pct ? `${fmt(p.fibreVolume_pct.value, 1)}%` : '–' })),
+      el('div', {}, el('span', { text: 'E1 / E2' }), el('b', { text: `${fmt(L.E1_GPa, 0)} / ${fmt(L.E2_GPa, 1)} GPa` })),
+      el('div', {}, el('span', { text: 'Tg' }), el('b', { text: p.tgDry_C ? `${p.tgDry_C} °C` : p.custom?.resinObj ? resinTg(p.custom.resinObj) : '–' }))));
 }
+function renderSrc() {
+  document.querySelectorAll('#ply-src button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === plyUI.src)));
+  $('#ply-lib').hidden = plyUI.src !== 'lib';
+  $('#ply-custom').hidden = plyUI.src !== 'custom';
+  $('#ply-mat-info').hidden = plyUI.src !== 'lib';
+  if (plyUI.src === 'custom' && !plyUI.draft) editCustom(null);
+}
+$('#ply-src').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; plyUI.src = b.dataset.s; renderSrc(); });
+
+// ----- custom editor -----
+function defaultDraft() {
+  const cur = matById(plyState.mat);
+  const ref = cur && !cur.custom && isComplete(cur) ? cur : PLIES.find(p => isComplete(p) && !p.custom);
+  return { id: null, name: '', ref: ref.id, faw: ref.reinforcement.faw_gsm, rc: ref.resinContent_wt_pct ?? 38, resin: 'ref', rho: ref.resinDensity_gcc ?? RHO_RESIN_DEFAULT };
+}
+function editCustom(id) {
+  const p = id ? matById(id) : null;
+  plyUI.editing = id;
+  plyUI.draft = p ? (({ id, name, ref, faw, rc, resin, rho }) => ({ id, name, ref, faw, rc, resin, rho }))(p.custom) : defaultDraft();
+  plyUI.src = 'custom';
+  fillCustomForm(); renderSrc();
+  $('#ply-custom').scrollIntoView?.({ block: 'nearest' });
+}
+function fillCustomForm() {
+  const d = plyUI.draft;
+  const refs = PLIES.filter(p => isComplete(p) && !p.custom);
+  $('#cu-ref').replaceChildren(...refs.map(p => el('option', { value: p.id, text: `${p.reinforcement.fibre} ${p.reinforcement.form} (${p.supplier} ${p.resinSystem}${p.cure ? ', ' + p.cure.split(',')[0] : ''})` })));
+  $('#cu-ref').value = d.ref;
+  const ref = matById(d.ref);
+  const bySup = {};
+  RESINS.forEach(r => (bySup[r.supplier] ||= []).push(r));
+  $('#cu-resin').replaceChildren(el('option', { value: 'ref', text: `${ref.resinSystem} (same as reference, ${ref.supplier})` }),
+    ...Object.entries(bySup).map(([sup, list]) => el('optgroup', { label: sup }, list.map(r => el('option', { value: resinKey(r), text: `${r.resin} · ${r.cureTemp_C} °C cure · Tg ${resinTg(r)}` })))));
+  $('#cu-resin').value = d.resin;
+  for (const [k, ids] of [['faw', ['#cu-faw', '#cu-faw-r']], ['rc', ['#cu-rc', '#cu-rc-r']]]) ids.forEach(q => { $(q).value = d[k]; });
+  $('#cu-rho').value = d.rho;
+  $('#cu-name').value = d.name;
+  $('#cu-delete').hidden = !plyUI.editing;
+  $('#cu-save').textContent = plyUI.editing ? 'Update & use' : 'Save & use';
+  renderCustomOut();
+}
+function autoName(d, m) {
+  const ref = matById(d.ref);
+  return `${m.resinSystem} ${ref.reinforcement.fibre} ${/UD/i.test(ref.reinforcement.form) ? 'UD' : ref.reinforcement.form.split(' ')[0]} ${fmt(d.faw, 0)} gsm ${fmt(d.rc, 1)}% RC`;
+}
+function renderCustomOut() {
+  const d = plyUI.draft, m = buildCustom({ ...d, id: 'draft' });
+  if (!m) return;
+  const c = m.custom, L = m.lamina, ref = matById(d.ref);
+  $('#cu-name').placeholder = autoName(d, m);
+  const prepreg = d.faw / (1 - d.rc / 100);
+  const row = (k, v, sub) => el('div', {}, el('span', { text: k }), el('b', { text: v }), sub ? el('small', { text: sub }) : null);
+  $('#cu-out').replaceChildren(
+    row('Fibre volume', `${fmt(c.vf * 100, 1)}%`, `reference ${fmt(c.vf0 * 100, 1)}%`),
+    row('Cured ply', `${fmt(m.curedPlyThickness_mm, 3)} mm`),
+    row('Prepreg weight', `${fmt(prepreg, 0)} g/m²`, 'FAW + resin'),
+    row('E1 / E2', `${fmt(L.E1_GPa, 0)} / ${fmt(L.E2_GPa, 1)} GPa`),
+    row('Xt / Xc', `${fmt(L.Xt_MPa, 0)} / ${fmt(L.Xc_MPa, 0)} MPa`),
+    row('Tg', m.tgDry_C ? `${m.tgDry_C} °C` : resinTg(c.resinObj)));
+  const w = [];
+  if (c.vf > 0.68) w.push('⚠ Fibre volume above 68% is hard to achieve: check the resin content.');
+  if (c.vf < 0.35) w.push('⚠ Fibre volume below 35%: very resin-rich.');
+  if (c.resinChanged) w.push(`Resin changed from the reference: E2, G12 and matrix strengths are still those of ${ref.resinSystem}. Ask the supplier for data on ${c.resinObj.resin} with this fibre.`);
+  if (ref.fibreVolume_pct?.basis === 'normalised') w.push(`${ref.supplier} data is normalised to ${fmt(c.vf0 * 100, 0)}% Vf, so the library ply is an idealised one; this recipe gives the real Vf for your resin content.`);
+  w.push(`Assumes no voids and no resin bleed. Fibre-dominated properties scale with Vf (×${fmt(c.k, 3)}); matrix-dominated ones stay at the reference values.`);
+  $('#cu-warn').textContent = w.filter(Boolean).join(' ');
+  const resinRef = d.resin === 'ref' && ref.resinDensity_gcc;
+  $('#cu-rho-note').textContent = resinRef ? `From the ${ref.resinSystem} data sheet.` : 'Typical cured epoxy is 1.15–1.30. Use the supplier figure if you have it.';
+}
+function setDraft(k, v) {
+  const d = plyUI.draft;
+  if (!Number.isFinite(v) && k !== 'ref' && k !== 'resin' && k !== 'name') return;
+  d[k] = v;
+  if (k === 'ref') { const ref = matById(v); d.resin = 'ref'; d.rho = ref.resinDensity_gcc ?? RHO_RESIN_DEFAULT; fillCustomForm(); return; }
+  if (k === 'resin') { const ref = matById(d.ref); d.rho = v === 'ref' ? ref.resinDensity_gcc ?? RHO_RESIN_DEFAULT : RHO_RESIN_DEFAULT; $('#cu-rho').value = d.rho; }
+  renderCustomOut();
+}
+$('#cu-ref').addEventListener('change', e => setDraft('ref', e.target.value));
+$('#cu-resin').addEventListener('change', e => setDraft('resin', e.target.value));
+for (const [k, a, b, lo, hi] of [['faw', '#cu-faw', '#cu-faw-r', 20, 2000], ['rc', '#cu-rc', '#cu-rc-r', 10, 80]]) {
+  $(a).addEventListener('input', e => { const v = +e.target.value; if (e.target.value === '' || v < lo || v > hi) return; $(b).value = v; setDraft(k, v); });
+  $(b).addEventListener('input', e => { $(a).value = e.target.value; setDraft(k, +e.target.value); });
+}
+$('#cu-rho').addEventListener('input', e => { const v = +e.target.value; if (v >= 0.9 && v <= 2) setDraft('rho', v); });
+$('#cu-name').addEventListener('input', e => { plyUI.draft.name = e.target.value; });
+$('#cu-save').addEventListener('click', () => {
+  const d = { ...plyUI.draft };
+  if (!d.id) d.id = 'custom-' + Date.now().toString(36);
+  const m0 = buildCustom(d); d.name = d.name.trim() || autoName(d, m0);
+  const m = buildCustom(d);
+  const i = PLIES.findIndex(p => p.id === d.id);
+  if (i >= 0) PLIES[i] = m; else PLIES.push(m);
+  saveCustoms();
+  plyUI.editing = null; plyUI.draft = null; plyUI.src = 'lib';
+  selectMat(d.id); renderSrc(); renderPly(); renderCatalog();
+});
+$('#cu-cancel').addEventListener('click', () => { plyUI.editing = null; plyUI.draft = null; plyUI.src = 'lib'; renderSrc(); });
+$('#cu-delete').addEventListener('click', () => {
+  const id = plyUI.editing; if (!id) return;
+  const used = plyState.stack.filter(s => s.mat === id).length;
+  if (used && !$('#cu-delete').dataset.confirm) { $('#cu-delete').dataset.confirm = '1'; $('#cu-delete').textContent = `Delete and remove ${used} plies?`; return; }
+  delete $('#cu-delete').dataset.confirm; $('#cu-delete').textContent = 'Delete';
+  PLIES = PLIES.filter(p => p.id !== id); saveCustoms();
+  plyState.stack = plyState.stack.filter(s => s.mat !== id); savePly();
+  plyUI.editing = null; plyUI.draft = null; plyUI.src = 'lib';
+  renderMatSelect(); renderPly(); renderCatalog();
+});
 function renderAngleButtons() {
   document.querySelectorAll('#ply-angles button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.a === plyState.angle)));
+  $('#ply-add').textContent = `Add ${angleLabel(plyState.angle)} ply`;
 }
 $('#ply-angles').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; plyState.angle = +b.dataset.a; $('#ply-angle-custom').value = ''; renderAngleButtons(); });
 $('#ply-angle-custom').addEventListener('input', e => { const v = clamp(Math.round(+e.target.value), -90, 90); if (!Number.isNaN(v) && e.target.value !== '') { plyState.angle = v; renderAngleButtons(); } });
-$('#ply-mat').addEventListener('change', e => { plyState.mat = e.target.value; store.set('ply.mat', plyState.mat); renderMatInfo(); });
 $('#ply-add').addEventListener('click', () => { plyState.stack.push({ mat: plyState.mat, angle: plyState.angle }); savePly(); renderPly(); });
 $('#ply-sym').addEventListener('change', e => { plyState.sym = e.target.checked; savePly(); renderPly(); });
 $('#ply-presets').addEventListener('click', e => {
@@ -611,13 +796,13 @@ function renderCatalog() {
   $('#cat-plies').replaceChildren(el('thead', {}, ph), el('tbody', {}, PLIES.map(p => {
     const th = plyThickness(p), L = p.lamina;
     return el('tr', {}, el('td', { text: p.supplier }),
-      el('td', {}, el('button', { class: 'link', text: p.resinSystem, onclick: () => openPlySheet(p) }), el('div', { class: 'cond', text: p.cure.split(',')[0] })),
+      el('td', {}, el('button', { class: 'link', text: p.custom ? p.custom.name : p.resinSystem, onclick: () => openPlySheet(p) }), el('div', { class: 'cond', text: p.cure.split(',')[0] })),
       el('td', { text: `${p.reinforcement.fibre} ${p.reinforcement.form}` }), el('td', { class: 'num', text: p.reinforcement.faw_gsm }),
       el('td', { class: 'num', text: p.resinContent_wt_pct ?? '–' }), el('td', { class: 'num', text: p.fibreVolume_pct ? `${fmt(p.fibreVolume_pct.value)} ${p.fibreVolume_pct.basis === 'measured' ? '(meas.)' : '(norm.)'}` : '–' }),
       el('td', { class: 'num', text: th.t ? fmt(th.t, 3) + (p.curedPlyThickness_mm ? '' : '*') : '–' }),
       el('td', { class: 'num', text: `${fmt(L.E1_GPa)} / ${fmt(L.E2_GPa)}` }), el('td', { class: 'num', text: fmt(L.Xt_MPa) }),
       el('td', { class: 'num', text: p.tgDry_C ?? '–' }),
-      el('td', {}, el('span', { class: 'badge ' + (p.status === 'complete' ? 'ok' : 'fail'), text: p.status === 'complete' ? '✓ ply builder' : 'incomplete' })));
+      el('td', {}, el('span', { class: 'badge ' + (p.status === 'complete' ? 'ok' : 'fail'), text: p.custom ? '✓ custom' : p.status === 'complete' ? '✓ ply builder' : 'incomplete' })));
   })), el('tfoot', {}, el('tr', {}, el('td', { colspan: 11, class: 'cond', text: '* calculated from FAW, fibre density and normalised fibre volume. Toray values are normalised to the stated Vf; SHD values are actual test results with measured ply thickness.' }))));
   renderResins();
   const all = { ...SOURCES_A, ...SOURCES_P };
@@ -656,6 +841,7 @@ function openPlySheet(p) {
 Promise.all([fetch('data/adhesives.json').then(r => r.json()), fetch('data/prepregs.json').then(r => r.json())]).then(([ad, pp]) => {
   ADH = ad.adhesives; SOURCES_A = ad.sources;
   PLIES = pp.plies; SOURCES_P = pp.sources; RESINS = pp.resinSystems;
+  loadCustoms();
   if (!Array.isArray(adhState.sel)) adhState.sel = ['3m-dp420', 'loctite-ea9466', 'huntsman-2015-1'].filter(id => ADH.some(a => a.id === id));
   adhState.sel = adhState.sel.filter(id => ADH.some(a => a.id === id && a.status === 'collected')).slice(0, 3);
   AXES.forEach(a => { if (adhState.w[a.key] == null) adhState.w[a.key] = 2; });
