@@ -44,6 +44,72 @@
       "url": "https://www.chemical-concepts.com/wp-content/uploads/2022/06/47e731f62fe3d9767848733bd251fc70.pdf",
       "host": "Chemical Concepts copy"
     },
+    "h-2014-2-tds": {
+      "title": "Araldite 2014-2 Technical Data Sheet",
+      "revision": "January 2017",
+      "url": "https://www.conro.com/downloads/Manuals/Araldite-2014-2-TDS.pdf",
+      "host": "Conro copy"
+    },
+    "h-2021-1-tds": {
+      "title": "Araldite 2021-1 Technical Data Sheet",
+      "revision": "December 2019",
+      "url": "https://www.conro.com/downloads/Manuals/Araldite-2021-1-TDS.pdf",
+      "host": "Conro copy"
+    },
+    "l-ea9466": {
+      "title": "LOCTITE EA 9466 Technical Data Sheet",
+      "revision": "March 2025",
+      "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9466-en_GL.pdf",
+      "host": "Henkel (official)"
+    },
+    "l-ea9497": {
+      "title": "LOCTITE EA 9497 Technical Data Sheet",
+      "revision": "October 2014",
+      "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9497-en_GL.pdf",
+      "host": "Henkel (official)"
+    },
+    "l-ea9461": {
+      "title": "LOCTITE EA 9461 Technical Data Sheet",
+      "revision": "September 2016",
+      "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9461-en_GL.pdf",
+      "host": "Henkel (official)"
+    },
+    "l-ea9492": {
+      "title": "LOCTITE EA 9492 Technical Data Sheet",
+      "revision": "November 2014",
+      "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9492-en_GL.pdf",
+      "host": "Henkel (official)"
+    },
+    "l-ea9483": {
+      "title": "LOCTITE EA 9483 Technical Data Sheet",
+      "revision": "June 2014",
+      "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-9483-en_GL.pdf",
+      "host": "Henkel (official)"
+    },
+    "l-ea3430": {
+      "title": "LOCTITE EA 3430 Technical Data Sheet",
+      "revision": "October 2014",
+      "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-3430-en_GL.pdf",
+      "host": "Henkel (official)"
+    },
+    "l-eae120hp": {
+      "title": "LOCTITE EA E-120HP Technical Data Sheet",
+      "revision": "September 2026",
+      "url": "https://datasheets.tdx.henkel.com/LOCTITE-EA-E-120HP-en_GL.pdf",
+      "host": "Henkel (official)"
+    },
+    "l-aah8000": {
+      "title": "LOCTITE AA H8000 Technical Data Sheet",
+      "revision": "September 2022",
+      "url": "https://datasheets.tdx.henkel.com/LOCTITE-AA-H8000-en_GL.pdf",
+      "host": "Henkel (official)"
+    },
+    "l-aah8500": {
+      "title": "LOCTITE AA H8500 Technical Data Sheet",
+      "revision": "January 2015",
+      "url": "https://datasheets.tdx.henkel.com/LOCTITE-AA-H8500-en_GL.pdf",
+      "host": "Henkel (official)"
+    },
     "h-2031-1-tds": {
       "title": "Araldite 2031-1 Technical Datasheet",
       "revision": "July 2018",
@@ -316,6 +382,55 @@
           "source": "3m-guide"
         }
       }
+    },
+    {
+      "id": "3m-dp410",
+      "brand": "3M",
+      "series": "Scotch-Weld",
+      "product": "DP410",
+      "variant": "Off-White",
+      "chemistry": "Epoxy (toughened)",
+      "form": "2-part 2:1",
+      "status": "collected",
+      "properties": {
+        "workLife_min": {
+          "value": 12,
+          "unit": "min",
+          "conditions": "Mixed work life at 24 C",
+          "source": "3m-guide"
+        },
+        "handlingTime_h": {
+          "value": 1.33,
+          "unit": "h",
+          "conditions": "Time to handling strength at 24 C",
+          "source": "3m-guide"
+        },
+        "peel_Nmm": {
+          "value": 9.6,
+          "unit": "N/mm",
+          "conditions": "Floating roller peel at 24 C, selection-guide table (converted from N/cm)",
+          "source": "3m-guide"
+        },
+        "lapShear_MPa": {
+          "value": 38,
+          "unit": "MPa",
+          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 24 C",
+          "source": "3m-guide"
+        },
+        "lapShearLow_MPa": {
+          "value": 28,
+          "unit": "MPa",
+          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at -55 C",
+          "source": "3m-guide"
+        },
+        "lapShearHot_MPa": {
+          "value": 8,
+          "unit": "MPa",
+          "conditions": "Overlap shear, selection-guide table (substrate/prep not stated in guide), tested at 82 C",
+          "source": "3m-guide"
+        }
+      },
+      "notes": "High impact resistance (selection guide)."
     },
     {
       "id": "3m-dp420",
@@ -850,26 +965,543 @@
       "notes": "Contains spacers for a minimum 0.05 mm bondline; suited to GRP, CFRP and SMC. Lap shear is the specified minimum."
     },
     {
+      "id": "loctite-ea9466",
+      "brand": "Henkel",
+      "series": "Loctite",
+      "product": "EA 9466",
+      "variant": "Off-white",
+      "chemistry": "Epoxy (toughened)",
+      "form": "2-part 2:1",
+      "status": "collected",
+      "properties": {
+        "lapShear_MPa": {
+          "value": 37.0,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 5 d at 22 C",
+          "source": "l-ea9466"
+        },
+        "lapShearAl_MPa": {
+          "value": 26.0,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
+          "source": "l-ea9466"
+        },
+        "peel_Nmm": {
+          "value": 8.0,
+          "unit": "N/mm",
+          "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
+          "source": "l-ea9466"
+        },
+        "elongation_pct": {
+          "value": 2,
+          "unit": "%",
+          "conditions": "Elongation at break, ISO 527-3, 7 d at 22 C",
+          "source": "l-ea9466"
+        },
+        "tg_C": {
+          "value": 62,
+          "unit": "C",
+          "conditions": "Tg, ASTM E1640, 7 d at 22 C",
+          "source": "l-ea9466"
+        },
+        "workLife_min": {
+          "value": 60,
+          "unit": "min",
+          "conditions": "Working life at 22 C",
+          "source": "l-ea9466"
+        },
+        "handlingTime_h": {
+          "value": 3,
+          "unit": "h",
+          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+          "source": "l-ea9466"
+        }
+      },
+      "notes": "Extended work life, high peel. Strength falls steeply above ~40 C (hot-strength graph)."
+    },
+    {
+      "id": "loctite-ea9461",
+      "brand": "Henkel",
+      "series": "Loctite",
+      "product": "EA 9461",
+      "variant": "Gray",
+      "chemistry": "Epoxy (toughened)",
+      "form": "2-part 1:1",
+      "status": "collected",
+      "properties": {
+        "lapShear_MPa": {
+          "value": 25,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 7 d at 22 C",
+          "source": "l-ea9461"
+        },
+        "peel_Nmm": {
+          "value": 10,
+          "unit": "N/mm",
+          "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
+          "source": "l-ea9461"
+        },
+        "elongation_pct": {
+          "value": 3.5,
+          "unit": "%",
+          "conditions": "Elongation, ISO 527-2, 7 d at 22 C",
+          "source": "l-ea9461"
+        },
+        "workLife_min": {
+          "value": 40,
+          "unit": "min",
+          "conditions": "Pot life, 100 g at 22 C",
+          "source": "l-ea9461"
+        },
+        "handlingTime_h": {
+          "value": 4,
+          "unit": "h",
+          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+          "source": "l-ea9461"
+        }
+      },
+      "notes": "Non-sag, max gap 3 mm. Handling strength in 4-5 h at room temperature."
+    },
+    {
+      "id": "loctite-ea9497",
+      "brand": "Henkel",
+      "series": "Loctite",
+      "product": "EA 9497",
+      "variant": "Gray",
+      "chemistry": "Epoxy (thermally conductive)",
+      "form": "2-part 2:1",
+      "status": "collected",
+      "properties": {
+        "lapShear_MPa": {
+          "value": 20,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 7 d at 22 C",
+          "source": "l-ea9497"
+        },
+        "lapShearAl_MPa": {
+          "value": 15,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
+          "source": "l-ea9497"
+        },
+        "elongation_pct": {
+          "value": 2.9,
+          "unit": "%",
+          "conditions": "Elongation, ISO 37, 7 d at 22 C",
+          "source": "l-ea9497"
+        },
+        "tg_C": {
+          "value": 67,
+          "unit": "C",
+          "conditions": "Tg, ISO 11359-2, 7 d at 22 C (97 C after +30 min at 80 C; 116 C after +15 min at 120 C)",
+          "source": "l-ea9497"
+        },
+        "workLife_min": {
+          "value": 210,
+          "unit": "min",
+          "conditions": "Pot life at 25 C: 165-255 min (mid-point)",
+          "source": "l-ea9497"
+        },
+        "handlingTime_h": {
+          "value": 8,
+          "unit": "h",
+          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+          "source": "l-ea9497"
+        }
+      },
+      "notes": "High compression strength and hot-strength applications."
+    },
+    {
+      "id": "loctite-ea9492",
+      "brand": "Henkel",
+      "series": "Loctite",
+      "product": "EA 9492",
+      "variant": "White",
+      "chemistry": "Epoxy (high temperature)",
+      "form": "2-part 2:1",
+      "status": "collected",
+      "properties": {
+        "lapShear_MPa": {
+          "value": 20,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 7 d at 22 C",
+          "source": "l-ea9492"
+        },
+        "lapShearAl_MPa": {
+          "value": 14,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
+          "source": "l-ea9492"
+        },
+        "peel_Nmm": {
+          "value": 1.6,
+          "unit": "N/mm",
+          "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
+          "source": "l-ea9492"
+        },
+        "elongation_pct": {
+          "value": 0.8,
+          "unit": "%",
+          "conditions": "Elongation, ISO 527-3, 7 d at 22 C",
+          "source": "l-ea9492"
+        },
+        "workLife_min": {
+          "value": 15,
+          "unit": "min",
+          "conditions": "Pot life, 100 g at 22 C",
+          "source": "l-ea9492"
+        },
+        "handlingTime_h": {
+          "value": 1.25,
+          "unit": "h",
+          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+          "source": "l-ea9492"
+        }
+      },
+      "notes": "High temperature resistance, very low outgassing (Tg not stated in TDS)."
+    },
+    {
+      "id": "loctite-ea9483",
+      "brand": "Henkel",
+      "series": "Loctite",
+      "product": "EA 9483",
+      "variant": "Ultra clear",
+      "chemistry": "Epoxy (clear)",
+      "form": "2-part 2:1",
+      "status": "collected",
+      "properties": {
+        "lapShear_MPa": {
+          "value": 23,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 5 d at 22 C",
+          "source": "l-ea9483"
+        },
+        "lapShearAl_MPa": {
+          "value": 10,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
+          "source": "l-ea9483"
+        },
+        "peel_Nmm": {
+          "value": 1.5,
+          "unit": "N/mm",
+          "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
+          "source": "l-ea9483"
+        },
+        "elongation_pct": {
+          "value": 3.2,
+          "unit": "%",
+          "conditions": "Elongation, ISO 527-3, 7 d at 22 C",
+          "source": "l-ea9483"
+        },
+        "tg_C": {
+          "value": 61,
+          "unit": "C",
+          "conditions": "Tg, ASTM E1640, 7 d at 22 C",
+          "source": "l-ea9483"
+        },
+        "workLife_min": {
+          "value": 42.5,
+          "unit": "min",
+          "conditions": "Pot life, 100 g at 22 C: 25-60 min (mid-point)",
+          "source": "l-ea9483"
+        },
+        "handlingTime_h": {
+          "value": 3.5,
+          "unit": "h",
+          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+          "source": "l-ea9483"
+        }
+      },
+      "notes": "Optically clear; for decorative panels, displays and potting."
+    },
+    {
+      "id": "loctite-ea3430",
+      "brand": "Henkel",
+      "series": "Loctite",
+      "product": "EA 3430",
+      "variant": "Ultra clear",
+      "chemistry": "Epoxy (fast, clear)",
+      "form": "2-part 1:1",
+      "status": "collected",
+      "properties": {
+        "lapShear_MPa": {
+          "value": 22,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 7 d at 22 C",
+          "source": "l-ea3430"
+        },
+        "lapShearAl_MPa": {
+          "value": 14,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
+          "source": "l-ea3430"
+        },
+        "peel_Nmm": {
+          "value": 3,
+          "unit": "N/mm",
+          "conditions": "180 deg peel, ISO 8510-2, grit-blasted steel",
+          "source": "l-ea3430"
+        },
+        "elongation_pct": {
+          "value": 2,
+          "unit": "%",
+          "conditions": "Elongation, ISO 527-3, 7 d at 22 C",
+          "source": "l-ea3430"
+        },
+        "tg_C": {
+          "value": 58,
+          "unit": "C",
+          "conditions": "Tg, ASTM E1640, 7 d at 22 C",
+          "source": "l-ea3430"
+        },
+        "workLife_min": {
+          "value": 7.5,
+          "unit": "min",
+          "conditions": "Gel time at 25 C: 5-10 min (mid-point)",
+          "source": "l-ea3430"
+        },
+        "handlingTime_h": {
+          "value": 0.25,
+          "unit": "h",
+          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+          "source": "l-ea3430"
+        }
+      },
+      "notes": "Fast general-purpose clear epoxy; gap filling."
+    },
+    {
+      "id": "loctite-eae120hp",
+      "brand": "Henkel",
+      "series": "Loctite",
+      "product": "EA E-120HP",
+      "variant": "Amber-beige",
+      "chemistry": "Epoxy (toughened)",
+      "form": "2-part 2:1",
+      "status": "collected",
+      "properties": {
+        "lapShear_MPa": {
+          "value": 30,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, grit-blasted steel, cured 12 h at 65 C",
+          "source": "l-eae120hp"
+        },
+        "elongation_pct": {
+          "value": 10,
+          "unit": "%",
+          "conditions": "Elongation, ISO 527-5, 7 d at 22 C",
+          "source": "l-eae120hp"
+        },
+        "tg_C": {
+          "value": 90,
+          "unit": "C",
+          "conditions": "Tg, ASTM E1640, 7 d at 22 C",
+          "source": "l-eae120hp"
+        },
+        "workLife_min": {
+          "value": 120,
+          "unit": "min",
+          "conditions": "Working life at 25 C",
+          "source": "l-eae120hp"
+        }
+      },
+      "notes": "Aerospace use noted (nose cones). Etched+abraded aluminium 33 MPa. Fixture time not stated; strength starts building after ~6 h at 25 C (graph)."
+    },
+    {
+      "id": "loctite-aah8000",
+      "brand": "Henkel",
+      "series": "Loctite",
+      "product": "AA H8000",
+      "variant": "Green",
+      "chemistry": "Methacrylate (MMA)",
+      "form": "2-part 10:1",
+      "status": "collected",
+      "properties": {
+        "lapShear_MPa": {
+          "value": 24,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 72 h at 22 C",
+          "source": "l-aah8000"
+        },
+        "lapShearAl_MPa": {
+          "value": 21,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
+          "source": "l-aah8000"
+        },
+        "peel_Nmm": {
+          "value": 8,
+          "unit": "N/mm",
+          "conditions": "T-peel, ISO 11339, steel (aluminium: 2 N/mm), cured 72 h at 22 C",
+          "source": "l-aah8000"
+        },
+        "elongation_pct": {
+          "value": 13,
+          "unit": "%",
+          "conditions": "Elongation at break, ISO 527-2",
+          "source": "l-aah8000"
+        },
+        "tg_C": {
+          "value": 71,
+          "unit": "C",
+          "conditions": "Tg, ISO 11359-2",
+          "source": "l-aah8000"
+        },
+        "workLife_min": {
+          "value": 30,
+          "unit": "min",
+          "conditions": "Working time at 25 C (steel/aluminium/PE)",
+          "source": "l-aah8000"
+        },
+        "handlingTime_h": {
+          "value": 0.46,
+          "unit": "h",
+          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+          "source": "l-aah8000"
+        }
+      },
+      "notes": "Non-sag, little or no surface preparation; for metals, FRP, RTM and gelcoat. Fixture 25-30 min on GBMS."
+    },
+    {
+      "id": "loctite-aah8500",
+      "brand": "Henkel",
+      "series": "Loctite",
+      "product": "AA H8500",
+      "variant": "Grey",
+      "chemistry": "Methacrylate (MMA)",
+      "form": "2-part 10:1",
+      "status": "collected",
+      "properties": {
+        "lapShear_MPa": {
+          "value": 26,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, grit-blasted mild steel, cured 72 h at 22 C",
+          "source": "l-aah8500"
+        },
+        "lapShearAl_MPa": {
+          "value": 15,
+          "unit": "MPa",
+          "conditions": "Lap shear, ISO 4587, abraded aluminium, same cure",
+          "source": "l-aah8500"
+        },
+        "peel_Nmm": {
+          "value": 16,
+          "unit": "N/mm",
+          "conditions": "T-peel, ISO 11339, steel (aluminium: 9 N/mm), cured 72 h at 22 C",
+          "source": "l-aah8500"
+        },
+        "elongation_pct": {
+          "value": 28,
+          "unit": "%",
+          "conditions": "Elongation at break, ISO 527-2",
+          "source": "l-aah8500"
+        },
+        "tg_C": {
+          "value": 98,
+          "unit": "C",
+          "conditions": "Tg, ISO 11359-2",
+          "source": "l-aah8500"
+        },
+        "workLife_min": {
+          "value": 25,
+          "unit": "min",
+          "conditions": "Working time at 25 C (steel/aluminium)",
+          "source": "l-aah8500"
+        },
+        "handlingTime_h": {
+          "value": 0.46,
+          "unit": "h",
+          "conditions": "Fixture time: time to 0.1 MPa shear strength at 22 C, ISO 4587",
+          "source": "l-aah8500"
+        }
+      },
+      "notes": "High peel and impact; 0.75 mm spacer beads. Fixture 25-30 min on GBMS, 4.5-5 min on aluminium."
+    },
+    {
       "id": "huntsman-2014-2",
       "brand": "Huntsman",
       "series": "Araldite",
       "product": "2014-2",
-      "chemistry": "Epoxy",
+      "variant": "Grey",
+      "chemistry": "Epoxy (high temperature paste)",
       "form": "2-part",
-      "status": "tds-pending",
-      "notes": "Only a Farnell-hosted copy was found, and Farnell refuses automated downloads. Upload the TDS to data/tds to fill in.",
-      "properties": {}
+      "status": "collected",
+      "properties": {
+        "lapShear_MPa": {
+          "value": 14,
+          "unit": "MPa",
+          "conditions": "Specified minimum (>14 MPa) at 25 C, Huntsman method A501",
+          "source": "h-2014-2-tds"
+        },
+        "workLife_min": {
+          "value": 110,
+          "unit": "min",
+          "conditions": "Pot life, 100 g at 25 C",
+          "source": "h-2014-2-tds"
+        },
+        "handlingTime_h": {
+          "value": 8,
+          "unit": "h",
+          "conditions": "Cure time to reach LSS > 10 MPa at 23 C",
+          "source": "h-2014-2-tds"
+        },
+        "tg_C": {
+          "value": 69,
+          "unit": "C",
+          "conditions": "Tg by DMA, cured 16 h at 40 C (ca. 85 C by DSC after 24 h at 23 C + 1 h at 80 C)",
+          "source": "h-2014-2-tds"
+        },
+        "elongation_pct": {
+          "value": 0.9,
+          "unit": "%",
+          "conditions": "Elongation at break, ISO 527, cured 16 h at 40 C",
+          "source": "h-2014-2-tds"
+        }
+      },
+      "notes": "For higher temperature or more aggressive environments. Lap shear is the specified minimum."
     },
     {
       "id": "huntsman-2021-1",
       "brand": "Huntsman",
       "series": "Araldite",
       "product": "2021-1",
-      "chemistry": "Methacrylate",
+      "variant": "Yellow",
+      "chemistry": "Methacrylate (MMA)",
       "form": "2-part",
-      "status": "tds-pending",
-      "notes": "No TDS copy found on the allowed sites. Upload the TDS to data/tds to fill in.",
-      "properties": {}
+      "status": "collected",
+      "properties": {
+        "lapShear_MPa": {
+          "value": 25.5,
+          "unit": "MPa",
+          "conditions": "Aluminium L165, sandblasted, cured 16 h at 40 C, ISO 4587 - read from TDS bar chart (approx.)",
+          "source": "h-2021-1-tds"
+        },
+        "workLife_min": {
+          "value": 3,
+          "unit": "min",
+          "conditions": "Pot life, 100 g at 25 C (approx.)",
+          "source": "h-2021-1-tds"
+        },
+        "handlingTime_h": {
+          "value": 0.22,
+          "unit": "h",
+          "conditions": "Cure time to reach LSS > 10 MPa at 23 C (13 min)",
+          "source": "h-2021-1-tds"
+        },
+        "elongation_pct": {
+          "value": 10,
+          "unit": "%",
+          "conditions": "Elongation at break > 10% (lower bound)",
+          "source": "h-2021-1-tds"
+        },
+        "serviceTempMax_C": {
+          "value": 100,
+          "unit": "C",
+          "conditions": "Suitable for service up to 100 C",
+          "source": "h-2021-1-tds"
+        }
+      },
+      "notes": "Rapid assembly on plastics, composites and metals. Not for copper or brass."
     },
     {
       "id": "huntsman-2026-1",
@@ -901,7 +1533,7 @@
       "chemistry": "Epoxy",
       "form": "2-part",
       "status": "tds-pending",
-      "notes": "Silmid lists a TDS download, but the file was not fetched. Upload the TDS to data/tds to fill in.",
+      "notes": "No copy found (Silmid and Conro links not available). Upload the TDS to data/tds to fill in.",
       "properties": {}
     }
   ]
