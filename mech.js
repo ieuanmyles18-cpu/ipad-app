@@ -155,7 +155,7 @@ function compare(root, cfg) {
       return el('tr', {}, el('th', { text: `${ax.label} (${ax.unit})` }), ...sel.map((it, i) => {
         const p = prop(it, ax.key);
         return el('td', {}, el('div', { class: vals[i] == null ? 'na' : [vals[i] === best ? 'best' : '', p.estimate ? 'est' : ''].join(' ').trim(), text: vals[i] == null ? 'no data' : (p.estimate ? '≈ ' : '') + ax.show(vals[i]) }),
-          p ? el('div', { class: 'cond', style: 'color:var(--text-secondary);font-size:12px', text: p.estimate ? `Estimate: ${p.basis}` : p.conditions }) : null);
+          p ? el('div', { class: 'cond', style: 'color:var(--text-secondary);font-size:12px', text: p.estimate ? `Estimate: ${p.basis}` : p.conditions }, p && p.source ? el('span', { class: 'rs-tag', text: 'RS' }) : null) : null);
       }));
     });
     for (const [label, f] of cfg.extraRows || []) rows.push(el('tr', {}, el('th', { text: label }), ...sel.map(it => el('td', { class: 'num', text: f(it) }))));
@@ -167,8 +167,15 @@ function compare(root, cfg) {
       it.notes ? el('p', { class: 'note', text: it.notes }) : null,
       el('div', { class: 'table-wrap' }, el('table', { class: 'data' }, el('tbody', {}, Object.entries(it.properties).map(([k, p]) =>
         el('tr', {}, el('th', { text: cfg.labels[k] || k }), el('td', { class: 'num' + (p.estimate ? ' est' : ''), text: `${p.estimate ? '≈ ' : ''}${fmt(p.value)} ${p.unit}` }),
-          el('td', { class: 'cond', text: p.estimate ? `Estimate: ${p.basis}` : p.conditions })))))),
-      el('p', { class: 'note', text: cfg.sheetNote }));
+          el('td', { class: 'cond' }, p.estimate ? `Estimate: ${p.basis}` : p.conditions, p.source ? el('span', { class: 'rs-tag', text: 'RS' }) : null)))))),
+      srcList(it), el('p', { class: 'note', text: cfg.sheetNote }));
+  }
+  function srcList(it) {
+    const keys = [...new Set(Object.values(it.properties).map(p => p.source).filter(Boolean))];
+    if (!keys.length || !cfg.sources) return el('p', { class: 'note', text: 'Not found in an RS Components document: values are from the standard named.' });
+    return el('div', { class: 'rs-sources' }, el('h4', { text: 'RS Components sources' }), el('ul', {}, keys.map(k => el('li', {},
+      el('a', { href: cfg.sources[k].url, target: '_blank', rel: 'noopener', text: cfg.sources[k].title })))),
+      el('p', { class: 'note', text: 'Properties tagged RS match these documents; the rest are from the standard named.' }));
   }
   function renderAll() { renderList(); renderRadar(); renderTable(); cfg.onChange?.(S.sel.map(id => items.find(i => i.id === id)).filter(Boolean), ui.extra); }
   renderChips(); renderWeights(); renderAll();
@@ -193,6 +200,13 @@ const HW = { 3: [5.5, 2, 5.5, 2.5, 2.4, [3.2, 7, 0.5]], 4: [7, 2.8, 7, 3, 3.2, [
   8: [13, 5.3, 13, 6, 6.8, [8.4, 16, 1.6]], 10: [16, 6.4, 16, 8, 8.4, [10.5, 20, 2]], 12: [18, 7.5, 18, 10, 10.8, [13, 24, 2.5]], 14: [21, 8.8, 21, 12, 12.8, [15, 28, 2.5]],
   16: [24, 10, 24, 14, 14.8, [17, 30, 3]], 20: [30, 12.5, 30, 17, 18, [21, 37, 3]], 24: [36, 15, 36, 19, 21.5, [25, 44, 4]] };
 
+// DIN 931 hex heads that differ from ISO 4017 (across flats, head height), from the RS DIN 931 grade 8.8 datasheet
+const DIN931 = { 10: [17, 6.4], 12: [19, 7.5], 14: [22, 8.8], 20: [30, 13] };
+// Reference tightening torques (N·m), μ 0.12, 90% yield: Bosch table for DIN 267 bolts, hosted by RS (rs-torque source)
+const REF_SIZES = [6, 8, 10, 12, 14, 16, 18, 20];
+const REF_TORQUE = { '4.6': [3.61, 8.7, 17.5, 30, 48, 73, 101, 143], '8.8': [9.7, 23, 47, 80, 130, 196, 270, 385],
+  '10.9': [13.6, 33, 65, 113, 180, 275, 380, 540], '12.9': [16.2, 39, 78, 135, 215, 330, 450, 635] };
+const REF_URL = 'https://docs.rs-online.com/5dcc/0900766b81002e0d.pdf';
 function thread(d, P) { // metric geometry, mm
   const d2 = d - 0.649519 * P, d3 = d - 1.226869 * P, D1 = d - 1.082532 * P, ds = (d2 + d3) / 2;
   return { d, P, d2, d3, D1, ds, As: Math.PI / 4 * ds * ds, tap: d - P };
@@ -303,7 +317,7 @@ function threadTool() {
         tileM('Stress area As', fmt(t.As, 1), 'mm²'), tileM('Tap drill', fmt(t.tap, 2), 'mm', 'd − P (about 77% thread)'),
         cl ? tileM('Clearance hole', `${fmt(cl[0])} / ${fmt(cl[1])} / ${fmt(cl[2])}`, 'mm', 'ISO 273 fine / medium / coarse') : null),
         hw ? el('div', { class: 'tiles', style: 'margin-top:10px' },
-          tileM('Hex head (ISO 4017)', `${fmt(hw[0])} AF`, 'mm', `head height ${fmt(hw[1])} mm`), tileM('Socket head (ISO 4762)', `Ø${fmt(hw[2])}`, 'mm', `head height ${t.d} mm · ${fmt(hw[3])} mm hex key`),
+          tileM('Hex head (ISO 4017)', `${fmt(hw[0])} AF`, 'mm', `head height ${fmt(hw[1])} mm` + (DIN931[t.d] ? ` · DIN 931 (as sold by RS): ${DIN931[t.d][0]} AF, k ${DIN931[t.d][1]}` : '')), tileM('Socket head (ISO 4762)', `Ø${fmt(hw[2])}`, 'mm', `head height ${t.d} mm · ${fmt(hw[3])} mm hex key`),
           tileM('Hex nut (ISO 4032)', `${fmt(hw[0])} AF`, 'mm', `height ${fmt(hw[4])} mm`), tileM('Washer (ISO 7089)', `${fmt(hw[5][0])} × ${fmt(hw[5][1])}`, 'mm', `thickness ${fmt(hw[5][2])} mm`)) : null);
     } else {
       out.replaceChildren(el('div', { class: 'tiles' },
@@ -451,7 +465,25 @@ function boltTool() {
   const slipSel = el('select', {}, ...SLIP.map(([k, m, t]) => opt(k, `${t} · μ ${m}`, k === st.slip)));
   const ksSel = el('select', {}, opt(1, 'Normal holes (ks 1.0)', st.ks === 1), opt(0.85, 'Oversized or short slotted (ks 0.85)', st.ks === 0.85), opt(0.7, 'Long slotted, load across slot (ks 0.7)', st.ks === 0.7));
   const loadIn = el('input', { type: 'number', inputmode: 'decimal', min: 0, step: 'any', value: st.load });
-  const out = el('div'), slipOut = el('div'), note = el('p', { class: 'note' });
+  const out = el('div'), slipOut = el('div'), note = el('p', { class: 'note' }), refBox = el('div');
+  function refTile(sz, t) {
+    const i = REF_SIZES.indexOf(sz.d), ref = REF_TORQUE[st.cls];
+    if (i < 0 || !ref || sz.P !== t.P || !COARSE.some(c => c[0] === sz.d && c[1] === sz.P)) return tileM('RS reference torque', '–', '', 'table covers M6–M20 coarse, classes 4.6, 8.8, 10.9, 12.9');
+    if (st.muG !== 0.12 || st.muK !== 0.12 || st.nu !== 90) return tileM('RS reference torque', fmt(ref[i], 1), 'N·m', 'for μ 0.12 and 90% yield: set both to compare');
+    return tileM('RS reference torque', fmt(ref[i], 1), 'N·m', `Bosch table (μ 0.12): calculation is ${fmt((calcAt(sz) / ref[i] - 1) * 100, 0)}% different`);
+  }
+  function calcAt(sz) { // VDI torque at μ 0.12, 90% yield, current head choice
+    const t = thread(sz.d, sz.P), C = CLASSES[st.cls], k = 1.5 * (t.d2 / t.ds) * (t.P / (Math.PI * t.d2) + 1.155 * 0.12);
+    const FM = 0.9 * C.rp(sz.d) * t.As / Math.sqrt(1 + 3 * k * k), hw = HW[sz.d], cl = CLEAR[sz.d];
+    const dw = st.head === 'hex' ? (hw ? 0.9 * hw[0] : 1.5 * sz.d) : (hw ? hw[2] : 1.5 * sz.d), dh = cl ? cl[1] : 1.1 * sz.d;
+    return FM * (0.16 * t.P + 0.58 * t.d2 * 0.12 + (dw + dh) / 4 * 0.12) / 1000;
+  }
+  function refTable(sz) {
+    const rows = Object.entries(REF_TORQUE).map(([c, v]) => el('tr', { class: c === st.cls ? 'hl' : '' }, el('th', { text: c }),
+      ...v.map((x, i) => el('td', { class: 'num' + (REF_SIZES[i] === sz.d && c === st.cls ? ' best' : ''), text: fmt(x, x < 10 ? 1 : 0) }))));
+    return el('div', { class: 'table-wrap' }, el('table', { class: 'data' },
+      el('thead', {}, el('tr', {}, el('th', { text: 'Class' }), ...REF_SIZES.map(d => el('th', { class: 'num', text: 'M' + d })))), el('tbody', {}, rows)));
+  }
   function render() {
     store.set('tk.bolt', st);
     const sz = sizes.find(s => s.id === st.size) || sizes[7], t = thread(sz.d, sz.P), C = CLASSES[st.cls];
@@ -469,7 +501,8 @@ function boltTool() {
       tileM('Bolt stress', fmt(FM / t.As, 0), 'MPa', `As ${fmt(t.As, 1)} mm²`),
       tileM('Torque coefficient K', fmt(MA * 1000 / (FM * sz.d), 3), '', 'T = K·F·d equivalent'),
       sp ? tileM('Proof load', fmt(sp * t.As / 1000, 1), 'kN', `preload is ${fmt(FM / (sp * t.As) * 100, 0)}% of proof`) : tileM('Yield load', fmt(rp * t.As / 1000, 1), 'kN', 'stainless: no proof load in ISO 3506'),
-      tileM('Minimum breaking load', fmt(rm * t.As / 1000, 1), 'kN')));
+      tileM('Minimum breaking load', fmt(rm * t.As / 1000, 1), 'kN'),
+      refTile(sz, t)));
     // slip
     const mu = SLIP.find(s => s[0] === st.slip)[1];
     const slipOwn = st.nb * st.nf * mu * FM / 1000;
@@ -481,6 +514,7 @@ function boltTool() {
       en ? tileM('EN 1993-1-8 design slip resistance', fmt(FsRd, 1), 'kN', `ks ${st.ks} · Fp,C = 0.7·fub·As = ${fmt(FpC / 1000, 1)} kN/bolt · γM3 1.25`)
         : tileM('EN 1993-1-8', '–', '', 'preloaded bolts must be class 8.8 or 10.9'),
       en && st.load > 0 ? tileM('Design check', st.load <= FsRd ? 'OK' : 'Slips', '', `${fmt(st.load / FsRd * 100, 0)}% utilised`) : null));
+    refBox.replaceChildren(refTable(sz));
     note.textContent = `Thread friction μG ${st.muG}, head friction μK ${st.muK}; bearing diameter ${fmt(dw, 1)} mm, clearance hole ${fmt(dh, 1)} mm. Torque tools scatter ±20–25%, so the minimum preload can be well below FM: size slip-critical joints on the minimum.`;
   }
   const bind = (n, k, f) => n.addEventListener(n.tagName === 'SELECT' ? 'change' : 'input', e => { const v = f(e.target.value); if (v === v && v !== null) { st[k] = v; render(); } });
@@ -495,6 +529,11 @@ function boltTool() {
         field('Thread friction μG', muGSel), field('Head friction μK', muKSel),
         el('div', { class: 'field' }, 'Yield utilisation', el('div', { class: 'weight', style: 'grid-template-columns:1fr 48px' }, nuIn, nuOut))),
       out, note),
+    el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: 'Reference tightening torques (N·m)' }), el('span', { class: 'hint', text: 'μ 0.12 · 90% yield · coarse thread' })),
+      refBox,
+      el('p', { class: 'note' }, 'Bosch reference table for DIN 267 bolts, from a manual hosted by RS Components (page 11): ',
+        el('a', { href: REF_URL, target: '_blank', rel: 'noopener', text: 'docs.rs-online.com' }),
+        '. The calculator above runs about 2–10% higher than this table at the same friction, mainly because it takes a larger bearing diameter under the head. Use the lower value when in doubt.')),
     el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: 'Slip-resistant (friction grip) joint' })),
       el('div', { class: 'tk-controls' }, field('Number of bolts', nbIn), field('Friction surfaces', nfSel), field('Surface class', slipSel), field('Holes', ksSel), field('Shear load (kN)', loadIn)),
       slipOut,
@@ -506,7 +545,7 @@ function boltTool() {
 // =====================================================================
 Promise.all([fetch('data/fasteners.json').then(r => r.json()), fetch('data/materials.json').then(r => r.json())]).then(([fa, ma]) => {
   compare($('#view-fasteners'), {
-    key: 'fas', items: fa.items, axes: FAX, labels: LABELS_F, noun: 'fasteners', title: 'Fastener pentagon', searchText: 'Search grades, e.g. stainless, 10.9',
+    key: 'fas', items: fa.items, sources: fa.sources, axes: FAX, labels: LABELS_F, noun: 'fasteners', title: 'Fastener pentagon', searchText: 'Search grades, e.g. stainless, 10.9',
     defaults: ['iso-8.8', 'iso-a4-70', 'f468-ti5'],
     chartNote: 'Further out is better on every axis. Strengths are standard minimum values (ISO 898-1, ISO 3506-1, ASTM F468). Corrosion is a qualitative rating for the base material without coating. Stainless elongation is an estimate because ISO 3506 states it as a length, not a percentage.',
     sheetNote: 'Standard minimum values. Coatings, size and temperature change real performance: check the standard and supplier certificate.',
@@ -515,7 +554,7 @@ Promise.all([fetch('data/fasteners.json').then(r => r.json()), fetch('data/mater
     onChange: fastenerLoads,
   });
   compare($('#view-materials'), {
-    key: 'mat', items: ma.items, axes: MAX, labels: LABELS_M, noun: 'materials', title: 'Material pentagon', searchText: 'Search, e.g. aluminium, PEEK, EN24',
+    key: 'mat', items: ma.items, sources: ma.sources, axes: MAX, labels: LABELS_M, noun: 'materials', title: 'Material pentagon', searchText: 'Search, e.g. aluminium, PEEK, EN24',
     defaults: ['s355', '6082-t6', 'ti64'],
     chartNote: 'Further out is better on every axis. Strength, stiffness and ductility use log scales so metals and plastics fit on one chart. Max service temperature is approximate.',
     sheetNote: 'Minimum values where a standard is named, otherwise typical. Plastics vary widely by grade and supplier. Verify before design use.',

@@ -1,5 +1,63 @@
 {
- "_about": "Engineering materials for mechanical design. Metal strengths are minimum values from the standard named where stated, otherwise typical; plastics are typical unfilled-grade values that vary by supplier. Verify before design use.",
+ "_about": "Engineering materials for mechanical design. Values with a source are from an RS Components document; the rest are minimum values from the standard named, or typical values. Verify before design use.",
+ "sources": {
+  "rs-shcs": {
+   "title": "RS PRO high tensile steel black hexagon socket cap screws, grade 12.9 (compares 8.8)",
+   "url": "https://docs.rs-online.com/8ca6/0900766b813696a1.pdf"
+  },
+  "rs-shcs-std": {
+   "title": "Socket head cap screws class 12.9 product standard (ISO 4762, ISO 898-1)",
+   "url": "https://docs.rs-online.com/85bc/0900766b8144b83c.pdf"
+  },
+  "rs-fischer": {
+   "title": "fischer fixings technical handbook: anchor rod minimum ultimate loads, 5.8 and A4-70",
+   "url": "https://docs.rs-online.com/5036/0900766b8002f01a.pdf"
+  },
+  "rs-din931": {
+   "title": "Hexagon head bolt DIN 931 grade 8.8 BZP datasheet",
+   "url": "https://docs.rs-online.com/876d/A700000007030074.pdf"
+  },
+  "rs-fastener-guide": {
+   "title": "RS PRO fasteners selection guide (A2 = 304, A4 = 316)",
+   "url": "https://docs.rs-online.com/3d85/0900766b816b073d.pdf"
+  },
+  "rs-al-table": {
+   "title": "RS aluminium technical data: typical characteristics and BS EN 755-2 mechanical properties",
+   "url": "https://docs.rs-online.com/8552/0900766b8157f5e0.pdf"
+  },
+  "rs-6082": {
+   "title": "RS PRO 6082-T6 aluminium flat bar datasheet (stock 124-3633)",
+   "url": "https://docs.rs-online.com/44a5/0900766b8153e7b5.pdf"
+  },
+  "rs-ti64": {
+   "title": "RS PRO titanium grade 5 AMS 4911 sheet (stock 085-1487)",
+   "url": "https://docs.rs-online.com/cf49/A700000015817771.pdf"
+  },
+  "rs-peek": {
+   "title": "RS PRO PEEK unfilled natural rod datasheet (stock 514-776)",
+   "url": "https://docs.rs-online.com/39d0/0900766b8157f66a.pdf"
+  },
+  "rs-pomh": {
+   "title": "RS PRO POM-H black plate (DuPont Delrin) datasheet (stock 197-4441)",
+   "url": "https://docs.rs-online.com/508b/A700000008781619.pdf"
+  },
+  "rs-pomc": {
+   "title": "RS PRO red acetal rod datasheet (stock 511-9187)",
+   "url": "https://docs.rs-online.com/d05e/0900766b81580d5f.pdf"
+  },
+  "rs-pa66": {
+   "title": "RS PRO white nylon 66 rod datasheet (stock 770-068)",
+   "url": "https://docs.rs-online.com/5473/0900766b8150d880.pdf"
+  },
+  "rs-pa6": {
+   "title": "RS PRO natural cast nylon 6 rod datasheet (stock 184-7080)",
+   "url": "https://docs.rs-online.com/7743/0900766b8157ff3b.pdf"
+  },
+  "rs-torque": {
+   "title": "Bosch reference tightening torques for DIN 267 bolts, μ 0.12 (manual on RS, p. 11)",
+   "url": "https://docs.rs-online.com/5dcc/0900766b81002e0d.pdf"
+  }
+ },
  "items": [
   {
    "id": "s275",
@@ -278,18 +336,20 @@
    "id": "6082-t6",
    "name": "Aluminium 6082-T6",
    "group": "Aluminium",
-   "standard": "EN 755-2 extrusion, minimum",
-   "notes": "Common structural extrusion and machining alloy in Europe.",
+   "standard": "BS EN 755-2 bar, 20–150 mm, minimum",
+   "notes": "Common structural extrusion and machining alloy in Europe. Up to 20 mm: Rp0.2 255, Rm 295 MPa. RS bar datasheet: 310 MPa min, 95 HB.",
    "properties": {
     "yield_MPa": {
-     "value": 260,
+     "value": 270,
      "unit": "MPa",
-     "conditions": "0.2% proof Rp0.2 (EN 755-2 extrusion, minimum)"
+     "conditions": "0.2% proof Rp0.2 (BS EN 755-2 bar, 20–150 mm, minimum). From RS document",
+     "source": "rs-al-table"
     },
     "tensile_MPa": {
      "value": 310,
      "unit": "MPa",
-     "conditions": "Tensile strength (EN 755-2 extrusion, minimum)"
+     "conditions": "Tensile strength (BS EN 755-2 bar, 20–150 mm, minimum). From RS document",
+     "source": "rs-al-table"
     },
     "modulus_GPa": {
      "value": 70,
@@ -299,12 +359,14 @@
     "density_gcc": {
      "value": 2.7,
      "unit": "g/cm³",
-     "conditions": "Typical density"
+     "conditions": "Density. From RS document",
+     "source": "rs-al-table"
     },
     "elongation_pct": {
-     "value": 10,
+     "value": 8,
      "unit": "%",
-     "conditions": "Elongation at break (EN 755-2 extrusion, minimum)"
+     "conditions": "Elongation at break (BS EN 755-2 bar, 20–150 mm, minimum). From RS document",
+     "source": "rs-al-table"
     },
     "tmax_C": {
      "value": 150,
@@ -432,20 +494,22 @@
   },
   {
    "id": "5083-h111",
-   "name": "Aluminium 5083-H111",
+   "name": "Aluminium 5083-O/H111",
    "group": "Aluminium",
-   "standard": "EN 485-2, minimum",
-   "notes": "Marine plate; weldable.",
+   "standard": "BS EN 755-2, up to 150 mm, minimum",
+   "notes": "Marine plate and bar; weldable.",
    "properties": {
     "yield_MPa": {
      "value": 125,
      "unit": "MPa",
-     "conditions": "0.2% proof Rp0.2 (EN 485-2, minimum)"
+     "conditions": "0.2% proof Rp0.2 (BS EN 755-2, up to 150 mm, minimum). From RS document",
+     "source": "rs-al-table"
     },
     "tensile_MPa": {
      "value": 275,
      "unit": "MPa",
-     "conditions": "Tensile strength (EN 485-2, minimum)"
+     "conditions": "Tensile strength (BS EN 755-2, up to 150 mm, minimum). From RS document",
+     "source": "rs-al-table"
     },
     "modulus_GPa": {
      "value": 71,
@@ -458,9 +522,10 @@
      "conditions": "Typical density"
     },
     "elongation_pct": {
-     "value": 16,
+     "value": 14,
      "unit": "%",
-     "conditions": "Elongation at break (EN 485-2, minimum)"
+     "conditions": "Elongation at break (BS EN 755-2, up to 150 mm, minimum). From RS document",
+     "source": "rs-al-table"
     },
     "tmax_C": {
      "value": 65,
@@ -473,23 +538,26 @@
    "id": "ti64",
    "name": "Ti-6Al-4V (Grade 5, annealed)",
    "group": "Titanium",
-   "standard": "typical annealed bar values",
+   "standard": "AMS 4911 sheet, minimum",
    "notes": "Highest strength-to-weight of the common metals; expensive to machine.",
    "properties": {
     "yield_MPa": {
-     "value": 880,
+     "value": 825,
      "unit": "MPa",
-     "conditions": "0.2% proof Rp0.2 (typical annealed bar values)"
+     "conditions": "0.2% proof Rp0.2 (AMS 4911 sheet, minimum). From RS document",
+     "source": "rs-ti64"
     },
     "tensile_MPa": {
-     "value": 950,
+     "value": 895,
      "unit": "MPa",
-     "conditions": "Tensile strength (typical annealed bar values)"
+     "conditions": "Tensile strength (AMS 4911 sheet, minimum). From RS document",
+     "source": "rs-ti64"
     },
     "modulus_GPa": {
      "value": 114,
      "unit": "GPa",
-     "conditions": "Typical Young's modulus"
+     "conditions": "Young's modulus. From RS document",
+     "source": "rs-ti64"
     },
     "density_gcc": {
      "value": 4.43,
@@ -497,14 +565,15 @@
      "conditions": "Typical density"
     },
     "elongation_pct": {
-     "value": 14,
+     "value": 10,
      "unit": "%",
-     "conditions": "Elongation at break (typical annealed bar values)"
+     "conditions": "Elongation at break (AMS 4911 sheet, minimum). From RS document",
+     "source": "rs-ti64"
     },
     "tmax_C": {
      "value": 350,
      "unit": "°C",
-     "conditions": "Approximate long-term limit"
+     "conditions": "Approximate long-term limit; the RS sheet datasheet claims structural integrity up to 400 °C"
     }
    }
   },
@@ -629,18 +698,20 @@
    "id": "pa66",
    "name": "Nylon PA66 (dry)",
    "group": "Plastic",
-   "standard": "typical unfilled grade",
-   "notes": "Absorbs up to about 2.5% water in normal air, which lowers strength and stiffness and grows parts.",
+   "standard": "RS PRO nylon 66 rod",
+   "notes": "Absorbs water (RS: 8.5% at saturation), which lowers strength to about 60 MPa and grows parts.",
    "properties": {
     "yield_MPa": {
-     "value": 85,
+     "value": 80,
      "unit": "MPa",
-     "conditions": "Yield (typical unfilled grade)"
+     "conditions": "Tensile strength, dry (60 wet) (RS PRO nylon 66 rod). From RS document",
+     "source": "rs-pa66"
     },
     "tensile_MPa": {
-     "value": 85,
+     "value": 80,
      "unit": "MPa",
-     "conditions": "Tensile strength (typical unfilled grade)"
+     "conditions": "Tensile strength (RS PRO nylon 66 rod). From RS document",
+     "source": "rs-pa66"
     },
     "modulus_GPa": {
      "value": 3.0,
@@ -650,17 +721,19 @@
     "density_gcc": {
      "value": 1.14,
      "unit": "g/cm³",
-     "conditions": "Typical density"
+     "conditions": "Density. From RS document",
+     "source": "rs-pa66"
     },
     "elongation_pct": {
-     "value": 40,
+     "value": 150,
      "unit": "%",
-     "conditions": "Elongation at break (typical unfilled grade)"
+     "conditions": "Elongation at break (RS PRO nylon 66 rod). From RS document",
+     "source": "rs-pa66"
     },
     "tmax_C": {
      "value": 100,
      "unit": "°C",
-     "conditions": "Approximate continuous use"
+     "conditions": "Approximate continuous use; RS gives 170 °C maximum operating temperature"
     }
    }
   },
@@ -707,18 +780,20 @@
    "id": "pom",
    "name": "Acetal POM-C",
    "group": "Plastic",
-   "standard": "typical copolymer grade",
-   "notes": "Stiff, low-friction, dimensionally stable: gears, bushes, rollers.",
+   "standard": "RS PRO acetal copolymer rod",
+   "notes": "Stiff, low-friction, dimensionally stable: gears, bushes, rollers. RS water absorption 0.5%.",
    "properties": {
     "yield_MPa": {
-     "value": 65,
+     "value": 55,
      "unit": "MPa",
-     "conditions": "Yield (typical copolymer grade)"
+     "conditions": "Tensile strength (RS PRO acetal copolymer rod). From RS document",
+     "source": "rs-pomc"
     },
     "tensile_MPa": {
-     "value": 65,
+     "value": 55,
      "unit": "MPa",
-     "conditions": "Tensile strength (typical copolymer grade)"
+     "conditions": "Tensile strength (RS PRO acetal copolymer rod). From RS document",
+     "source": "rs-pomc"
     },
     "modulus_GPa": {
      "value": 2.8,
@@ -728,17 +803,108 @@
     "density_gcc": {
      "value": 1.41,
      "unit": "g/cm³",
-     "conditions": "Typical density"
+     "conditions": "Density. From RS document",
+     "source": "rs-pomc"
     },
     "elongation_pct": {
      "value": 30,
      "unit": "%",
-     "conditions": "Elongation at break (typical copolymer grade)"
+     "conditions": "Elongation at break (RS PRO acetal copolymer rod). From RS document",
+     "source": "rs-pomc"
     },
     "tmax_C": {
      "value": 100,
      "unit": "°C",
-     "conditions": "Approximate continuous use"
+     "conditions": "RS maximum operating temperature. From RS document",
+     "source": "rs-pomc"
+    }
+   }
+  },
+  {
+   "id": "pomh",
+   "name": "Acetal POM-H (Delrin)",
+   "group": "Plastic",
+   "standard": "RS PRO POM-H, ISO 527-2",
+   "notes": "Homopolymer: stiffer and stronger than POM-C, slightly less chemically resistant. Difficult to bond.",
+   "properties": {
+    "yield_MPa": {
+     "value": 80,
+     "unit": "MPa",
+     "conditions": "Tensile strength at yield (RS PRO POM-H, ISO 527-2). From RS document",
+     "source": "rs-pomh"
+    },
+    "tensile_MPa": {
+     "value": 80,
+     "unit": "MPa",
+     "conditions": "Tensile strength (RS PRO POM-H, ISO 527-2). From RS document",
+     "source": "rs-pomh"
+    },
+    "modulus_GPa": {
+     "value": 3.6,
+     "unit": "GPa",
+     "conditions": "Young's modulus. From RS document",
+     "source": "rs-pomh"
+    },
+    "density_gcc": {
+     "value": 1.43,
+     "unit": "g/cm³",
+     "conditions": "Density. From RS document",
+     "source": "rs-pomh"
+    },
+    "elongation_pct": {
+     "value": 43,
+     "unit": "%",
+     "conditions": "Elongation at break (RS PRO POM-H, ISO 527-2). From RS document",
+     "source": "rs-pomh"
+    },
+    "tmax_C": {
+     "value": 110,
+     "unit": "°C",
+     "conditions": "RS long-term service temperature (150 °C short term); not for water above 60 °C. From RS document",
+     "source": "rs-pomh"
+    }
+   }
+  },
+  {
+   "id": "pa6c",
+   "name": "Cast nylon PA6 (dry)",
+   "group": "Plastic",
+   "standard": "RS PRO cast nylon 6 rod",
+   "notes": "Cast, stress-free stock for large machined parts. RS water absorption 6–7%.",
+   "properties": {
+    "yield_MPa": {
+     "value": 85,
+     "unit": "MPa",
+     "conditions": "Tensile strength, dry (60 wet) (RS PRO cast nylon 6 rod). From RS document",
+     "source": "rs-pa6"
+    },
+    "tensile_MPa": {
+     "value": 85,
+     "unit": "MPa",
+     "conditions": "Tensile strength (RS PRO cast nylon 6 rod). From RS document",
+     "source": "rs-pa6"
+    },
+    "modulus_GPa": {
+     "value": 3.0,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 1.15,
+     "unit": "g/cm³",
+     "conditions": "Density. From RS document",
+     "source": "rs-pa6"
+    },
+    "elongation_pct": {
+     "value": 50,
+     "unit": "%",
+     "conditions": "Elongation at break (RS PRO cast nylon 6 rod). From RS document",
+     "source": "rs-pa6"
+    },
+    "tmax_C": {
+     "value": 100,
+     "unit": "°C",
+     "conditions": "Approximate continuous use; RS gives 180 °C maximum operating temperature"
     }
    }
   },
@@ -746,38 +912,44 @@
    "id": "peek",
    "name": "PEEK (unfilled)",
    "group": "Plastic",
-   "standard": "typical unfilled grade",
-   "notes": "High-temperature, chemical-resistant engineering polymer.",
+   "standard": "RS PRO PEEK, ISO 527-2",
+   "notes": "High-temperature, chemical-resistant engineering polymer. Tg 150 °C, melts at 341 °C.",
    "properties": {
     "yield_MPa": {
-     "value": 100,
+     "value": 116,
      "unit": "MPa",
-     "conditions": "Yield (typical unfilled grade)"
+     "conditions": "Tensile strength at yield (RS PRO PEEK, ISO 527-2). From RS document",
+     "source": "rs-peek"
     },
     "tensile_MPa": {
-     "value": 100,
+     "value": 116,
      "unit": "MPa",
-     "conditions": "Tensile strength (typical unfilled grade)"
+     "conditions": "Tensile strength (RS PRO PEEK, ISO 527-2). From RS document",
+     "source": "rs-peek"
     },
     "modulus_GPa": {
-     "value": 3.8,
+     "value": 4.2,
      "unit": "GPa",
-     "conditions": "Typical Young's modulus"
+     "conditions": "Young's modulus. From RS document",
+     "source": "rs-peek"
     },
     "density_gcc": {
-     "value": 1.3,
+     "value": 1.31,
      "unit": "g/cm³",
-     "conditions": "Typical density"
+     "conditions": "Density. From RS document",
+     "source": "rs-peek"
     },
     "elongation_pct": {
-     "value": 40,
+     "value": 15,
      "unit": "%",
-     "conditions": "Elongation at break (typical unfilled grade)"
+     "conditions": "Elongation at break (RS PRO PEEK, ISO 527-2). From RS document",
+     "source": "rs-peek"
     },
     "tmax_C": {
-     "value": 250,
+     "value": 260,
      "unit": "°C",
-     "conditions": "Approximate continuous use"
+     "conditions": "RS long-term service temperature (300 °C short term). From RS document",
+     "source": "rs-peek"
     }
    }
   },

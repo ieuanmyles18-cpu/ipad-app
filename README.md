@@ -14,6 +14,8 @@ A **Composite / Mechanical** switch at the top changes the tabs. Mechanical has:
 - **Materials**: pentagon comparison of steels, stainless, aluminium, titanium, copper alloys, cast irons and plastics.
 - **Toolkit**: thread dimensions and hardware (metric coarse/fine, UNC/UNF), ISO 286 fits, bolt preload and torque (VDI 2230) and slip-resistant joints (EN 1993-1-8).
 
+Mechanical values were checked against RS Components documents on docs.rs-online.com: properties that match an RS document are tagged **RS** and link to it in the detail sheet; the rest come from the standard named. The bolt toolkit also shows the Bosch reference torque table (μ 0.12) hosted by RS next to the VDI 2230 calculation.
+
 Every value lives in `data/*.json` with its source document, revision and test conditions.
 Supplier data is typical, not design allowables: confirm against current data sheets before design use.
 

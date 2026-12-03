@@ -1,2 +1,3 @@
 # Manufacturer data sheets are kept locally for reference, not redistributed
 data/tds/**/*.pdf
+data/tds/**/*.txt

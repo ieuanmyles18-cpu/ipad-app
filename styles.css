@@ -221,3 +221,7 @@ table.data tr.hl td { background: rgba(51,140,237,.14); }
 table.data tbody tr[class] { cursor: pointer; }
 .stage-extra:empty { display: none; }
 @media (max-width: 1100px) { .tk-grid { grid-template-columns: 1fr; } }
+.rs-tag{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--text-secondary);border:1px solid currentColor;vertical-align:1px}
+.rs-sources h4 { margin: 14px 0 6px; font-size: 13px; color: var(--text-secondary); }
+.rs-sources ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+.rs-sources a { color: var(--accent); }

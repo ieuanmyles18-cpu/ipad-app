@@ -1,5 +1,63 @@
 {
- "_about": "Fastener materials and property classes. Strengths are the standard minimum values; corrosion is a qualitative 1–5 rating. Compiled from the standards named; verify before design use.",
+ "_about": "Fastener materials and property classes. Strengths are the standard minimum values; corrosion is a qualitative 1–5 rating. Values with a source were checked against an RS Components document; the rest are from the standard named. Verify before design use.",
+ "sources": {
+  "rs-shcs": {
+   "title": "RS PRO high tensile steel black hexagon socket cap screws, grade 12.9 (compares 8.8)",
+   "url": "https://docs.rs-online.com/8ca6/0900766b813696a1.pdf"
+  },
+  "rs-shcs-std": {
+   "title": "Socket head cap screws class 12.9 product standard (ISO 4762, ISO 898-1)",
+   "url": "https://docs.rs-online.com/85bc/0900766b8144b83c.pdf"
+  },
+  "rs-fischer": {
+   "title": "fischer fixings technical handbook: anchor rod minimum ultimate loads, 5.8 and A4-70",
+   "url": "https://docs.rs-online.com/5036/0900766b8002f01a.pdf"
+  },
+  "rs-din931": {
+   "title": "Hexagon head bolt DIN 931 grade 8.8 BZP datasheet",
+   "url": "https://docs.rs-online.com/876d/A700000007030074.pdf"
+  },
+  "rs-fastener-guide": {
+   "title": "RS PRO fasteners selection guide (A2 = 304, A4 = 316)",
+   "url": "https://docs.rs-online.com/3d85/0900766b816b073d.pdf"
+  },
+  "rs-al-table": {
+   "title": "RS aluminium technical data: typical characteristics and BS EN 755-2 mechanical properties",
+   "url": "https://docs.rs-online.com/8552/0900766b8157f5e0.pdf"
+  },
+  "rs-6082": {
+   "title": "RS PRO 6082-T6 aluminium flat bar datasheet (stock 124-3633)",
+   "url": "https://docs.rs-online.com/44a5/0900766b8153e7b5.pdf"
+  },
+  "rs-ti64": {
+   "title": "RS PRO titanium grade 5 AMS 4911 sheet (stock 085-1487)",
+   "url": "https://docs.rs-online.com/cf49/A700000015817771.pdf"
+  },
+  "rs-peek": {
+   "title": "RS PRO PEEK unfilled natural rod datasheet (stock 514-776)",
+   "url": "https://docs.rs-online.com/39d0/0900766b8157f66a.pdf"
+  },
+  "rs-pomh": {
+   "title": "RS PRO POM-H black plate (DuPont Delrin) datasheet (stock 197-4441)",
+   "url": "https://docs.rs-online.com/508b/A700000008781619.pdf"
+  },
+  "rs-pomc": {
+   "title": "RS PRO red acetal rod datasheet (stock 511-9187)",
+   "url": "https://docs.rs-online.com/d05e/0900766b81580d5f.pdf"
+  },
+  "rs-pa66": {
+   "title": "RS PRO white nylon 66 rod datasheet (stock 770-068)",
+   "url": "https://docs.rs-online.com/5473/0900766b8150d880.pdf"
+  },
+  "rs-pa6": {
+   "title": "RS PRO natural cast nylon 6 rod datasheet (stock 184-7080)",
+   "url": "https://docs.rs-online.com/7743/0900766b8157ff3b.pdf"
+  },
+  "rs-torque": {
+   "title": "Bosch reference tightening torques for DIN 267 bolts, μ 0.12 (manual on RS, p. 11)",
+   "url": "https://docs.rs-online.com/5dcc/0900766b81002e0d.pdf"
+  }
+ },
  "items": [
   {
    "id": "iso-4.6",
@@ -10,12 +68,12 @@
     "tensile_MPa": {
      "value": 400,
      "unit": "MPa",
-     "conditions": "Minimum tensile strength Rm, ISO 898-1"
+     "conditions": "Minimum tensile strength Rm, ISO 898-1. Not found in an RS document: value from the standard"
     },
     "yield_MPa": {
      "value": 240,
      "unit": "MPa",
-     "conditions": "Minimum lower yield strength ReL, ISO 898-1"
+     "conditions": "Minimum lower yield strength ReL, ISO 898-1. Not found in an RS document: value from the standard"
     },
     "elongation_pct": {
      "value": 22,
@@ -35,7 +93,7 @@
     "proof_MPa": {
      "value": 225,
      "unit": "MPa",
-     "conditions": "Proof stress Sp, ISO 898-1"
+     "conditions": "Proof stress Sp, ISO 898-1. Not found in an RS document: value from the standard"
     }
    },
    "notes": "Low-carbon general-purpose bolts and studs."
@@ -49,12 +107,13 @@
     "tensile_MPa": {
      "value": 500,
      "unit": "MPa",
-     "conditions": "Minimum tensile strength Rm, ISO 898-1"
+     "conditions": "Minimum tensile strength Rm, ISO 898-1. RS: fischer minimum ultimate loads for class 5.8 rods (same 500 MPa Rm) are 500 MPa × stress area: M8 18.3 kN, M12 42.2 kN, M20 122.5 kN",
+     "source": "rs-fischer"
     },
     "yield_MPa": {
      "value": 300,
      "unit": "MPa",
-     "conditions": "Minimum lower yield strength ReL, ISO 898-1"
+     "conditions": "Minimum lower yield strength ReL, ISO 898-1. Not found in an RS document: value from the standard"
     },
     "elongation_pct": {
      "value": 20,
@@ -74,7 +133,7 @@
     "proof_MPa": {
      "value": 280,
      "unit": "MPa",
-     "conditions": "Proof stress Sp, ISO 898-1"
+     "conditions": "Proof stress Sp, ISO 898-1. Not found in an RS document: value from the standard"
     }
    },
    "notes": ""
@@ -88,12 +147,14 @@
     "tensile_MPa": {
      "value": 800,
      "unit": "MPa",
-     "conditions": "Minimum tensile strength Rm, ISO 898-1 (d ≤ 16 mm)"
+     "conditions": "Minimum tensile strength Rm, ISO 898-1 (d ≤ 16 mm). RS: 800 MPa tensile strength for grade 8.8",
+     "source": "rs-shcs"
     },
     "yield_MPa": {
      "value": 640,
      "unit": "MPa",
-     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 898-1 (d ≤ 16 mm)"
+     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 898-1 (d ≤ 16 mm). RS: 640–660 MPa yield depending on size",
+     "source": "rs-shcs"
     },
     "elongation_pct": {
      "value": 12,
@@ -113,10 +174,11 @@
     "proof_MPa": {
      "value": 580,
      "unit": "MPa",
-     "conditions": "Proof stress Sp, ISO 898-1 (d ≤ 16 mm)"
+     "conditions": "Proof stress Sp, ISO 898-1 (d ≤ 16 mm). RS: 580–600 MPa proof load depending on size",
+     "source": "rs-shcs"
     }
    },
-   "notes": "Quenched and tempered: the default structural and machine bolt. Above M16: Rm 830, Rp0.2 660, Sp 600 MPa."
+   "notes": "Quenched and tempered: the default structural and machine bolt. Above M16: Rm 830, Rp0.2 660, Sp 600 MPa. RS screw brochure: heat treated to HRC 22–32."
   },
   {
    "id": "iso-10.9",
@@ -127,12 +189,12 @@
     "tensile_MPa": {
      "value": 1040,
      "unit": "MPa",
-     "conditions": "Minimum tensile strength Rm, ISO 898-1"
+     "conditions": "Minimum tensile strength Rm, ISO 898-1. Not found in an RS document: value from the standard"
     },
     "yield_MPa": {
      "value": 940,
      "unit": "MPa",
-     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 898-1"
+     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 898-1. Not found in an RS document: value from the standard"
     },
     "elongation_pct": {
      "value": 9,
@@ -152,7 +214,7 @@
     "proof_MPa": {
      "value": 830,
      "unit": "MPa",
-     "conditions": "Proof stress Sp, ISO 898-1"
+     "conditions": "Proof stress Sp, ISO 898-1. Not found in an RS document: value from the standard"
     }
    },
    "notes": "High-strength preloaded joints. Zinc electroplating risks hydrogen embrittlement: prefer zinc flake coatings."
@@ -166,12 +228,14 @@
     "tensile_MPa": {
      "value": 1220,
      "unit": "MPa",
-     "conditions": "Minimum tensile strength Rm, ISO 898-1"
+     "conditions": "Minimum tensile strength Rm, ISO 898-1. RS: states 1,200 MPa; the ISO 898-1 minimum of 1,220 MPa is kept here",
+     "source": "rs-shcs"
     },
     "yield_MPa": {
      "value": 1100,
      "unit": "MPa",
-     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 898-1"
+     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 898-1. RS: 1,100 MPa yield strength",
+     "source": "rs-shcs"
     },
     "elongation_pct": {
      "value": 8,
@@ -191,7 +255,8 @@
     "proof_MPa": {
      "value": 970,
      "unit": "MPa",
-     "conditions": "Proof stress Sp, ISO 898-1"
+     "conditions": "Proof stress Sp, ISO 898-1. RS: 970 MPa proof load",
+     "source": "rs-shcs"
     }
    },
    "notes": "Socket head cap screws. Sensitive to hydrogen embrittlement and stress corrosion: avoid electroplating."
@@ -205,12 +270,12 @@
     "tensile_MPa": {
      "value": 500,
      "unit": "MPa",
-     "conditions": "Minimum tensile strength Rm, ISO 3506-1"
+     "conditions": "Minimum tensile strength Rm, ISO 3506-1. Not found in an RS document: value from the standard"
     },
     "yield_MPa": {
      "value": 210,
      "unit": "MPa",
-     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 3506-1"
+     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 3506-1. Not found in an RS document: value from the standard"
     },
     "elongation_pct": {
      "value": 40,
@@ -242,12 +307,12 @@
     "tensile_MPa": {
      "value": 700,
      "unit": "MPa",
-     "conditions": "Minimum tensile strength Rm, ISO 3506-1"
+     "conditions": "Minimum tensile strength Rm, ISO 3506-1. Not found in an RS document: value from the standard"
     },
     "yield_MPa": {
      "value": 450,
      "unit": "MPa",
-     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 3506-1"
+     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 3506-1. Not found in an RS document: value from the standard"
     },
     "elongation_pct": {
      "value": 25,
@@ -260,7 +325,8 @@
     "corrosion": {
      "value": 4,
      "unit": "rating 1–5",
-     "conditions": "Qualitative rating: good: indoor and normal outdoor air. Coatings and galvanic contact change this."
+     "conditions": "Qualitative rating: good: indoor and normal outdoor air. Coatings and galvanic contact change this. RS: A2 is 304 stainless; A4 has higher corrosion resistance",
+     "source": "rs-fastener-guide"
     },
     "density_gcc": {
      "value": 7.9,
@@ -279,12 +345,13 @@
     "tensile_MPa": {
      "value": 700,
      "unit": "MPa",
-     "conditions": "Minimum tensile strength Rm, ISO 3506-1"
+     "conditions": "Minimum tensile strength Rm, ISO 3506-1. RS: fischer minimum ultimate loads for A4-70 rods equal 700 MPa × stress area: M8 25.6 kN, M12 59.0 kN, M16 109.9 kN, M20 171.5 kN",
+     "source": "rs-fischer"
     },
     "yield_MPa": {
      "value": 450,
      "unit": "MPa",
-     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 3506-1"
+     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 3506-1. Not found in an RS document: value from the standard"
     },
     "elongation_pct": {
      "value": 25,
@@ -297,7 +364,8 @@
     "corrosion": {
      "value": 5,
      "unit": "rating 1–5",
-     "conditions": "Qualitative rating: excellent: marine and chemical exposure. Coatings and galvanic contact change this."
+     "conditions": "Qualitative rating: excellent: marine and chemical exposure. Coatings and galvanic contact change this. RS: A4 (316) should be chosen for marine conditions",
+     "source": "rs-fastener-guide"
     },
     "density_gcc": {
      "value": 8.0,
@@ -316,12 +384,12 @@
     "tensile_MPa": {
      "value": 800,
      "unit": "MPa",
-     "conditions": "Minimum tensile strength Rm, ISO 3506-1"
+     "conditions": "Minimum tensile strength Rm, ISO 3506-1. Not found in an RS document: value from the standard"
     },
     "yield_MPa": {
      "value": 600,
      "unit": "MPa",
-     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 3506-1"
+     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 3506-1. Not found in an RS document: value from the standard"
     },
     "elongation_pct": {
      "value": 20,
@@ -353,12 +421,12 @@
     "tensile_MPa": {
      "value": 896,
      "unit": "MPa",
-     "conditions": "Minimum tensile strength Rm, ASTM F468"
+     "conditions": "Minimum tensile strength Rm, ASTM F468. Not found in an RS document: value from the standard"
     },
     "yield_MPa": {
      "value": 827,
      "unit": "MPa",
-     "conditions": "Minimum 0.2% yield strength, ASTM F468"
+     "conditions": "Minimum 0.2% yield strength, ASTM F468. Not found in an RS document: value from the standard"
     },
     "elongation_pct": {
      "value": 10,
@@ -387,12 +455,12 @@
     "tensile_MPa": {
      "value": 427,
      "unit": "MPa",
-     "conditions": "Minimum tensile strength Rm, ASTM F468"
+     "conditions": "Minimum tensile strength Rm, ASTM F468. Not found in an RS document: value from the standard"
     },
     "yield_MPa": {
      "value": 276,
      "unit": "MPa",
-     "conditions": "Minimum 0.2% yield strength, ASTM F468"
+     "conditions": "Minimum 0.2% yield strength, ASTM F468. Not found in an RS document: value from the standard"
     },
     "elongation_pct": {
      "value": 10,
@@ -424,12 +492,12 @@
     "tensile_MPa": {
      "value": 469,
      "unit": "MPa",
-     "conditions": "Minimum tensile strength Rm, ASTM F468"
+     "conditions": "Minimum tensile strength Rm, ASTM F468. Not found in an RS document: value from the standard"
     },
     "yield_MPa": {
      "value": 386,
      "unit": "MPa",
-     "conditions": "Minimum 0.2% yield strength, ASTM F468"
+     "conditions": "Minimum 0.2% yield strength, ASTM F468. Not found in an RS document: value from the standard"
     },
     "elongation_pct": {
      "value": 8,
