@@ -894,7 +894,9 @@ Promise.all([fetch('data/adhesives.json').then(r => r.json()), fetch('data/prepr
   $('#ply-crit').value = plyState.crit;
   renderAngleButtons(); renderLoads(); renderPly();
   renderCatalog();
-  setMode(mode);
+  // Start page: the app always opens on Composite → Tooling fits; other tabs still remember their last view.
+  store.set('view.composite', 'tooling');
+  setMode('composite');
 }).catch(err => {
   document.querySelector('main').prepend(el('div', { class: 'card', text: 'Could not load the material data: ' + err.message }));
 });
