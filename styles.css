@@ -253,3 +253,4 @@ td.warn { color: #ffb3b3; }
 .tip .tv .swatch { margin-right: 6px; }
 .tk-controls[hidden] { display: none; }
 .tk-controls { align-items: start; }
+.th-sub { font-size: 14px; font-weight: 600; margin: 16px 0 8px; color: var(--text-secondary); }

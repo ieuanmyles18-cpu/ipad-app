@@ -89,10 +89,49 @@ TH.clearanceAt = (D, hole, shaft, ah, as, T, T0) => {
 };
 TH.fitType = c => c.min >= 0 ? 'Clearance' : c.max <= 0 ? 'Interference' : 'Transition';
 // Lamé: contact pressure (MPa) for diametral interference δ (mm) on a solid shaft in a hub of outer diameter Do
-TH.lame = (delta, D, Do, hub, shaft) => {
+TH.lame = (delta, D, Do, hub, shaft, Di = 0) => { // Di: bore of a hollow shaft (0 = solid)
   if (delta <= 0) return 0;
-  const k = (Do * Do + D * D) / (Do * Do - D * D);
-  return delta / (D * ((k + hub.nu) / (hub.E * 1000) + (1 - shaft.nu) / (shaft.E * 1000)));
+  const kh = (Do * Do + D * D) / (Do * Do - D * D), ks = (D * D + Di * Di) / (D * D - Di * Di);
+  return delta / (D * ((kh + hub.nu) / (hub.E * 1000) + (ks - shaft.nu) / (shaft.E * 1000)));
+};
+
+// ----- tolerance band diagram at temperature -----
+// Bands are actual sizes relative to the nominal at the reference temperature (µm), so thermal growth moves them.
+// holes: [{ label, a }] (two entries for an oval hole in a directional layup); temps: [{ T, label }]
+TH.bands = (svg, D, hole, shaft, holes, as, T0, temps, names = { hole: 'Hole', shaft: 'Shaft' }) => {
+  const W = 600, H = 300, L = 54, R = 10, Tp = 34, B = 40;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const size = (dev, a, T) => ((D + dev / 1000) * (1 + a * 1e-6 * (T - T0)) - D) * 1000;
+  const cols = temps.map(t => ({ ...t, holes: holes.map(h => ({ ...h, lo: size(hole.lo, h.a, t.T), hi: size(hole.hi, h.a, t.T) })), shaft: { lo: size(shaft.lo, as, t.T), hi: size(shaft.hi, as, t.T) } }));
+  const vals = cols.flatMap(c => [c.shaft.lo, c.shaft.hi, ...c.holes.flatMap(h => [h.lo, h.hi])]);
+  let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals); const pad = (hi - lo) * 0.12 || 5; lo -= pad; hi += pad;
+  const Y = v => Tp + (hi - v) / (hi - lo) * (H - Tp - B), cw = (W - L - R) / cols.length;
+  const step = niceStep((hi - lo) / 5), g = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) g.push(sv('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#2a2e35' }),
+    sv('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11, text: fmt(v, step < 1 ? 1 : 0) }));
+  g.push(sv('line', { x1: L, x2: W - R, y1: Y(0), y2: Y(0), stroke: 'var(--text-secondary)', 'stroke-width': 1.2 }),
+    sv('text', { x: 12, y: (Tp + H - B) / 2, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, transform: `rotate(-90 12 ${(Tp + H - B) / 2})`, text: `µm from Ø${fmt(D)} at ${fmt(T0)} °C` }));
+  const mm = v => (D + v / 1000).toFixed(3);
+  cols.forEach((c, i) => {
+    const x0 = L + i * cw, nh = c.holes.length, bw = Math.min(64, (cw - 30) / (nh + 1));
+    g.push(sv('text', { x: x0 + cw / 2, y: 16, 'text-anchor': 'middle', fill: 'var(--text-primary)', 'font-size': 13, 'font-weight': 600, text: `${fmt(c.T)} °C` }),
+      sv('text', { x: x0 + cw / 2, y: 29, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 10, text: c.label }));
+    if (i) g.push(sv('line', { x1: x0, x2: x0, y1: Tp - 6, y2: H - B + 4, stroke: '#2a2e35' }));
+    const start = x0 + (cw - bw * (nh + 1) - 8 * nh) / 2;
+    c.holes.forEach((h, j) => {
+      const x = start + j * (bw + 8);
+      g.push(sv('rect', { x, width: bw, y: Y(h.hi), height: Math.max(2, Y(h.lo) - Y(h.hi)), fill: 'var(--series-1)', 'fill-opacity': 0.35, stroke: 'var(--series-1)', 'stroke-width': 1.5, rx: 3 }),
+        sv('text', { x: x + bw / 2, y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 10, text: names.hole + h.label }));
+      if (j === 0) g.push(sv('text', { x: x + bw / 2, y: Y(h.hi) - 4, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 10, text: mm(h.hi) }));
+    });
+    const xs = start + nh * (bw + 8);
+    g.push(sv('rect', { x: xs, width: bw, y: Y(c.shaft.hi), height: Math.max(2, Y(c.shaft.lo) - Y(c.shaft.hi)), fill: 'var(--series-2)', 'fill-opacity': 0.35, stroke: 'var(--series-2)', 'stroke-width': 1.5, rx: 3 }),
+      sv('text', { x: xs + bw / 2, y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 10, text: names.shaft }),
+      sv('text', { x: xs + bw / 2, y: Y(c.shaft.lo) + 12, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 10, text: mm(c.shaft.lo) }));
+    const h0 = c.holes[0], cmin = h0.lo - c.shaft.hi, cmax = h0.hi - c.shaft.lo;
+    g.push(sv('text', { x: x0 + cw / 2, y: H - B + 31, 'text-anchor': 'middle', fill: cmin < 0 ? '#ffb3b3' : 'var(--text-primary)', 'font-size': 11, 'font-weight': 600, text: `${um(cmin)} to ${um(cmax)} µm` }));
+  });
+  svg.replaceChildren(...g);
 };
 
 // ----- clearance vs temperature chart (one axis, µm) -----
@@ -156,22 +195,24 @@ TH.tempControls = (key, def) => {
 // =====================================================================
 TH.fitTempBlock = () => {
   const box = el('div', { class: 'card th-card' });
-  let last = null, built = false, hp, sp, tc, DoIn, LIn, muIn, out, svg, legendBox, note;
+  let last = null, built = false, hp, sp, tc, DoIn, DiIn, LIn, muIn, out, svg, bsvg, legendBox, note;
   function build() {
     hp = TH.matPicker('fit.hole', '6082-t6'); sp = TH.matPicker('fit.shaft', '42crmo4');
     tc = TH.tempControls('fit', { T0: 20, Tmin: -20, Tmax: 120 });
-    const ps = store.get('th.fit.press', { Do: 2, L: 1, mu: 0.15 });
-    DoIn = num(ps.Do, { min: 1.1 }); LIn = num(ps.L, { min: 0.1 }); muIn = num(ps.mu, { min: 0.02, max: 0.6 });
-    out = el('div'); svg = sv('svg', { role: 'img', 'aria-label': 'Fit clearance against temperature' }); legendBox = el('div'); note = el('p', { class: 'note' });
-    const savePs = () => { store.set('th.fit.press', { Do: +DoIn.value, L: +LIn.value, mu: +muIn.value }); update(); };
-    [DoIn, LIn, muIn].forEach(i => i.addEventListener('input', savePs));
+    const ps = store.get('th.fit.dims', { Do: '', Di: 0, L: '', mu: 0.15 });
+    DoIn = num(ps.Do, { min: 0, placeholder: '2 × bore' }); DiIn = num(ps.Di, { min: 0 }); LIn = num(ps.L, { min: 0, placeholder: '1 × bore' }); muIn = num(ps.mu, { min: 0.02, max: 0.6 });
+    out = el('div'); svg = sv('svg', { role: 'img', 'aria-label': 'Fit clearance against temperature' }); bsvg = sv('svg', { role: 'img', 'aria-label': 'Tolerance bands at temperature' });
+    legendBox = el('div'); note = el('p', { class: 'note' });
+    const savePs = () => { store.set('th.fit.dims', { Do: DoIn.value, Di: +DiIn.value || 0, L: LIn.value, mu: +muIn.value }); update(); };
+    [DoIn, DiIn, LIn, muIn].forEach(i => i.addEventListener('input', savePs));
     hp.on(update); sp.on(update); tc.on(update);
     box.replaceChildren(el('div', { class: 'card-head' }, el('h2', { text: 'Fit at temperature' }), el('span', { class: 'hint', text: 'thermal expansion of hole and shaft' })),
-      el('div', { class: 'tk-controls two' }, field('Hole part (hub) material', hp.node), field('Shaft material', sp.node)),
+      el('div', { class: 'tk-controls two' }, field('Machined hole / bush / hub material', hp.node), field('Pin / bolt / shaft material', sp.node)),
+      el('div', { class: 'tk-controls' }, field('Hub or bush outside Ø (mm)', DoIn, 'blank = 2 × bore'), field('Shaft or pin bore Ø (mm)', DiIn, '0 = solid'), field('Engaged length (mm)', LIn, 'blank = 1 × bore'), field('Friction μ', muIn, 'press fits, 0.1–0.2 dry steel')),
       tc.node,
-      el('details', { class: 'th-press' }, el('summary', { text: 'Press-fit strength (interference fits)' }),
-        el('div', { class: 'tk-controls' }, field('Hub outside Ø / bore Ø', DoIn, 'ratio, e.g. 2'), field('Engaged length / bore Ø', LIn, 'ratio'), field('Friction μ', muIn, 'about 0.1–0.2 dry steel'))),
-      out, el('div', { class: 'chart-wrap' }, svg), legendBox, note);
+      out,
+      el('h3', { class: 'th-sub', text: 'Tolerance bands at temperature' }), el('div', { class: 'chart-wrap' }, bsvg),
+      el('h3', { class: 'th-sub', text: 'Clearance against temperature' }), el('div', { class: 'chart-wrap' }, svg), legendBox, note);
     built = true;
   }
   function update(fit) {
@@ -202,24 +243,87 @@ TH.fitTempBlock = () => {
     tiles.push(tile('Change per 10 °C', um(perK * 10), 'µm', `D·(αhole − αshaft) = ${fmt(D)}·(${fmt(h.ax, 1)} − ${fmt(s.ax, 1)})×10⁻⁶`));
     // press fit at each temperature using the minimum interference
     const press = [];
-    const Do = +DoIn.value * D, Lg = +LIn.value * D, mu = +muIn.value;
-    if (Do > D && [Tmin, T0, Tmax].some(T => at(T).min < 0)) {
+    const Do = +DoIn.value || 2 * D, Di = +DiIn.value || 0, Lg = +LIn.value || D, mu = +muIn.value;
+    const dimWarn = Do <= D ? `Outside Ø ${fmt(Do)} mm must be larger than the bore Ø${fmt(D)}.` : Di >= D ? `Shaft bore Ø${fmt(Di)} must be smaller than Ø${fmt(D)}.` : '';
+    tiles.push(tile('Wall', `${fmt((Do - D) / 2, 2)} / ${Di ? fmt((D - Di) / 2, 2) : 'solid'}`, 'mm', `hub (OD ${fmt(Do)}) / shaft (ID ${fmt(Di)})`));
+    if (!dimWarn && [Tmin, T0, Tmax].some(T => at(T).min < 0)) {
       for (const [T, lab] of temps) {
         const c = at(T), dMin = Math.max(0, -c.max) / 1000, dMax = Math.max(0, -c.min) / 1000;
-        const pMin = TH.lame(dMin, D, Do, h, s), pMax = TH.lame(dMax, D, Do, h, s);
+        const pMin = TH.lame(dMin, D, Do, h, s, Di), pMax = TH.lame(dMax, D, Do, h, s, Di);
         const torque = mu * pMin * Math.PI * D * D * Lg / 2 / 1000, force = mu * pMin * Math.PI * D * Lg / 1000;
         const hoop = pMax * (Do * Do + D * D) / (Do * Do - D * D);
         press.push(el('tr', {}, el('th', { text: `${lab} ${fmt(T)} °C` }), el('td', { class: 'num', text: fmt(pMin, 1) + ' – ' + fmt(pMax, 1) }), el('td', { class: 'num', text: fmt(torque, torque < 10 ? 1 : 0) }),
           el('td', { class: 'num', text: fmt(force, force < 10 ? 2 : 1) }), el('td', { class: 'num' + (h.ys && hoop > h.ys ? ' warn' : ''), text: fmt(hoop, 0) + (h.ys ? ` (${fmt(hoop / h.ys * 100, 0)}% of yield)` : '') })));
       }
     }
-    out.replaceChildren(el('div', { class: 'tiles' }, ...tiles),
+    out.replaceChildren(...[el('div', { class: 'tiles' }, ...tiles),
       cross.length ? el('p', { class: 'th-verdict', text: `${name}: ${cross.join('; ')}.` }) : null,
+      dimWarn ? el('p', { class: 'th-verdict bad', text: dimWarn }) : null,
       press.length ? el('div', { class: 'table-wrap', style: 'margin-top:10px' }, el('table', { class: 'data' },
-        el('thead', {}, el('tr', {}, ['', 'Contact pressure (MPa)', 'Holding torque, min (N·m)', 'Push-out force, min (kN)', 'Hub hoop stress, max (MPa)'].map(t => el('th', { text: t })))), el('tbody', {}, press))) : null);
+        el('thead', {}, el('tr', {}, ['', 'Contact pressure (MPa)', 'Holding torque, min (N·m)', 'Push-out force, min (kN)', 'Hub hoop stress, max (MPa)'].map(t => el('th', { text: t })))), el('tbody', {}, press))) : null].filter(Boolean));
     const lo = Math.min(Tmin, T0, Tmax), hi = Math.max(Tmin, T0, Tmax);
+    TH.bands(bsvg, D, H, S, [{ label: '', a: h.ax }], s.ax, T0, [{ T: Tmin, label: 'minimum' }, { T: T0, label: 'assembly' }, { T: Tmax, label: 'maximum' }], { hole: 'Hole', shaft: 'Shaft' });
     legendBox.replaceChildren(TH.chart(svg, [{ label: name, f: at }], lo - 0.05 * (hi - lo || 10), hi + 0.05 * (hi - lo || 10), [{ T: T0, label: 'assembly' }]));
-    note.textContent = 'Uniform temperature, free expansion of both parts. Press-fit values use thick-cylinder (Lamé) equations for a solid shaft; holding torque and push-out use the minimum interference. Assumes both parts are at the same temperature: a hub heated first opens up more than shown.';
+    note.textContent = 'Uniform temperature, free expansion of both parts. Bands show real sizes: each part grows with its own material, so the bands move apart or together. Press-fit values use thick-cylinder (Lamé) equations with the hub outside Ø and the shaft bore; holding torque and push-out use the minimum interference. Assumes both parts are at the same temperature: a hub heated first opens up more than shown.';
+  }
+  return { node: box, update };
+};
+
+// =====================================================================
+// Mechanical: bolted slip joint at temperature (bolt vs clamped material)
+// =====================================================================
+TH.boltTempBlock = () => {
+  const box = el('div', { class: 'card th-card' });
+  let last = null, built = false, bp, cp, tc, LkIn, out, bsvg, note;
+  function build() {
+    bp = TH.matPicker('bolt.bolt', '42crmo4'); cp = TH.matPicker('bolt.clamp', '6082-t6');
+    tc = TH.tempControls('bolt', { T0: 20, Tmin: -20, Tmax: 120 });
+    LkIn = num(store.get('th.bolt.lk', ''), { min: 0, placeholder: '2 × d' });
+    LkIn.addEventListener('input', () => { store.set('th.bolt.lk', LkIn.value); update(); });
+    out = el('div'); bsvg = sv('svg', { role: 'img', 'aria-label': 'Bolt and clearance hole bands at temperature' }); note = el('p', { class: 'note' });
+    bp.on(update); cp.on(update); tc.on(update);
+    box.replaceChildren(el('div', { class: 'card-head' }, el('h2', { text: 'Slip joint at temperature' }), el('span', { class: 'hint', text: 'preload change from bolt vs plate expansion' })),
+      el('div', { class: 'tk-controls two' }, field('Bolt / pin material', bp.node), field('Clamped plates (machined hole) material', cp.node)),
+      el('div', { class: 'tk-controls' }, field('Clamp (grip) length (mm)', LkIn, 'blank = 2 × d')),
+      tc.node, out,
+      el('h3', { class: 'th-sub', text: 'Bolt in clearance hole: bands at temperature' }), el('div', { class: 'chart-wrap' }, bsvg), note);
+    built = true;
+  }
+  function update(b) {
+    if (b) last = b;
+    if (!MATS.length) { TH.ready.then(() => update()); return; }
+    if (!built) build();
+    if (!last) return;
+    const { d, As, dw, dh, FM, rp, slipN, load, cls } = last, Bm = bp.get(), Cm = cp.get(), { T0, Tmin, Tmax } = tc.st;
+    const Lk = +LkIn.value || 2 * d;
+    // stiffness: bolt over the grip on As; plates as a substitute cylinder (cone half-angle about 27°: dw + Lk/2)
+    const Ap = Math.PI / 4 * ((dw + Lk / 2) ** 2 - dh * dh);
+    const dS = Lk / (Bm.E * 1000 * As), dP = Lk / (Cm.E * 1000 * Ap); // mm/N
+    const Fat = T => FM + (Cm.ax - Bm.ax) * 1e-6 * (T - T0) * Lk / (dS + dP); // N
+    const temps = [[Tmin, 'Minimum'], [T0, 'Assembly'], [Tmax, 'Maximum']];
+    const rows = temps.map(([T, lab]) => {
+      const F = Fat(T), slip = slipN * Math.max(0, F) / 1000, util = F / (rp * As);
+      return el('tr', {}, el('th', { text: `${lab} ${fmt(T)} °C` }), el('td', { class: 'num', text: fmt(F / 1000, 1) }), el('td', { class: 'num', text: sgn((F - FM) / FM * 100).replace(/\.\d+$/, '') + ' %' }),
+        el('td', { class: 'num', text: fmt(slip, 1) }), el('td', { class: 'num' + (load && slip < load ? ' warn' : ''), text: load ? fmt(slip / load, 2) : '–' }),
+        el('td', { class: 'num' + (util > 1 ? ' warn' : ''), text: fmt(util * 100, 0) + ' %' }));
+    });
+    const perK = (Cm.ax - Bm.ax) * 1e-6 * Lk / (dS + dP) / 1000; // kN/K
+    const notes = [];
+    const Fhot = Fat(Tmax), Fcold = Fat(Tmin), worstLow = Math.min(Fhot, Fcold), worstHigh = Math.max(Fhot, Fcold);
+    if (worstLow < 0.5 * FM) notes.push(el('p', { class: 'th-verdict bad', text: `Preload falls to ${fmt(worstLow / FM * 100, 0)}% of the assembly value at ${fmt(Fhot < Fcold ? Tmax : Tmin)} °C${worstLow <= 0 ? ': the joint goes loose' : ''}. Use a bolt material closer to the plates, a longer grip with spacers, or conical spring washers.` }));
+    if (worstHigh > rp * As) notes.push(el('p', { class: 'th-verdict bad', text: `Preload reaches ${fmt(worstHigh / (rp * As) * 100, 0)}% of the bolt's yield load at ${fmt(Fhot > Fcold ? Tmax : Tmin)} °C: the bolt yields and loses preload when it cools.` }));
+    if (load && slipN * Math.max(0, worstLow) / 1000 < load) notes.push(el('p', { class: 'th-verdict bad', text: `The joint slips under the ${fmt(load)} kN shear load at ${fmt(Fhot < Fcold ? Tmax : Tmin)} °C.` }));
+    if (!notes.length) notes.push(el('p', { class: 'th-verdict good', text: `Preload stays between ${fmt(worstLow / 1000, 1)} and ${fmt(worstHigh / 1000, 1)} kN over ${fmt(Math.min(Tmin, T0))} to ${fmt(Math.max(Tmax, T0))} °C.` }));
+    out.replaceChildren(el('div', { class: 'tiles' },
+      tile('Preload change', (perK >= 0 ? '+' : '−') + fmt(Math.abs(perK * 10), 2), 'kN/10 K', `${Cm.ax > Bm.ax ? 'plates grow more: preload rises when hot' : Cm.ax < Bm.ax ? 'bolt grows more: preload drops when hot' : 'same CTE: no change'}`),
+      tile('Bolt / plate stiffness', `${fmt(1 / dS / 1000, 0)} / ${fmt(1 / dP / 1000, 0)}`, 'kN/mm', `grip ${fmt(Lk)} mm · plate area ${fmt(Ap, 0)} mm²`)),
+      el('div', { class: 'table-wrap', style: 'margin-top:10px' }, el('table', { class: 'data' },
+        el('thead', {}, el('tr', {}, ['', 'Preload (kN)', 'Change', 'Slip load (kN)', 'Safety vs load', 'Of yield load'].map(t => el('th', { text: t })))), el('tbody', {}, rows))), ...notes);
+    // bolt shank (6g major-diameter band, approximate h13 for a plain shank) in an ISO 273 medium clearance hole (H13)
+    const it13 = window.CMS.fits.itv(11, d) * 2.5; // ≈ IT13 from IT11 ×2.5 (ISO 286 geometric series)
+    TH.bands(bsvg, d, { lo: (dh - d) * 1000, hi: (dh - d) * 1000 + it13 }, { lo: -it13, hi: 0 }, [{ label: '', a: Cm.ax }], Bm.ax, T0,
+      [{ T: Tmin, label: 'minimum' }, { T: T0, label: 'assembly' }, { T: Tmax, label: 'maximum' }], { hole: `Hole Ø${fmt(dh)}`, shaft: `Bolt M${fmt(d)}` });
+    note.textContent = `Preload change ΔF = (αplate − αbolt)·ΔT·Lk / (δbolt + δplates), a simplified VDI 2230 form: bolt stiffness over the grip on the stress area, plates as a substitute cylinder of diameter dw + Lk/2. Ignores the nut, the thread engagement and loss of preload by embedding or creep (significant for aluminium and plastics when hot). Clearance hole ${fmt(dh)} mm (ISO 273 medium, H13 band) with an h13 shank band.`;
   }
   return { node: box, update };
 };
@@ -279,7 +383,7 @@ function bushScenario() {
   const adhSel = el('select', {}, ...TH.adhesives().filter(a => a.properties.tg_C).map(a => opt(a.id, `${a.brand} ${a.product} · Tg ${fmt(a.properties.tg_C.value)}${a.properties.tg_C.estimate ? '≈' : ''}`, a.id === s.adh)), opt('custom', 'Custom adhesive…', s.adh === 'custom'));
   const tgIn = num(s.tg), elIn = num(s.el, { min: 0.1 });
   const custom = el('div', { class: 'tk-controls' }, field('Adhesive Tg (°C)', tgIn), field('Elongation at break (%)', elIn));
-  const out = el('div'), svg = sv('svg', { role: 'img', 'aria-label': 'Pin clearance in bush against temperature' }), leg = el('div');
+  const out = el('div'), svg = sv('svg', { role: 'img', 'aria-label': 'Pin clearance in bush against temperature' }), leg = el('div'), bsvg = sv('svg', { role: 'img', 'aria-label': 'Bore and pin tolerance bands at temperature' });
   const ctrls = { OD, D, gap, bore, pinTol, adhSel, tgIn, elIn };
   const getPin = () => { const d = +D.value, b = TH.limits('hole', bore.value, d), p = TH.limits('shaft', pinTol.value, d); return { D: d, clr: b.EI - p.es }; };
   const datum = datumCard(() => tool.get(), getPin, () => tc.st);
@@ -320,17 +424,20 @@ function bushScenario() {
     out.replaceChildren(el('div', { class: 'tiles' }, ...tiles), ...notes);
     const lo = Math.min(Tmin, T0, Tmax), hi = Math.max(Tmin, T0, Tmax), padT = 0.05 * (hi - lo || 10);
     leg.replaceChildren(TH.chart(svg, [{ label: `Pin ${pinTol.value} in bush bore ${bore.value}`, f: at }], lo - padT, hi + padT, [{ T: T0, label: 'bonded' }, { T: Tmax, label: 'max' }]));
+    TH.bands(bsvg, d, { lo: bl.EI, hi: bl.ES }, { lo: pl.ei, hi: pl.es }, [{ label: '', a: B.ax }], P.ax, T0, [...(Tmin !== T0 ? [{ T: Tmin, label: 'minimum' }] : []), { T: T0, label: 'bonded' }, { T: Tmax, label: 'maximum' }], { hole: `Bore ${bore.value}`, shaft: `Pin ${pinTol.value}` });
     datum.update();
   }
   update();
   return el('div', { class: 'tk-grid' },
     el('div', { class: 'tk-col' }, el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: 'Bush bonded into a composite tool' })),
       el('div', { class: 'tk-controls two' }, field('Tool laminate', tool.node), field('Bush material', bush.node), field('Pin / bolt material', pin.node)),
-      el('div', { class: 'tk-controls' }, field('Bush outside Ø (mm)', OD), field('Bush bore Ø (mm)', D), field('Bore tolerance', bore), field('Pin tolerance', pinTol), field('Bondline (radial, mm)', gap, 'typical 0.05–0.25')),
+      el('div', { class: 'tk-controls' }, field('Bush OD (mm)', OD), field('Bush ID / bore (mm)', D), field('Bore tolerance', bore), field('Pin tolerance', pinTol), field('Bondline (radial, mm)', gap, 'typical 0.05–0.25')),
       el('div', { class: 'tk-controls two' }, field('Adhesive (from the library)', adhSel)), custom,
       tc.node, out),
       datum.card),
-    el('div', { class: 'tk-col' }, el('div', { class: 'card chart-card' }, el('div', { class: 'card-head' }, el('h2', { text: 'Pin clearance in the bush' })), el('div', { class: 'chart-wrap' }, svg), leg,
+    el('div', { class: 'tk-col' }, el('div', { class: 'card chart-card' }, el('div', { class: 'card-head' }, el('h2', { text: 'Pin clearance in the bush' })),
+      el('h3', { class: 'th-sub', text: 'Tolerance bands at temperature' }), el('div', { class: 'chart-wrap' }, bsvg),
+      el('h3', { class: 'th-sub', text: 'Clearance against temperature' }), el('div', { class: 'chart-wrap' }, svg), leg,
       el('p', { class: 'note', text: 'The bush is far stiffer than the bondline, so its bore is taken to expand freely with the bush material, and the bush moves with the tool laminate. Bondline strain = radial mismatch ÷ bondline thickness, a simple guide: it ignores load sharing with the laminate and the stress concentration at the bush ends.' }))));
 }
 
@@ -339,7 +446,7 @@ function pinScenario() {
   const tc = TH.tempControls('pin', { T0: 20, Tmin: 20, Tmax: 120, presets: [60, 80, 120, 135, 180], T0label: 'Fit-up temperature (°C)', Tmaxlabel: 'Cure temperature (°C)' });
   const s = store.get('th.pin', { D: 10, pinTol: 'h6', holeTol: 'H7' });
   const D = num(s.D, { min: 0.5 }), pinTol = TH.tolSelect('shaft', s.pinTol), holeTol = TH.tolSelect('hole', s.holeTol);
-  const out = el('div'), svg = sv('svg', { role: 'img', 'aria-label': 'Pin clearance against temperature' }), leg = el('div');
+  const out = el('div'), svg = sv('svg', { role: 'img', 'aria-label': 'Pin clearance against temperature' }), leg = el('div'), bsvg = sv('svg', { role: 'img', 'aria-label': 'Hole and pin tolerance bands at temperature' });
   const getPin = () => { const d = +D.value, h = TH.limits('hole', holeTol.value, d), p = TH.limits('shaft', pinTol.value, d); return { D: d, clr: h.EI - p.es }; };
   const datum = datumCard(() => hole.get(), getPin, () => tc.st);
   const save = () => { store.set('th.pin', { D: +D.value, pinTol: pinTol.value, holeTol: holeTol.value }); update(); };
@@ -363,16 +470,20 @@ function pinScenario() {
     out.replaceChildren(el('div', { class: 'tiles' }, ...tiles), ...notes);
     const lo = Math.min(Tmin, T0, Tmax), hi = Math.max(Tmin, T0, Tmax), padT = 0.05 * (hi - lo || 10);
     leg.replaceChildren(TH.chart(svg, series, lo - padT, hi + padT, [{ T: T0, label: 'fit-up' }, { T: Tmax, label: 'cure' }]));
+    TH.bands(bsvg, d, { lo: hl.EI, hi: hl.ES }, { lo: pl.ei, hi: pl.es }, dirs(H).map(([lab, a]) => ({ label: lab, a })), P.ax, T0,
+      [...(Tmin !== T0 ? [{ T: Tmin, label: 'minimum' }] : []), { T: T0, label: 'fit-up' }, { T: Tmax, label: 'cure' }], { hole: `Hole ${holeTol.value}`, shaft: `Pin ${pinTol.value}` });
     datum.update();
   }
   update();
   return el('div', { class: 'tk-grid' },
     el('div', { class: 'tk-col' }, el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: 'Pin in a machined hole' })),
-      el('div', { class: 'tk-controls two' }, field('Pin material', pin.node), field('Hole material (tool / board / plate)', hole.node)),
+      el('div', { class: 'tk-controls two' }, field('Pin / bolt material', pin.node), field('Machined hole or bush material', hole.node)),
       el('div', { class: 'tk-controls' }, field('Nominal Ø (mm)', D), field('Pin tolerance', pinTol), field('Hole tolerance', holeTol)),
       tc.node, out),
       datum.card),
-    el('div', { class: 'tk-col' }, el('div', { class: 'card chart-card' }, el('div', { class: 'card-head' }, el('h2', { text: 'Pin clearance against temperature' })), el('div', { class: 'chart-wrap' }, svg), leg,
+    el('div', { class: 'tk-col' }, el('div', { class: 'card chart-card' }, el('div', { class: 'card-head' }, el('h2', { text: 'Pin clearance against temperature' })),
+      el('h3', { class: 'th-sub', text: 'Tolerance bands at temperature' }), el('div', { class: 'chart-wrap' }, bsvg),
+      el('h3', { class: 'th-sub', text: 'Clearance against temperature' }), el('div', { class: 'chart-wrap' }, svg), leg,
       el('p', { class: 'note', text: 'A hole in a plate grows with the plate material. In a layup with different x and y CTE the hole goes oval, so both directions are shown. Tooling board heats slowly: during the ramp the pin is hotter than the board and runs tighter than shown.' }))));
 }
 

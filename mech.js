@@ -636,6 +636,7 @@ function boltTool() {
   const ksSel = el('select', {}, opt(1, 'Normal holes (ks 1.0)', st.ks === 1), opt(0.85, 'Oversized or short slotted (ks 0.85)', st.ks === 0.85), opt(0.7, 'Long slotted, load across slot (ks 0.7)', st.ks === 0.7));
   const loadIn = el('input', { type: 'number', inputmode: 'decimal', min: 0, step: 'any', value: st.load });
   const out = el('div'), slipOut = el('div'), note = el('p', { class: 'note' }), refBox = el('div');
+  const thermalBolt = window.THERM ? window.THERM.boltTempBlock() : null;
   function refTile(sz, t) {
     const i = REF_SIZES.indexOf(sz.d), ref = REF_TORQUE[st.cls];
     if (i < 0 || !ref || sz.P !== t.P || !COARSE.some(c => c[0] === sz.d && c[1] === sz.P)) return tileM('RS reference torque', '–', '', 'table covers M6–M20 coarse, classes 4.6, 8.8, 10.9, 12.9');
@@ -685,6 +686,7 @@ function boltTool() {
         : tileM('EN 1993-1-8', '–', '', 'preloaded bolts must be class 8.8 or 10.9'),
       en && st.load > 0 ? tileM('Design check', st.load <= FsRd ? 'OK' : 'Slips', '', `${fmt(st.load / FsRd * 100, 0)}% utilised`) : null));
     refBox.replaceChildren(refTable(sz));
+    if (thermalBolt) thermalBolt.update({ d: sz.d, As: t.As, dw, dh, FM, rp, slipN: st.nb * st.nf * mu, load: st.load, cls: st.cls });
     note.textContent = `Thread friction μG ${st.muG}, head friction μK ${st.muK}; bearing diameter ${fmt(dw, 1)} mm, clearance hole ${fmt(dh, 1)} mm. Torque tools scatter ±20–25%, so the minimum preload can be well below FM: size slip-critical joints on the minimum.`;
   }
   const bind = (n, k, f) => n.addEventListener(n.tagName === 'SELECT' ? 'change' : 'input', e => { const v = f(e.target.value); if (v === v && v !== null) { st[k] = v; render(); } });
@@ -707,7 +709,8 @@ function boltTool() {
     el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: 'Slip-resistant (friction grip) joint' })),
       el('div', { class: 'tk-controls' }, field('Number of bolts', nbIn), field('Friction surfaces', nfSel), field('Surface class', slipSel), field('Holes', ksSel), field('Shear load (kN)', loadIn)),
       slipOut,
-      el('p', { class: 'note', text: 'Slip resistance = bolts × friction surfaces × μ × preload. The EN 1993-1-8 value uses the code preload Fp,C = 0.7·fub·As and partial factor γM3 = 1.25 (category C, ultimate). Uses the bolt size and class above.' })));
+      el('p', { class: 'note', text: 'Slip resistance = bolts × friction surfaces × μ × preload. The EN 1993-1-8 value uses the code preload Fp,C = 0.7·fub·As and partial factor γM3 = 1.25 (category C, ultimate). Uses the bolt size and class above.' })),
+    thermalBolt ? thermalBolt.node : null);
 }
 
 // =====================================================================
