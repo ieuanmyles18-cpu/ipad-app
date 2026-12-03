@@ -297,11 +297,172 @@ function threadSeries(sys) {
   if (sys === 'fine') return FINE.map(([d, P]) => ({ id: `M${d}x${P}`, label: `M${d} × ${P}`, t: thread(d, P), metric: true }));
   return (sys === 'unc' ? UNC : UNF).map(([name, D, n]) => ({ id: name, label: `${name} ${sys.toUpperCase()}`, t: unThread(name, D, n), metric: false }));
 }
+// ----- dimensioned reference drawings (bolt, holes, shaft in hole) -----
+// DIN 974-1 counterbore diameters for ISO 4762 socket head cap screws (medium series)
+const CBORE = { 3: 6.5, 4: 8, 5: 10, 6: 11, 8: 15, 10: 18, 12: 20, 14: 24, 16: 26, 20: 33, 24: 40 };
+const INK = 'var(--text-primary)', DIM = 'var(--text-secondary)', ACC = 'var(--series-1)';
+let hatchN = 0;
+function hatchDefs() {
+  const id = 'hatch' + (++hatchN);
+  return [id, sv('defs', {}, sv('pattern', { id, width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' },
+    sv('line', { x1: 0, y1: 0, x2: 0, y2: 7, stroke: '#5b616b', 'stroke-width': 1.2 })))];
+}
+const ln = (x1, y1, x2, y2, o = {}) => sv('line', { x1, y1, x2, y2, stroke: o.c || INK, 'stroke-width': o.w || 1.8, 'stroke-dasharray': o.dash || null, 'stroke-linecap': 'round' });
+const pl = (pts, o = {}) => sv('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: o.fill || 'none', stroke: o.c || INK, 'stroke-width': o.w || 1.8, 'stroke-linejoin': 'round' });
+const tx = (x, y, s, o = {}) => sv('text', { x, y, 'text-anchor': o.a || 'middle', fill: o.c || INK, 'font-size': o.fs || 12, 'font-weight': o.fw || null, text: s });
+function arrow(x, y, dx, dy) { // arrowhead at (x,y) pointing along (dx,dy)
+  const L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, a = 7, b = 3;
+  return sv('polygon', { points: `${x},${y} ${x - ux * a - uy * b},${y - uy * a + ux * b} ${x - ux * a + uy * b},${y - uy * a - ux * b}`, fill: DIM });
+}
+// horizontal dimension between x1 and x2 at height y; ext lines down/up to y0 (or none)
+function dimH(x1, x2, y, label, y0 = null, o = {}) {
+  const g = [ln(x1, y, x2, y, { c: DIM, w: 1 }), arrow(x1, y, x1 - x2, 0), arrow(x2, y, x2 - x1, 0)];
+  if (y0 != null) g.push(ln(x1, y0, x1, y + (y > y0 ? 4 : -4), { c: DIM, w: 0.8 }), ln(x2, y0, x2, y + (y > y0 ? 4 : -4), { c: DIM, w: 0.8 }));
+  g.push(tx((x1 + x2) / 2 + (o.dx || 0), y + (o.below ? 15 : -6), label, { c: o.c || INK, fs: 12, fw: 600 }));
+  return g;
+}
+function dimV(y1, y2, x, label, x0 = null, o = {}) {
+  const g = [ln(x, y1, x, y2, { c: DIM, w: 1 }), arrow(x, y1, 0, y1 - y2), arrow(x, y2, 0, y2 - y1)];
+  if (x0 != null) g.push(ln(x0, y1, x + (x > x0 ? 4 : -4), y1, { c: DIM, w: 0.8 }), ln(x0, y2, x + (x > x0 ? 4 : -4), y2, { c: DIM, w: 0.8 }));
+  const left = o.left ?? x < x0;
+  g.push(tx(x + (left ? -6 : 6), (y1 + y2) / 2 + 4, label, { a: left ? 'end' : 'start', c: o.c || INK, fs: 12, fw: 600 }));
+  return g;
+}
+// hardware sizes for any metric d: ISO table where held, else proportional estimates
+// sizes outside HW: ISO 4017 across flats and head height, ISO 4762 head dia and key (RS product standard confirms 4762 values)
+const HW_X = { 1.6: [3.2, 1.1, 3, 1.5], 2: [4, 1.4, 3.8, 1.5], 2.5: [5, 1.7, 4.5, 2], 18: [27, 11.5, 27, 14], 22: [34, 14, 33, 17], 27: [41, 17, 40, 19],
+  30: [46, 18.7, 45, 22], 33: [50, 21, 50, 24], 36: [55, 22.5, 54, 27], 42: [65, 26, 63, 32], 48: [75, 30, 72, 36] };
+function hwFor(d) {
+  const h = HW[d] || HW_X[d];
+  return h ? { s: h[0], k: h[1], dk: h[2], key: h[3], est: false } : { s: Math.round(1.6 * d), k: Math.round(0.65 * d * 10) / 10, dk: Math.round(1.55 * d), key: Math.round(0.8 * d), est: true };
+}
+
+function boltDrawing(t, view, head) {
+  const W = 640, Hh = 300, [hid, defs] = hatchDefs(), g = [defs];
+  const d = t.d, P = t.P, hw = hwFor(d), cl = CLEAR[d] || [d * 1.05, d * 1.1, d * 1.2];
+  const e = hw.s / Math.cos(Math.PI / 6), mmf = v => fmt(v, v < 10 ? 2 : 1);
+  if (view === 'bolt') {
+    const L = Math.max(4 * d, 12), b = Math.min(L, 2 * d + (L <= 125 ? 6 : L <= 200 ? 12 : 25)), hk = head === 'hex' ? hw.k : d, hH = head === 'hex' ? e : hw.dk;
+    const sc = Math.min(300 / (hk + L), 170 / hH), cy = 150, x0 = 225, X = v => x0 + v * sc, R = v => v / 2 * sc;
+    // end view
+    const ex = 95, rr = R(hH);
+    if (head === 'hex') {
+      const pts = [...Array(6)].map((_, i) => [ex + rr * Math.cos(Math.PI / 6 + i * Math.PI / 3), cy + rr * Math.sin(Math.PI / 6 + i * Math.PI / 3)]);
+      g.push(sv('polygon', { points: pts.map(p => p.join(',')).join(' '), fill: '#23272e', stroke: INK, 'stroke-width': 1.8 }),
+        sv('circle', { cx: ex, cy, r: R(d), fill: 'none', stroke: DIM, 'stroke-width': 1, 'stroke-dasharray': '4 3' }),
+        ...dimH(ex - R(hw.s), ex + R(hw.s), cy + rr + 22, `${fmt(hw.s)} AF`, cy + rr * 0.5, { below: true }));
+    } else {
+      const kr = R(hw.key) / Math.cos(Math.PI / 6);
+      g.push(sv('circle', { cx: ex, cy, r: rr, fill: '#23272e', stroke: INK, 'stroke-width': 1.8 }),
+        sv('polygon', { points: [...Array(6)].map((_, i) => [ex + kr * Math.cos(i * Math.PI / 3), cy + kr * Math.sin(i * Math.PI / 3)].join(',')).join(' '), fill: 'var(--surface-1)', stroke: INK, 'stroke-width': 1.4 }),
+        ...dimH(ex - rr, ex + rr, cy + rr + 22, `Ø${fmt(hw.dk)}`, cy, { below: true }),
+        tx(ex, cy - rr - 10, `${fmt(hw.key)} key`, { c: DIM, fs: 11 }));
+    }
+    g.push(tx(ex, 32, 'End view', { c: DIM, fs: 11 }), tx(x0 + (hk + L) * sc / 2, 32, 'Side view', { c: DIM, fs: 11 }));
+    // head side view
+    const hx1 = X(0), hx2 = X(hk);
+    if (head === 'hex') {
+      g.push(sv('rect', { x: hx1, y: cy - rr, width: hx2 - hx1, height: 2 * rr, fill: '#23272e', stroke: INK, 'stroke-width': 1.8, rx: 1.5 }),
+        ln(hx1, cy - rr / 2, hx2, cy - rr / 2, { w: 1.2 }), ln(hx1, cy + rr / 2, hx2, cy + rr / 2, { w: 1.2 }));
+    } else {
+      const ks = Math.min(hk * 0.55, hw.key * 0.9) * sc, kr = R(hw.key);
+      g.push(sv('rect', { x: hx1, y: cy - rr, width: hx2 - hx1, height: 2 * rr, fill: '#23272e', stroke: INK, 'stroke-width': 1.8, rx: 3 }),
+        pl([[hx1, cy - kr], [hx1 + ks, cy - kr], [hx1 + ks + kr * 0.6, cy], [hx1 + ks, cy + kr], [hx1, cy + kr]], { c: DIM, w: 1 }));
+    }
+    // shank + thread
+    const r = R(d), r3 = R(t.d3), xs = hx2, xt = X(hk + L - b), xe = X(hk + L), ch = Math.min(P * sc, r - r3 + 2);
+    g.push(sv('path', { d: `M${xs},${cy - r} L${xe - ch},${cy - r} L${xe},${cy - r + ch} L${xe},${cy + r - ch} L${xe - ch},${cy + r} L${xs},${cy + r} Z`, fill: '#2b3038', stroke: INK, 'stroke-width': 1.8 }),
+      ln(xt, cy - r, xt, cy + r, { w: 1.4 }), ln(xt, cy - r3, xe - ch * 0.4, cy - r3, { c: ACC, w: 1.2 }), ln(xt, cy + r3, xe - ch * 0.4, cy + r3, { c: ACC, w: 1.2 }),
+      ln(hx1 - 12, cy, xe + 14, cy, { c: DIM, w: 0.8, dash: '10 3 2 3' }));
+    // dimensions
+    g.push(...dimH(hx1, hx2, cy - rr - 20, `k ${mmf(hk)}`, cy - rr),
+      ...dimH(xt, xe, cy - Math.max(rr, r) - 20, `b ${fmt(b)}`, cy - r),
+      ...dimH(hx2, xe, cy + Math.max(rr, r + 18) + 30, `L ${fmt(L)} (length as ordered)`, cy + r, { below: true }),
+      ...dimV(cy - r, cy + r, xe + 24, `Ø${fmt(d)}`, xe),
+      ln(xe - ch - 14, cy - r3 + 1, xe - ch - 14, cy + r3 - 1, { c: ACC, w: 1 }), arrow(xe - ch - 14, cy - r3, 0, -1), arrow(xe - ch - 14, cy + r3, 0, 1),
+      tx(xt + 6, cy + r + 15, `minor d3 Ø${mmf(t.d3)}`, { a: 'start', c: ACC, fs: 11, fw: 600 }),
+      tx(xe - 4, cy - r - 6, `P ${fmt(P, 2)}`, { a: 'end', c: DIM, fs: 11 }));
+    const note = `${head === 'hex' ? 'Hex head ISO 4014 (part thread) / ISO 4017 (full thread)' : 'Socket head cap ISO 4762'}${hw.est ? ' · head proportions estimated for this size' : ''} · thread length b = 2d + 6 (L ≤ 125), 2d + 12 (L ≤ 200), 2d + 25 (longer) · blue = thread minor diameter.`;
+    return [W, Hh, g, note];
+  }
+  if (view === 'clear') {
+    const T = Math.max(1.5 * d, 8), cb = head === 'socket', cbD = CBORE[d] || Math.round(hw.dk + 2), cbH = cb ? d + 0.4 : 0;
+    const sc = Math.min(200 / (T + cbH), 400 / (cbD * 3.2)), cx = 320, top = 60, X = v => cx + v / 2 * sc, Y = v => top + v * sc, half = Math.max(cbD * 1.4, cl[1] * 2.4);
+    const hole = cl[1];
+    // section halves (left and right of hole)
+    for (const sgn of [-1, 1]) {
+      const pts = cb ? [[sgn * half, 0], [sgn * cbD, 0], [sgn * cbD, cbH], [sgn * hole, cbH], [sgn * hole, cbH + T], [sgn * half, cbH + T]]
+        : [[sgn * half, 0], [sgn * hole, 0], [sgn * hole, T], [sgn * half, T]];
+      g.push(sv('polygon', { points: pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(' '), fill: `url(#${hid})`, stroke: INK, 'stroke-width': 1.8 }));
+    }
+    g.push(ln(cx, top - 16, cx, Y(T + cbH) + 16, { c: DIM, w: 0.8, dash: '10 3 2 3' }),
+      ...dimH(X(-hole), X(hole), Y(T + cbH) + 26, `Ø${fmt(hole)} (ISO 273 medium)`, Y(T + cbH), { below: true }),
+      tx(cx, Y(T + cbH) + 62, `fine Ø${fmt(cl[0])} · coarse Ø${fmt(cl[2])}`, { c: DIM, fs: 11 }));
+    if (cb) g.push(...dimH(X(-cbD), X(cbD), top - 18, `Ø${fmt(cbD)} counterbore`, top), ...dimV(Y(0), Y(cbH), X(half) + 26, `${fmt(cbH, 1)} deep`, X(cbD)));
+    g.push(...dimV(Y(cbH), Y(cbH + T), X(-half) - 26, 'plate', X(-half), { left: true }));
+    const note = cb ? `Counterbore from DIN 974-1 for ISO 4762 heads (head Ø${fmt(hw.dk)}, height ${fmt(d)}), depth = head height + 0.4 mm so the head sits just below flush.`
+      : `Through clearance hole, ISO 273. Use medium for general work, fine where the bolt locates parts, coarse for site assembly. Switch Head to socket to see a counterbore.`;
+    return [W, Hh, g, note];
+  }
+  // tapped blind hole
+  const eng = 1.5 * d, depth = eng + 3 * P, tip = t.tap / 2 * Math.tan(31 * Math.PI / 180), Tblk = depth + tip + d * 0.6;
+  const sc = Math.min(200 / Tblk, 300 / (d * 4)), cx = 320, top = 46, X = v => cx + v / 2 * sc, Y = v => top + v * sc, half = d * 2;
+  for (const sgn of [-1, 1]) g.push(sv('polygon', { points: [[sgn * half, 0], [sgn * t.tap, 0], [sgn * t.tap, depth], [0, depth + tip], [0, Tblk], [sgn * half, Tblk]].map(([x, y]) => `${X(x)},${Y(y)}`).join(' '), fill: `url(#${hid})`, stroke: INK, 'stroke-width': 1.8 }));
+  g.push(ln(X(-d), Y(0), X(-d), Y(eng), { c: ACC, w: 1.4 }), ln(X(d), Y(0), X(d), Y(eng), { c: ACC, w: 1.4 }), ln(X(-d), Y(eng), X(d), Y(eng), { c: ACC, w: 1.4 }),
+    ln(cx, top - 14, cx, Y(Tblk) + 10, { c: DIM, w: 0.8, dash: '10 3 2 3' }),
+    ...dimH(X(-d), X(d), top - 18, `M${fmt(d)}${t.P !== (COARSE.find(c => c[0] === d) || [])[1] ? ' × ' + fmt(P, 2) : ''} thread`, top, { c: ACC }),
+    ...dimV(Y(0), Y(eng), X(half) + 26, `${fmt(eng, 1)} full thread (1.5d)`, X(d)),
+    ...dimV(Y(0), Y(depth), X(-half) - 26, `${fmt(depth, 1)} drill depth`, X(-t.tap), { left: true }),
+    ...dimH(X(-t.tap), X(t.tap), Y(Tblk) + 22, `Ø${fmt(t.tap, 2)} tap drill`, Y(depth), { below: true }),
+    tx(X(t.tap) + 10, Y(depth) + 14, '118°', { a: 'start', c: DIM, fs: 11 }));
+  return [W, Hh, g, 'Blind tapped hole. Engagement guide: 1d in steel, 1.5d in cast iron or for the full bolt strength, 2d in aluminium. Drill depth adds about 3 pitches for tap lead-in. Blue = thread major diameter.'];
+}
+
+function drawingCard(getThread) {
+  const st = store.get('tk.draw', { view: 'bolt', head: 'hex' });
+  const svg = sv('svg', { viewBox: '0 0 640 300', role: 'img', 'aria-label': 'Dimensioned drawing' }), note = el('p', { class: 'note' });
+  const seg = (k, opts) => el('div', { class: 'chips' }, opts.map(([v, t]) => el('button', { class: 'chip', 'aria-pressed': String(st[k] === v), text: t,
+    onclick: e => { st[k] = v; [...e.target.parentNode.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.target))); draw(); } })));
+  const wrap = el('div', { class: 'chart-wrap' }, svg);
+  function draw() {
+    store.set('tk.draw', st);
+    const t = getThread();
+    if (!t) { svg.replaceChildren(tx(320, 150, 'Drawings are for metric threads', { c: DIM, fs: 14 })); note.textContent = ''; return; }
+    const [, , g, n] = boltDrawing(t, st.view, st.head);
+    svg.replaceChildren(...g); note.textContent = n + ' Drawn to scale for this size; dimensions in mm.';
+  }
+  const card = el('div', { class: 'card chart-card drawing' },
+    el('div', { class: 'card-head' }, el('h2', { text: 'Reference drawing' })),
+    el('div', { class: 'draw-controls' }, seg('view', [['bolt', 'Bolt'], ['clear', 'Clearance hole'], ['tap', 'Tapped hole']]), seg('head', [['hex', 'Hex head'], ['socket', 'Socket head']])),
+    wrap, note);
+  return { card, draw };
+}
+
+function fitDrawing(D, hole, shaft, cMin, cMax, label) {
+  const [hid, defs] = hatchDefs(), g = [defs], cy = 150, R = 70, hubL = 190, hx = 190, gap = cMin >= 0 ? 5 : cMax <= 0 ? -4 : 1.5;
+  const rs = R - gap; // exaggerated radial gap
+  // shaft (extends left beyond hub)
+  g.push(sv('rect', { x: 30, y: cy - rs, width: hx + hubL + 20 - 30, height: 2 * rs, fill: '#2b3038', stroke: 'var(--series-2)', 'stroke-width': 2, rx: 3 }));
+  // hub section, top and bottom
+  for (const sgn of [-1, 1]) {
+    const y1 = cy + sgn * R, y2 = cy + sgn * (R + 50);
+    g.push(sv('rect', { x: hx, y: Math.min(y1, y2), width: hubL, height: 50, fill: `url(#${hid})`, stroke: ACC, 'stroke-width': 2 }));
+  }
+  if (gap < 0) g.push(tx(hx + hubL / 2, cy - R + 16, 'interference (overlap)', { c: 'var(--text-primary)', fs: 11 }));
+  g.push(ln(14, cy, hx + hubL + 34, cy, { c: DIM, w: 0.8, dash: '10 3 2 3' }),
+    ...dimV(cy - R, cy + R, hx + hubL + 44, `Hole ${hole}`, hx + hubL),
+    ...dimV(cy - rs, cy + rs, 64, `Shaft ${shaft}`, 30, { left: false }),
+    tx(hx + hubL / 2, cy - R - 62, 'Hub (section)', { c: DIM, fs: 11 }), tx(110, cy - rs - 10, 'Shaft', { c: DIM, fs: 11 }),
+    tx(320, 290, label, { c: DIM, fs: 11 }));
+  return g;
+}
+
 function threadTool() {
   const st = store.get('tk.thread', { sys: 'coarse', id: 'M8' });
   const sysSel = el('select', {}, opt('coarse', 'ISO metric coarse', st.sys === 'coarse'), opt('fine', 'ISO metric fine', st.sys === 'fine'), opt('unc', 'Unified coarse (UNC)', st.sys === 'unc'), opt('unf', 'Unified fine (UNF)', st.sys === 'unf'));
   const sizeSel = el('select', {});
   const out = el('div'), tableBox = el('div', { class: 'table-wrap' });
+  const dr = drawingCard(() => { const c = threadSeries(st.sys).find(x => x.id === st.id); return c && c.metric ? c.t : null; });
   function fillSizes() {
     const list = threadSeries(st.sys);
     if (!list.some(x => x.id === st.id)) st.id = list[Math.min(7, list.length - 1)].id;
@@ -332,13 +493,15 @@ function threadTool() {
           : [x.label, u.n, fmt(u.D, 4), fmt(u.d2, 4), fmt(u.d3, 4), fmt(u.As, 4), fmt(u.D - 0.9743 / u.n, 3), fmt(mm(u.D), 2)];
         return el('tr', { class: x.id === st.id ? 'hl' : '', onclick: () => { st.id = x.id; sizeSel.value = x.id; render(); } }, cells.map((c, i) => el('td', { class: i ? 'num' : '', text: c })));
       }))));
+    dr.draw();
   }
   sysSel.addEventListener('change', e => { st.sys = e.target.value; fillSizes(); render(); });
   sizeSel.addEventListener('change', e => { st.id = e.target.value; render(); });
   fillSizes(); render();
   return el('div', { class: 'tk-grid' },
-    el('div', { class: 'card' }, el('div', { class: 'tk-controls' }, field('Thread system', sysSel), field('Size', sizeSel)), out,
+    el('div', { class: 'tk-col' }, el('div', { class: 'card' }, el('div', { class: 'tk-controls' }, field('Thread system', sysSel), field('Size', sizeSel)), out,
       el('p', { class: 'note', text: 'Basic dimensions from the ISO 68 / UN thread profile formulas: d2 = d − 0.6495P, d3 = d − 1.2269P, D1 = d − 1.0825P, As = π/4·((d2 + d3)/2)². Tolerance classes (6g/6H, 2A/2B) make real parts slightly smaller (bolt) or larger (nut).' })),
+      dr.card),
     el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: 'Whole series' }), el('span', { class: 'hint', text: 'tap a row to select' })), tableBox));
 }
 
@@ -395,6 +558,7 @@ function fitsTool() {
   const letSel = el('select', {}, ...LETTERS.map(l => opt(l, l, l === st.letter)));
   const gSel = el('select', {}, ...[5, 6, 7, 8, 9, 10, 11].map(g => opt(g, g, g === st.g)));
   const chips = el('div', { class: 'chips' }), out = el('div'), svg = sv('svg', { viewBox: '0 0 520 260', role: 'img', 'aria-label': 'Tolerance zone diagram' }), notes = el('p', { class: 'note' });
+  const fsvg = sv('svg', { viewBox: '0 0 640 300', role: 'img', 'aria-label': 'Shaft in hole drawing' });
   function renderChips() {
     chips.replaceChildren(...PRESETS.map(([h, l, g, name]) => el('button', { class: 'chip', 'aria-pressed': String(st.hole === +h.slice(1) && st.letter === l && st.g === g),
       text: `${h}/${l}${g} · ${name}`, onclick: () => { st.hole = +h.slice(1); st.letter = l; st.g = g; holeSel.value = st.hole; letSel.value = l; gSel.value = g; render(); } })));
@@ -406,7 +570,7 @@ function fitsTool() {
     const H = { EI: 0, ES: itv(st.hole, D) }, s = shaftLimits(st.letter, st.g, D);
     const cMax = H.ES - s.ei, cMin = H.EI - s.es; // + clearance, − interference (µm)
     const type = cMin >= 0 ? 'Clearance fit' : cMax <= 0 ? 'Interference fit' : 'Transition fit';
-    const mmv = (x) => fmt(D + x / 1000, 3);
+    const mmv = (x) => (D + x / 1000).toFixed(3);
     const preset = PRESETS.find(p => +p[0].slice(1) === st.hole && p[1] === st.letter && p[2] === st.g);
     const fitName = `Ø${fmt(D)} H${st.hole}/${st.letter}${st.g}`;
     out.replaceChildren(el('div', { class: 'tiles' },
@@ -425,6 +589,8 @@ function fitsTool() {
       sv('rect', { x: 300, width: 120, y: Y(s.es), height: Math.max(2, Y(s.ei) - Y(s.es)), fill: 'var(--series-2)', 'fill-opacity': 0.35, stroke: 'var(--series-2)', 'stroke-width': 2, rx: 4 }),
       sv('text', { x: 360, y: Math.min(Y(s.es) - 8, 250), 'text-anchor': 'middle', fill: 'var(--text-primary)', 'font-size': 14, 'font-weight': 600, text: `Shaft ${st.letter}${st.g}` }),
       ...[[H.ES, 120], [H.EI, 120], [s.es, 300], [s.ei, 300]].map(([v, x]) => sv('text', { x: x - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11, text: `${v > 0 ? '+' : ''}${v}` })));
+    fsvg.replaceChildren(...fitDrawing(D, `H${st.hole}  Ø${mmv(H.EI)}–${mmv(H.ES)}`, `${st.letter}${st.g}  Ø${mmv(s.ei)}–${mmv(s.es)}`, cMin, cMax,
+      (cMin >= 0 ? `Clearance fit: ${(cMin / 1000).toFixed(3)} to ${(cMax / 1000).toFixed(3)} mm` : cMax <= 0 ? `Interference fit: ${(-cMax / 1000).toFixed(3)} to ${(-cMin / 1000).toFixed(3)} mm` : `Transition fit: up to ${(-cMin / 1000).toFixed(3)} mm interference or ${(cMax / 1000).toFixed(3)} mm clearance`) + ' · gap exaggerated'));
     const parts = [preset ? `${fitName}: ${preset[4]}` : `${fitName}.`];
     if (cMin < 0) {
       const dT = (Math.abs(cMin) / 1000 + 0.001 * D) / (11.5e-6 * D);
@@ -442,8 +608,9 @@ function fitsTool() {
       el('div', { class: 'card-head' }, el('h2', { text: 'ISO 286 hole-basis fits' })),
       el('div', { class: 'tk-controls' }, field('Nominal size (mm)', dIn), field('Hole', holeSel), field('Shaft deviation', letSel), field('Shaft grade (IT)', gSel)),
       el('div', { class: 'field', style: 'margin:10px 0' }, 'Preferred fits', chips), out, notes),
+    el('div', { class: 'tk-col' }, el('div', { class: 'card chart-card drawing' }, el('div', { class: 'card-head' }, el('h2', { text: 'Shaft and hole' })), el('div', { class: 'chart-wrap' }, fsvg)),
     el('div', { class: 'card chart-card' }, el('div', { class: 'card-head' }, el('h2', { text: 'Tolerance zones (µm)' })), el('div', { class: 'chart-wrap' }, svg),
-      el('p', { class: 'note', text: 'Limits from the ISO 286-1 IT grades and ISO 286-2 fundamental deviations, for sizes up to 500 mm. Check against the standard tables before releasing a drawing.' })));
+      el('p', { class: 'note', text: 'Limits from the ISO 286-1 IT grades and ISO 286-2 fundamental deviations, for sizes up to 500 mm. Check against the standard tables before releasing a drawing.' }))));
 }
 
 // ----- bolt torque and slip (VDI 2230 simplified, EN 1993-1-8 slip resistance) -----

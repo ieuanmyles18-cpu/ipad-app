@@ -231,3 +231,6 @@ table.data tbody tr[class] { cursor: pointer; }
 @media (max-width: 1100px) { .stage { grid-template-columns: minmax(0, 1fr); } }
 /* Pentagon never larger than a comfortable size, even when the layout stacks to one column */
 .chart-card .chart-wrap svg { max-width: 560px; max-height: 58vh; margin: 0 auto; }
+.tk-col { display: grid; gap: 16px; min-width: 0; }
+.draw-controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.chart-card.drawing .chart-wrap svg { max-width: 640px; max-height: none; }
