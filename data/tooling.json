@@ -1,22 +1,174 @@
 {
  "_about": "Tooling, bush and pin materials for the thermal fit tools (CTE in µm/m·K near room temperature to about 100 °C). Typical values unless a source is given; tooling boards vary by grade, so enter the data sheet value with the custom option when you have it.",
  "sources": {
-  "sika-m945": {"title": "SikaBlock M945 product data sheet (PU board): CTE 66 ×10⁻⁶/K ISO 11359, HDT 80 °C ISO 75B (values as quoted from the data sheet; host not reachable from this build)", "url": "https://industry.sika.com/content/dam/dms/deaddconst01/z/SikaBlock%20M945_eng.pdf"},
-  "sika-m976": {"title": "SikaBlock M976 EP product data sheet (epoxy board): CTE 38 ×10⁻⁶/K (as quoted; host not reachable from this build)", "url": "https://industry.sika.com/content/dam/dms/deaddconst01/p/sikablock-m976-ep.pdf"}
+  "sika-m945": {
+   "title": "SikaBlock M945 product data sheet (PU board): CTE 66 ×10⁻⁶/K ISO 11359, HDT 80 °C ISO 75B (values as quoted from the data sheet; host not reachable from this build)",
+   "url": "https://industry.sika.com/content/dam/dms/deaddconst01/z/SikaBlock%20M945_eng.pdf"
+  },
+  "sika-m976": {
+   "title": "SikaBlock M976 EP product data sheet (epoxy board): CTE 38 ×10⁻⁶/K (as quoted; host not reachable from this build)",
+   "url": "https://industry.sika.com/content/dam/dms/deaddconst01/p/sikablock-m976-ep.pdf"
+  },
+  "base-be769": {
+   "title": "Base Materials BE769 high-temperature epoxy tooling board: Tg 180 °C, CTE 39 ×10⁻⁶/K, density about 720 kg/m³ (as quoted from the data sheet; host not reachable from this build)",
+   "url": "https://base-materials.com/products/be769/"
+  },
+  "base-be978": {
+   "title": "Base Materials BE978 epoxy tooling board: Tg 145 °C, CTE 39 ×10⁻⁶/K, density about 680 kg/m³ (as quoted from the data sheet; host not reachable from this build)",
+   "url": "https://base-materials.com/products/be978/"
+  }
  },
  "items": [
-  {"id": "invar36", "name": "Invar 36 (1.3912)", "group": "Tooling metal", "cte": 1.3, "E": 141, "nu": 0.26, "tmax": 300, "note": "Typical 20–100 °C; rises above about 200 °C."},
-  {"id": "tool-steel", "name": "Tool steel (P20 / 1.2311)", "group": "Tooling metal", "cte": 12.0, "E": 205, "nu": 0.3, "tmax": 400},
-  {"id": "bush-steel", "name": "Hardened bush/pin steel (1.7131 case hardened)", "group": "Bush / pin", "cte": 11.5, "E": 210, "nu": 0.3, "tmax": 200, "note": "Typical drill-bush and locating-pin steel."},
-  {"id": "bush-ss", "name": "Stainless bush/pin (1.4305 / 303)", "group": "Bush / pin", "cte": 17.3, "E": 193, "nu": 0.3, "tmax": 400},
-  {"id": "bush-bronze", "name": "Bronze bush (CuSn8)", "group": "Bush / pin", "cte": 18.5, "E": 110, "nu": 0.34, "tmax": 250},
-  {"id": "nickel-ef", "name": "Electroformed nickel", "group": "Tooling metal", "cte": 13.3, "E": 200, "nu": 0.31, "tmax": 300},
-  {"id": "cfrp-qi", "name": "CFRP, quasi-isotropic (typical)", "group": "Composite tool", "cte": 2.5, "E": 50, "nu": 0.3, "tmax": 180, "note": "In-plane, typical carbon/epoxy tooling prepreg. Use the Ply builder option for your own layup."},
-  {"id": "gfrp-qi", "name": "GFRP, woven glass (typical)", "group": "Composite tool", "cte": 13, "E": 22, "nu": 0.15, "tmax": 120, "note": "In-plane, woven E-glass/epoxy."},
-  {"id": "graphite", "name": "Monolithic graphite", "group": "Tooling other", "cte": 3.0, "E": 10, "nu": 0.2, "tmax": 400},
-  {"id": "sika-m945", "name": "SikaBlock M945 (PU board)", "group": "Tooling board", "cte": 66, "E": 2.5, "nu": 0.35, "tmax": 80, "source": "sika-m945", "note": "HDT 80 °C: a master-model board, not for heated cure. E is a typical estimate."},
-  {"id": "sika-m976", "name": "SikaBlock M976 EP (epoxy board)", "group": "Tooling board", "cte": 38, "E": 6, "nu": 0.35, "tmax": 120, "source": "sika-m976", "note": "Max temperature and E are typical estimates, not from the data sheet."},
-  {"id": "board-ht", "name": "High-temperature epoxy board (generic)", "group": "Tooling board", "cte": 40, "E": 6, "nu": 0.35, "tmax": 180, "estimate": true, "note": "Generic: high-temperature epoxy boards are typically 35–55 µm/m·K. Enter your grade's data sheet value."},
-  {"id": "board-pu", "name": "PU modelling board (generic)", "group": "Tooling board", "cte": 60, "E": 2, "nu": 0.35, "tmax": 80, "estimate": true, "note": "Generic: PU boards are typically 50–70 µm/m·K."}
+  {
+   "id": "invar36",
+   "name": "Invar 36 (1.3912)",
+   "group": "Tooling metal",
+   "cte": 1.3,
+   "E": 141,
+   "nu": 0.26,
+   "tmax": 300,
+   "note": "Typical 20–100 °C; rises above about 200 °C."
+  },
+  {
+   "id": "tool-steel",
+   "name": "Tool steel (P20 / 1.2311)",
+   "group": "Tooling metal",
+   "cte": 12.0,
+   "E": 205,
+   "nu": 0.3,
+   "tmax": 400
+  },
+  {
+   "id": "bush-steel",
+   "name": "Hardened bush/pin steel (1.7131 case hardened)",
+   "group": "Bush / pin",
+   "cte": 11.5,
+   "E": 210,
+   "nu": 0.3,
+   "tmax": 200,
+   "note": "Typical drill-bush and locating-pin steel."
+  },
+  {
+   "id": "bush-ss",
+   "name": "Stainless bush/pin (1.4305 / 303)",
+   "group": "Bush / pin",
+   "cte": 17.3,
+   "E": 193,
+   "nu": 0.3,
+   "tmax": 400
+  },
+  {
+   "id": "bush-bronze",
+   "name": "Bronze bush (CuSn8)",
+   "group": "Bush / pin",
+   "cte": 18.5,
+   "E": 110,
+   "nu": 0.34,
+   "tmax": 250
+  },
+  {
+   "id": "nickel-ef",
+   "name": "Electroformed nickel",
+   "group": "Tooling metal",
+   "cte": 13.3,
+   "E": 200,
+   "nu": 0.31,
+   "tmax": 300
+  },
+  {
+   "id": "cfrp-qi",
+   "name": "CFRP, quasi-isotropic (typical)",
+   "group": "Composite tool",
+   "cte": 2.5,
+   "E": 50,
+   "nu": 0.3,
+   "tmax": 180,
+   "note": "In-plane, typical carbon/epoxy tooling prepreg. Use the Ply builder option for your own layup."
+  },
+  {
+   "id": "gfrp-qi",
+   "name": "GFRP, woven glass (typical)",
+   "group": "Composite tool",
+   "cte": 13,
+   "E": 22,
+   "nu": 0.15,
+   "tmax": 120,
+   "note": "In-plane, woven E-glass/epoxy."
+  },
+  {
+   "id": "graphite",
+   "name": "Monolithic graphite",
+   "group": "Tooling other",
+   "cte": 3.0,
+   "E": 10,
+   "nu": 0.2,
+   "tmax": 400
+  },
+  {
+   "id": "base-be769",
+   "name": "Base Materials BE769 (high-temp epoxy board)",
+   "group": "Tooling board",
+   "cte": 39,
+   "E": 2.5,
+   "nu": 0.35,
+   "tmax": 180,
+   "source": "base-be769",
+   "note": "Tg 180 °C (max temperature taken as Tg: check the data sheet's service limit). E is an estimate."
+  },
+  {
+   "id": "base-be978",
+   "name": "Base Materials BE978 (medium-temp epoxy board)",
+   "group": "Tooling board",
+   "cte": 39,
+   "E": 2.5,
+   "nu": 0.35,
+   "tmax": 145,
+   "source": "base-be978",
+   "note": "Tg 145 °C (max temperature taken as Tg: check the data sheet's service limit). E is an estimate."
+  },
+  {
+   "id": "sika-m945",
+   "name": "SikaBlock M945 (PU board)",
+   "group": "Tooling board",
+   "cte": 66,
+   "E": 2.5,
+   "nu": 0.35,
+   "tmax": 80,
+   "source": "sika-m945",
+   "note": "HDT 80 °C: a master-model board, not for heated cure. E is a typical estimate."
+  },
+  {
+   "id": "sika-m976",
+   "name": "SikaBlock M976 EP (epoxy board)",
+   "group": "Tooling board",
+   "cte": 38,
+   "E": 6,
+   "nu": 0.35,
+   "tmax": 120,
+   "source": "sika-m976",
+   "note": "Max temperature and E are typical estimates, not from the data sheet."
+  },
+  {
+   "id": "board-ht",
+   "name": "High-temperature epoxy board (generic)",
+   "group": "Tooling board",
+   "cte": 40,
+   "E": 6,
+   "nu": 0.35,
+   "tmax": 180,
+   "estimate": true,
+   "note": "Generic: high-temperature epoxy boards are typically 35–55 µm/m·K. Enter your grade's data sheet value."
+  },
+  {
+   "id": "board-pu",
+   "name": "PU modelling board (generic)",
+   "group": "Tooling board",
+   "cte": 60,
+   "E": 2,
+   "nu": 0.35,
+   "tmax": 80,
+   "estimate": true,
+   "note": "Generic: PU boards are typically 50–70 µm/m·K."
+  }
  ]
 }

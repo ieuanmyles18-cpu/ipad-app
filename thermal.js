@@ -335,7 +335,7 @@ function bushScenario() {
 }
 
 function pinScenario() {
-  const pin = TH.matPicker('pin.pin', 'bush-steel'), hole = TH.matPicker('pin.hole', 'board-ht', { laminate: true });
+  const pin = TH.matPicker('pin.pin', 'bush-steel'), hole = TH.matPicker('pin.hole', 'base-be769', { laminate: true });
   const tc = TH.tempControls('pin', { T0: 20, Tmin: 20, Tmax: 120, presets: [60, 80, 120, 135, 180], T0label: 'Fit-up temperature (°C)', Tmaxlabel: 'Cure temperature (°C)' });
   const s = store.get('th.pin', { D: 10, pinTol: 'h6', holeTol: 'H7' });
   const D = num(s.D, { min: 0.5 }), pinTol = TH.tolSelect('shaft', s.pinTol), holeTol = TH.tolSelect('hole', s.holeTol);
