@@ -1,0 +1,1479 @@
+{
+  "_about": "Prepreg ply data for the ply builder, and resin-system catalogues. Ply values are RTD lamina properties transcribed from the supplier documents in 'sources'. Toray data is normalised to the stated fibre volume; SHD data is actual (not normalised) with measured cured ply thickness. Supplier data is typical, not design allowables.",
+  "collected": "2026-12-03",
+  "sources": {
+    "toray-tc250": {
+      "title": "Toray TC250 Product Data Sheet",
+      "revision": "v5.2, 2020-08-24",
+      "url": "https://www.toraytac.com/media/486fa8ce-84e3-456e-a128-47208cab070d/eCl39Q/TAC/Documents/Data_sheets/Thermoset/UD%20tapes%20and%20prepregs/TC250_Epoxy_PDS.pdf",
+      "host": "Toray (official)"
+    },
+    "toray-tc275-1": {
+      "title": "Toray TC275-1 Product Data Sheet",
+      "revision": "v3.0, 2020-01-14",
+      "url": "https://www.toraytac.com/media/870a26cd-0cf4-49f7-bda7-af4815cf28b2/3dpSJg/TAC/Documents/Data_sheets/Thermoset/UD%20tapes%20and%20prepregs/TC275-1_Epoxy_PDS.pdf",
+      "host": "Toray (official)"
+    },
+    "toray-tc350-1": {
+      "title": "Toray TC350-1 Product Data Sheet",
+      "revision": "v3.1, 2026-03-13",
+      "url": "https://www.toraytac.com/media/93e60a52-8b78-4e53-85c1-ee0f48e691a0/a6XklQ/TAC/Documents/Data_sheets/Thermoset/UD%20tapes%20and%20prepregs/TC350-1_Epoxy_PDS.pdf",
+      "host": "Toray (official)"
+    },
+    "shd-mtc510": {
+      "title": "SHD MTC510 Epoxy Component Prepreg TDS (UK)",
+      "revision": "SHD/MISC/945, rev. 20 July 2022",
+      "url": "https://shdcomposites.com/assets/prepregs/mtc510-tds-1.pdf",
+      "host": "SHD (official)"
+    },
+    "shd-mtc400-1": {
+      "title": "SHD MTC400-1 TDS (USA)",
+      "revision": "SHDUS/MISC/945, rev. 21 Feb 2023",
+      "url": "https://shdcomposites.com/assets/prepregs/mtc400-1-tds-usa.pdf",
+      "host": "SHD (official)"
+    },
+    "shd-ps200": {
+      "title": "SHD PS200 TDS (USA)",
+      "revision": "SHDUS/MISC/945, rev. 9 Sep 2022",
+      "url": "https://shdcomposites.com/assets/prepregs/ps200-tds-usa.pdf",
+      "host": "SHD (official)"
+    },
+    "shd-frvc411": {
+      "title": "SHD FRVC411 TDS (USA)",
+      "revision": "SHDUS/MISC/945, rev. 19 Aug 2020",
+      "url": "https://shdcomposites.com/assets/prepregs/frvc411-tds-usa.pdf",
+      "host": "SHD (official)"
+    },
+    "shd-psg": {
+      "title": "SHD Product Selector Guide",
+      "revision": "SHD/MISC/918 Iss 11, 2 March 2026",
+      "url": "https://shdcomposites.com/assets/psg/shd_psg_mar26.pdf",
+      "host": "SHD (official)"
+    },
+    "delta-selector": {
+      "title": "Delta Preg product selector (web page)",
+      "revision": "accessed 2026-12-03",
+      "url": "https://www.delta-preg.com/product-selector/",
+      "host": "Delta Preg (official)"
+    },
+    "fibre-typical": {
+      "title": "Typical fibre density published by the fibre manufacturer for this fibre grade",
+      "revision": "-",
+      "url": null,
+      "host": "Not from the prepreg TDS - check against the fibre data sheet"
+    }
+  },
+  "plies": [
+    {
+      "id": "toray-tc275-1-tr50s-ud-177",
+      "supplier": "Toray",
+      "resinSystem": "TC275-1",
+      "reinforcement": {
+        "fibre": "TR50S",
+        "form": "UD tape",
+        "faw_gsm": 150,
+        "fibreDensity_gcc": 1.82,
+        "fibreDensitySource": "fibre-typical"
+      },
+      "resinContent_wt_pct": 35,
+      "fibreVolume_pct": {
+        "value": 60,
+        "basis": "normalised"
+      },
+      "curedPlyThickness_mm": null,
+      "cure": "177 C (350 F) cure",
+      "tgDry_C": 186,
+      "lamina": {
+        "E1_GPa": 146.1,
+        "E2_GPa": 9.7,
+        "G12_GPa": 4.8,
+        "v12": 0.3,
+        "Xt_MPa": 2890,
+        "Xc_MPa": 1628,
+        "Yt_MPa": 48,
+        "Yc_MPa": 248,
+        "S12_MPa": 103
+      },
+      "condition": "RTD (room temperature, dry)",
+      "source": "toray-tc275-1",
+      "v12Source": "assumed 0.30 (typical carbon/epoxy UD; not given in TDS)",
+      "notes": "Grafil TR50S 15K. Xc by ASTM D6641; Yc by ASTM D695; S12 by ASTM D3518. Limited lot data.",
+      "status": "complete"
+    },
+    {
+      "id": "toray-tc275-1-tr50s-ud-135",
+      "supplier": "Toray",
+      "resinSystem": "TC275-1",
+      "reinforcement": {
+        "fibre": "TR50S",
+        "form": "UD tape",
+        "faw_gsm": 150,
+        "fibreDensity_gcc": 1.82,
+        "fibreDensitySource": "fibre-typical"
+      },
+      "resinContent_wt_pct": 35,
+      "fibreVolume_pct": {
+        "value": 60,
+        "basis": "normalised"
+      },
+      "curedPlyThickness_mm": null,
+      "cure": "135 C (275 F) cure",
+      "tgDry_C": 159,
+      "lamina": {
+        "E1_GPa": 152.3,
+        "E2_GPa": 9.7,
+        "G12_GPa": 4.8,
+        "v12": 0.3,
+        "Xt_MPa": 2676,
+        "Xc_MPa": 1531,
+        "Yt_MPa": 41,
+        "Yc_MPa": 241,
+        "S12_MPa": 103
+      },
+      "condition": "RTD (room temperature, dry)",
+      "source": "toray-tc275-1",
+      "v12Source": "assumed 0.30 (typical carbon/epoxy UD; not given in TDS)",
+      "notes": "Grafil TR50S 15K. Xc by ASTM D6641; Yc by ASTM D695; S12 by ASTM D3518. Limited lot data.",
+      "status": "complete"
+    },
+    {
+      "id": "toray-tc250-hts40-ud",
+      "supplier": "Toray",
+      "resinSystem": "TC250",
+      "reinforcement": {
+        "fibre": "HTS40",
+        "form": "UD tape",
+        "faw_gsm": 150,
+        "fibreDensity_gcc": 1.77,
+        "fibreDensitySource": "fibre-typical"
+      },
+      "resinContent_wt_pct": null,
+      "fibreVolume_pct": {
+        "value": 60,
+        "basis": "normalised"
+      },
+      "curedPlyThickness_mm": null,
+      "cure": "130 C (265 F) cure, vacuum bag oven 14.5 psi",
+      "tgDry_C": 140,
+      "lamina": {
+        "E1_GPa": 140,
+        "E2_GPa": 9.8,
+        "G12_GPa": 4.5,
+        "v12": 0.3,
+        "Xt_MPa": 2103,
+        "Xc_MPa": 1731,
+        "Yt_MPa": 56.5,
+        "Yc_MPa": null,
+        "S12_MPa": 92.5
+      },
+      "condition": "RTD (room temperature, dry)",
+      "source": "toray-tc250",
+      "notes": "HTS-40 12K. G12/S12 from +/-45 test (ASTM D3518). Transverse compression (Yc) not given in TDS.",
+      "status": "incomplete"
+    },
+    {
+      "id": "toray-tc250-hts-pw",
+      "supplier": "Toray",
+      "resinSystem": "TC250",
+      "reinforcement": {
+        "fibre": "HTS",
+        "form": "Plain weave (spread tow)",
+        "faw_gsm": 193,
+        "fibreDensity_gcc": 1.77,
+        "fibreDensitySource": "fibre-typical"
+      },
+      "resinContent_wt_pct": null,
+      "fibreVolume_pct": {
+        "value": 60,
+        "basis": "normalised"
+      },
+      "curedPlyThickness_mm": null,
+      "cure": "130 C (265 F) cure, vacuum bag oven 14.5 psi",
+      "tgDry_C": 140,
+      "lamina": {
+        "E1_GPa": 69.6,
+        "E2_GPa": 68.0,
+        "G12_GPa": 4.5,
+        "v12": 0.045,
+        "Xt_MPa": 888,
+        "Xc_MPa": 898,
+        "Yt_MPa": 803,
+        "Yc_MPa": 818,
+        "S12_MPa": 91.7
+      },
+      "condition": "RTD (room temperature, dry)",
+      "source": "toray-tc250",
+      "notes": "HTS 12K PW spread fabric. Limited lot data.",
+      "status": "complete"
+    },
+    {
+      "id": "toray-tc250-7781-glass",
+      "supplier": "Toray",
+      "resinSystem": "TC250",
+      "reinforcement": {
+        "fibre": "E-glass",
+        "form": "7781 8-harness satin",
+        "faw_gsm": 294,
+        "fibreDensity_gcc": 2.58,
+        "fibreDensitySource": "fibre-typical"
+      },
+      "resinContent_wt_pct": 39,
+      "fibreVolume_pct": {
+        "value": 50,
+        "basis": "normalised"
+      },
+      "curedPlyThickness_mm": null,
+      "cure": "130 C (265 F) cure",
+      "tgDry_C": 140,
+      "lamina": {
+        "E1_GPa": 26.2,
+        "E2_GPa": null,
+        "G12_GPa": null,
+        "v12": null,
+        "Xt_MPa": 545,
+        "Xc_MPa": 536,
+        "Yt_MPa": null,
+        "Yc_MPa": null,
+        "S12_MPa": null
+      },
+      "condition": "RTD (room temperature, dry)",
+      "source": "toray-tc250",
+      "notes": "Warp-direction data only; 90 deg and shear properties not given.",
+      "status": "incomplete"
+    },
+    {
+      "id": "toray-tc350-1-im7-ud-177",
+      "supplier": "Toray",
+      "resinSystem": "TC350-1",
+      "reinforcement": {
+        "fibre": "IM7",
+        "form": "UD tape",
+        "faw_gsm": 150,
+        "fibreDensity_gcc": 1.78,
+        "fibreDensitySource": "fibre-typical"
+      },
+      "resinContent_wt_pct": 36,
+      "fibreVolume_pct": {
+        "value": 60,
+        "basis": "normalised"
+      },
+      "curedPlyThickness_mm": null,
+      "cure": "177 C (350 F) vacuum cure",
+      "tgDry_C": 191,
+      "lamina": {
+        "E1_GPa": 160.6,
+        "E2_GPa": 10.3,
+        "G12_GPa": 4.8,
+        "v12": 0.3,
+        "Xt_MPa": 2689,
+        "Xc_MPa": 1731,
+        "Yt_MPa": 68.9,
+        "Yc_MPa": 337,
+        "S12_MPa": 137
+      },
+      "condition": "RTD (room temperature, dry)",
+      "source": "toray-tc350-1",
+      "v12Source": "assumed 0.30 (typical carbon/epoxy UD; not given in TDS)",
+      "notes": "IM-7 12K. Compression by ASTM D695; S12 from +/-45 (ASTM D3518).",
+      "status": "complete"
+    },
+    {
+      "id": "toray-tc350-1-im7-ud-135",
+      "supplier": "Toray",
+      "resinSystem": "TC350-1",
+      "reinforcement": {
+        "fibre": "IM7",
+        "form": "UD tape",
+        "faw_gsm": 150,
+        "fibreDensity_gcc": 1.78,
+        "fibreDensitySource": "fibre-typical"
+      },
+      "resinContent_wt_pct": 36,
+      "fibreVolume_pct": {
+        "value": 60,
+        "basis": "normalised"
+      },
+      "curedPlyThickness_mm": null,
+      "cure": "135 C (275 F) cure",
+      "tgDry_C": 189,
+      "lamina": {
+        "E1_GPa": 149.6,
+        "E2_GPa": 9.0,
+        "G12_GPa": 4.8,
+        "v12": 0.3,
+        "Xt_MPa": 2806,
+        "Xc_MPa": 1758,
+        "Yt_MPa": 94.5,
+        "Yc_MPa": 342,
+        "S12_MPa": 118
+      },
+      "condition": "RTD (room temperature, dry)",
+      "source": "toray-tc350-1",
+      "v12Source": "assumed 0.30 (typical carbon/epoxy UD; not given in TDS)",
+      "notes": "IM-7 12K. Compression by ASTM D695; S12 from +/-45 (ASTM D3518).",
+      "status": "complete"
+    },
+    {
+      "id": "toray-tc350-1-as4c-pw",
+      "supplier": "Toray",
+      "resinSystem": "TC350-1",
+      "reinforcement": {
+        "fibre": "AS4C",
+        "form": "Plain weave 3K",
+        "faw_gsm": 193,
+        "fibreDensity_gcc": 1.78,
+        "fibreDensitySource": "fibre-typical"
+      },
+      "resinContent_wt_pct": null,
+      "fibreVolume_pct": {
+        "value": 60,
+        "basis": "normalised"
+      },
+      "curedPlyThickness_mm": null,
+      "cure": "177 C (350 F) cure",
+      "tgDry_C": 191,
+      "lamina": {
+        "E1_GPa": 62.1,
+        "E2_GPa": null,
+        "G12_GPa": null,
+        "v12": null,
+        "Xt_MPa": 958,
+        "Xc_MPa": 869,
+        "Yt_MPa": null,
+        "Yc_MPa": null,
+        "S12_MPa": null
+      },
+      "condition": "RTD (room temperature, dry)",
+      "source": "toray-tc350-1",
+      "notes": "Warp-direction data only.",
+      "status": "incomplete"
+    },
+    {
+      "id": "shd-mtc510-t300-2x2t-200",
+      "supplier": "SHD",
+      "resinSystem": "MTC510",
+      "reinforcement": {
+        "fibre": "T300",
+        "form": "2x2 twill 3K",
+        "faw_gsm": 200,
+        "fibreDensity_gcc": 1.76,
+        "fibreDensitySource": "fibre-typical"
+      },
+      "resinContent_wt_pct": 42,
+      "fibreVolume_pct": {
+        "value": 49.41,
+        "basis": "measured"
+      },
+      "curedPlyThickness_mm": 0.237,
+      "cure": "15 min at 85 C + 1 h at 120 C, autoclave 6 bar",
+      "tgDry_C": 127,
+      "lamina": {
+        "E1_GPa": 55.7,
+        "E2_GPa": 56.7,
+        "G12_GPa": 3.42,
+        "v12": 0.05,
+        "Xt_MPa": 634,
+        "Xc_MPa": 683,
+        "Yt_MPa": 680,
+        "Yc_MPa": 691,
+        "S12_MPa": 65.3
+      },
+      "condition": "RTD (room temperature, dry)",
+      "source": "shd-mtc510",
+      "notes": "Actual test results, not normalised. Tested at 21 C. S12 is the 5%-strain value (ISO 14129). Ultimate shear 115 MPa. Product code MTC510-C200T-HS-3K-42%RW.",
+      "status": "complete"
+    },
+    {
+      "id": "shd-mtc400-1-2x2t-200",
+      "supplier": "SHD",
+      "resinSystem": "MTC400-1",
+      "reinforcement": {
+        "fibre": "HTS",
+        "form": "2x2 twill 6K",
+        "faw_gsm": 200,
+        "fibreDensity_gcc": 1.77,
+        "fibreDensitySource": "fibre-typical"
+      },
+      "resinContent_wt_pct": 42,
+      "fibreVolume_pct": {
+        "value": 48.79,
+        "basis": "measured"
+      },
+      "curedPlyThickness_mm": 0.225,
+      "cure": "Initial cure per TDS, autoclave",
+      "tgDry_C": 154,
+      "lamina": {
+        "E1_GPa": 67.0,
+        "E2_GPa": 66.5,
+        "G12_GPa": 4.0,
+        "v12": 0.07,
+        "Xt_MPa": 981,
+        "Xc_MPa": 737,
+        "Yt_MPa": 893,
+        "Yc_MPa": 765,
+        "S12_MPa": 95.9
+      },
+      "condition": "RTD (room temperature, dry)",
+      "source": "shd-mtc400-1",
+      "notes": "Actual test results, not normalised. Tested at 21 C. S12 is the 5%-strain value (ISO 14129). Fibre grade not named in TDS (density assumed HTS-class). Tg 309 F onset. Ultimate shear 118.6 MPa.",
+      "status": "complete"
+    },
+    {
+      "id": "shd-ps200-t300-2x2t-200",
+      "supplier": "SHD",
+      "resinSystem": "PS200",
+      "reinforcement": {
+        "fibre": "T300",
+        "form": "2x2 twill 3K",
+        "faw_gsm": 200,
+        "fibreDensity_gcc": 1.76,
+        "fibreDensitySource": "fibre-typical"
+      },
+      "resinContent_wt_pct": 42,
+      "fibreVolume_pct": {
+        "value": 54.99,
+        "basis": "measured"
+      },
+      "curedPlyThickness_mm": 0.21,
+      "cure": "15 min at 91 C + 3 h at 99 C, autoclave 6 bar",
+      "tgDry_C": 78,
+      "lamina": {
+        "E1_GPa": 63.3,
+        "E2_GPa": 62.0,
+        "G12_GPa": 3.54,
+        "v12": 0.03,
+        "Xt_MPa": 752,
+        "Xc_MPa": 604,
+        "Yt_MPa": 665,
+        "Yc_MPa": 537,
+        "S12_MPa": 56.5
+      },
+      "condition": "RTD (room temperature, dry)",
+      "source": "shd-ps200",
+      "notes": "Actual test results, not normalised. Tested at 21 C. S12 is the 5%-strain value (ISO 14129). Bio-derived flame-retardant (UL94 V0). Tg is after initial cure; up to 280 C onset after post cure (PSG). Ultimate shear 68.7 MPa.",
+      "status": "complete"
+    },
+    {
+      "id": "shd-frvc411-g300-8hs",
+      "supplier": "SHD",
+      "resinSystem": "FRVC411",
+      "reinforcement": {
+        "fibre": "E-glass",
+        "form": "8-harness satin",
+        "faw_gsm": 300,
+        "fibreDensity_gcc": 2.58,
+        "fibreDensitySource": "fibre-typical"
+      },
+      "resinContent_wt_pct": 42,
+      "fibreVolume_pct": null,
+      "curedPlyThickness_mm": null,
+      "cure": "1 h at 120 C, autoclave 6 bar",
+      "tgDry_C": 155,
+      "lamina": {
+        "E1_GPa": null,
+        "E2_GPa": null,
+        "G12_GPa": null,
+        "v12": null,
+        "Xt_MPa": null,
+        "Xc_MPa": null,
+        "Yt_MPa": null,
+        "Yc_MPa": null,
+        "S12_MPa": null
+      },
+      "condition": "RTD (room temperature, dry)",
+      "source": "shd-frvc411",
+      "notes": "Only flexural (634 MPa, 20.3 GPa) and ILSS (66.6 MPa) given. Tg from PSG (max onset).",
+      "status": "incomplete"
+    }
+  ],
+  "resinSystems": [
+    {
+      "supplier": "SHD",
+      "resin": "LTC102",
+      "description": "Epoxy carbon/glass tooling",
+      "outlife_days_20C": 3,
+      "cureTemp_C": "30-65",
+      "tgOnsetMax_C": 214,
+      "tgPeakMax_C": 232,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "LTC210",
+      "description": "Epoxy carbon/glass tooling",
+      "outlife_days_20C": 4,
+      "cureTemp_C": "45-70",
+      "tgOnsetMax_C": 202,
+      "tgPeakMax_C": 221,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "LTC216-3",
+      "description": "Epoxy carbon/glass tooling (aerospace)",
+      "outlife_days_20C": 8,
+      "cureTemp_C": "45-70",
+      "tgOnsetMax_C": 218,
+      "tgPeakMax_C": 242,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "LTC410",
+      "description": "Epoxy long outlife tooling, toughened",
+      "outlife_days_20C": 21,
+      "cureTemp_C": "65-80",
+      "tgOnsetMax_C": 192,
+      "tgPeakMax_C": 218,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "LTC400",
+      "description": "Epoxy extra long outlife tooling",
+      "outlife_days_20C": 30,
+      "cureTemp_C": "65-80",
+      "tgOnsetMax_C": 207,
+      "tgPeakMax_C": 228,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "OTS65",
+      "description": "Epoxy oven-cure tooling",
+      "outlife_days_20C": 21,
+      "cureTemp_C": "65-90",
+      "tgOnsetMax_C": 129,
+      "tgPeakMax_C": 143,
+      "process": "Oven",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "BMI-1SC",
+      "description": "BMI tooling and component",
+      "outlife_days_20C": 30,
+      "cureTemp_C": "185",
+      "tgOnsetMax_C": 350,
+      "tgPeakMax_C": 355,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "LTC250-2XL",
+      "description": "Low temp cure component, toughened",
+      "outlife_days_20C": 5,
+      "cureTemp_C": "50-75",
+      "tgOnsetMax_C": 130,
+      "tgPeakMax_C": 144,
+      "process": "Autoclave/Oven",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "MTC575",
+      "description": "Med temp cure, premium cosmetic",
+      "outlife_days_20C": 30,
+      "cureTemp_C": "80-120",
+      "tgOnsetMax_C": 136,
+      "tgPeakMax_C": 149,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "MTC510",
+      "description": "Med temp cure, cosmetic and general purpose",
+      "outlife_days_20C": 30,
+      "cureTemp_C": "80-120",
+      "tgOnsetMax_C": 131,
+      "tgPeakMax_C": 148,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "MTE500",
+      "description": "Multi-purpose component system",
+      "outlife_days_20C": 60,
+      "cureTemp_C": "120",
+      "tgOnsetMax_C": 140,
+      "tgPeakMax_C": 155,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "MTC275",
+      "description": "Med temp cure, out of autoclave",
+      "outlife_days_20C": 30,
+      "cureTemp_C": "80-120",
+      "tgOnsetMax_C": 121,
+      "tgPeakMax_C": 135,
+      "process": "Autoclave/Oven",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "MTC475",
+      "description": "Med temp cure, high service cosmetic, toughened",
+      "outlife_days_20C": 30,
+      "cureTemp_C": "80-120",
+      "tgOnsetMax_C": 190,
+      "tgPeakMax_C": 206,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "MTC811",
+      "description": "Med temp cure, core bondable, highly toughened",
+      "outlife_days_20C": 60,
+      "cureTemp_C": "90-120",
+      "tgOnsetMax_C": 121,
+      "tgPeakMax_C": 128,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "MTC400",
+      "description": "Med temp cure, high temp structural (service to ~180 C), toughened",
+      "outlife_days_20C": 30,
+      "cureTemp_C": "80-135",
+      "tgOnsetMax_C": 227,
+      "tgPeakMax_C": 238,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "MTC400-1",
+      "description": "Med temp cure, high temp structural (service to ~150 C), toughened",
+      "outlife_days_20C": 30,
+      "cureTemp_C": "80-135",
+      "tgOnsetMax_C": 207,
+      "tgPeakMax_C": 224,
+      "process": "Autoclave/Oven/Press",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "MTC412",
+      "description": "High temp service, out of autoclave, toughened",
+      "outlife_days_20C": 30,
+      "cureTemp_C": "80-150",
+      "tgOnsetMax_C": 170,
+      "tgPeakMax_C": 190,
+      "process": "Autoclave/Oven",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "MTC700",
+      "description": "High temp structural, highly toughened",
+      "outlife_days_20C": 30,
+      "cureTemp_C": "135",
+      "tgOnsetMax_C": 203,
+      "tgPeakMax_C": 212,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "VTC401",
+      "description": "Fast cure component, core bondable",
+      "outlife_days_20C": 21,
+      "cureTemp_C": "65-140",
+      "tgOnsetMax_C": 130,
+      "tgPeakMax_C": 139,
+      "process": "Autoclave/Oven/Press",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "VTC410",
+      "description": "Fast cure component, toughened",
+      "outlife_days_20C": 21,
+      "cureTemp_C": "65-140",
+      "tgOnsetMax_C": 190,
+      "tgPeakMax_C": 206,
+      "process": "Autoclave/Oven/Press",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "VTC212",
+      "description": "Surfacing system, out of autoclave, toughened",
+      "outlife_days_20C": 21,
+      "cureTemp_C": "65-120",
+      "tgOnsetMax_C": 135,
+      "tgPeakMax_C": 140,
+      "process": "Oven",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "APS75",
+      "description": "Autoclave panel system",
+      "outlife_days_20C": 21,
+      "cureTemp_C": "65-130",
+      "tgOnsetMax_C": 170,
+      "tgPeakMax_C": 191,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "OPS75",
+      "description": "Oven panel system",
+      "outlife_days_20C": 21,
+      "cureTemp_C": "65-130",
+      "tgOnsetMax_C": 140,
+      "tgPeakMax_C": 160,
+      "process": "Autoclave/Oven",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "HTC400",
+      "description": "High temp cure, high service temp",
+      "outlife_days_20C": 30,
+      "cureTemp_C": "180",
+      "tgOnsetMax_C": 263,
+      "tgPeakMax_C": 272,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "CEL100-1",
+      "description": "Cyanate ester, low temp cure",
+      "outlife_days_20C": 2,
+      "cureTemp_C": "70-90",
+      "tgOnsetMax_C": 296,
+      "tgPeakMax_C": 311,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "CEM100",
+      "description": "Cyanate ester, very high service temp",
+      "outlife_days_20C": 21,
+      "cureTemp_C": "120-135",
+      "tgOnsetMax_C": 345,
+      "tgPeakMax_C": 400,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "CEM160",
+      "description": "Cyanate ester, high service temp, on UD",
+      "outlife_days_20C": 21,
+      "cureTemp_C": "120-135",
+      "tgOnsetMax_C": 275,
+      "tgPeakMax_C": 300,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "FRVC411",
+      "description": "Flame retardant, core bondable, toughened",
+      "outlife_days_20C": 21,
+      "cureTemp_C": "65-140",
+      "tgOnsetMax_C": 155,
+      "tgPeakMax_C": 176,
+      "process": "Autoclave/Oven/Press",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "MTC510FRB",
+      "description": "Flame retardant, med temp cure",
+      "outlife_days_20C": 30,
+      "cureTemp_C": "80-120",
+      "tgOnsetMax_C": 130,
+      "tgPeakMax_C": 148,
+      "process": "Autoclave",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "PS200",
+      "description": "Flame retardant, bio-based",
+      "outlife_days_20C": 21,
+      "cureTemp_C": "100-130",
+      "tgOnsetMax_C": 280,
+      "tgPeakMax_C": 330,
+      "process": "Consult SHD",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "SHD",
+      "resin": "FR308",
+      "description": "Flame retardant, bio-based (interiors)",
+      "outlife_days_20C": 21,
+      "cureTemp_C": "100-130",
+      "tgOnsetMax_C": 142,
+      "tgPeakMax_C": 181,
+      "process": "Consult SHD",
+      "source": "shd-psg",
+      "note": "Max Tg values, possibly after post cure (PSG footnote)."
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "BT080",
+      "category": "Prepreg",
+      "cureTemp_C": "80-120",
+      "tgRange_C": "90-140",
+      "process": "OoA",
+      "markets": [
+        "Marine"
+      ],
+      "applications": [
+        "Structural"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "BT080",
+      "category": "Prepreg",
+      "cureTemp_C": "80-120",
+      "tgRange_C": "90-140",
+      "process": "Autoclave",
+      "markets": [
+        "Marine"
+      ],
+      "applications": [
+        "Structural"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT121H",
+      "category": "Prepreg",
+      "cureTemp_C": "80-135",
+      "tgRange_C": "80-120",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive",
+        "Life innovation",
+        "Sports and Leisure"
+      ],
+      "applications": [
+        "Exterior",
+        "Interior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT121P",
+      "category": "Prepreg",
+      "cureTemp_C": "80-135",
+      "tgRange_C": "90-120",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive",
+        "Life innovation",
+        "Sports and Leisure"
+      ],
+      "applications": [
+        "Exterior",
+        "Interior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT121R",
+      "category": "Prepreg",
+      "cureTemp_C": "80-135",
+      "tgRange_C": "80-120",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive",
+        "Life innovation"
+      ],
+      "applications": [
+        "Exterior",
+        "Interior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT121R",
+      "category": "Prepreg",
+      "cureTemp_C": "150",
+      "tgRange_C": "120",
+      "process": "Press moulding",
+      "markets": [
+        "Automotive"
+      ],
+      "applications": [
+        "Exterior",
+        "Interior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT151HE",
+      "category": "Prepreg",
+      "cureTemp_C": "120 - 135",
+      "tgRange_C": "175 max",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive"
+      ],
+      "applications": [
+        "Exterior",
+        "Interior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT151RE",
+      "category": "Prepreg",
+      "cureTemp_C": "135 - 150",
+      "tgRange_C": "160 max",
+      "process": "Press moulding",
+      "markets": [
+        "Automotive"
+      ],
+      "applications": [
+        "Exterior",
+        "Interior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT150",
+      "category": "Prepreg",
+      "cureTemp_C": "120-135",
+      "tgRange_C": "130-140",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive",
+        "Sports and Leisure"
+      ],
+      "applications": [
+        "Exterior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT150",
+      "category": "Prepreg",
+      "cureTemp_C": "135-150",
+      "tgRange_C": "130-140",
+      "process": "Press moulding",
+      "markets": [
+        "Automotive",
+        "Sports and Leisure"
+      ],
+      "applications": [
+        "Exterior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "FS011",
+      "category": "Surface film",
+      "cureTemp_C": "80-135",
+      "tgRange_C": "NA",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive"
+      ],
+      "applications": [
+        "Exterior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "FS011",
+      "category": "Surface film",
+      "cureTemp_C": "135-150",
+      "tgRange_C": "NA",
+      "process": "Press moulding",
+      "markets": [
+        "Automotive"
+      ],
+      "applications": [
+        "Exterior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT806R",
+      "category": "Prepreg",
+      "cureTemp_C": "65-120",
+      "tgRange_C": "70-130",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive"
+      ],
+      "applications": [
+        "Interior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT806R",
+      "category": "Prepreg",
+      "cureTemp_C": "120-135",
+      "tgRange_C": "120",
+      "process": "Press moulding",
+      "markets": [
+        "Automotive"
+      ],
+      "applications": [
+        "Interior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT100H",
+      "category": "Prepreg",
+      "cureTemp_C": "80-120",
+      "tgRange_C": "90-105",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive",
+        "Life innovation",
+        "Sports and Leisure"
+      ],
+      "applications": [
+        "Interior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT140RS",
+      "category": "Prepreg",
+      "cureTemp_C": "135-150",
+      "tgRange_C": "125-150",
+      "process": "Press moulding",
+      "markets": [
+        "Automotive",
+        "Sports and Leisure"
+      ],
+      "applications": [
+        "Interior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT120",
+      "category": "Prepreg",
+      "cureTemp_C": "100-135",
+      "tgRange_C": "110-125",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive",
+        "Life innovation",
+        "Motorsport"
+      ],
+      "applications": [
+        "Structural"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT124",
+      "category": "Prepreg",
+      "cureTemp_C": "120-135",
+      "tgRange_C": "110-140",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive",
+        "Life innovation",
+        "Motorsport"
+      ],
+      "applications": [
+        "Structural"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT190",
+      "category": "Prepreg",
+      "cureTemp_C": "75-135",
+      "tgRange_C": "110-200",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive",
+        "Motorsport"
+      ],
+      "applications": [
+        "Heat managment",
+        "Structural"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT195N",
+      "category": "Prepreg",
+      "cureTemp_C": "80-135",
+      "tgRange_C": "105-195",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive"
+      ],
+      "applications": [
+        "Heat managment"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT197",
+      "category": "Prepreg",
+      "cureTemp_C": "80-150",
+      "tgRange_C": "110-200",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive",
+        "Motorsport"
+      ],
+      "applications": [
+        "Heat managment",
+        "Structural"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "AX003",
+      "category": "Adhesive film",
+      "cureTemp_C": "65-135",
+      "tgRange_C": "120",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive"
+      ],
+      "applications": [],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "Kordo",
+      "category": "Edging system",
+      "cureTemp_C": "",
+      "tgRange_C": "",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive"
+      ],
+      "applications": [],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "TR23",
+      "category": "Prepreg",
+      "cureTemp_C": "45-60",
+      "tgRange_C": "205",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive",
+        "Motorsport"
+      ],
+      "applications": [
+        "Tooling"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "TR25",
+      "category": "Prepreg",
+      "cureTemp_C": "45-60",
+      "tgRange_C": "195",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive",
+        "Motorsport"
+      ],
+      "applications": [
+        "Tooling"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "TR33S",
+      "category": "Prepreg",
+      "cureTemp_C": "45-60",
+      "tgRange_C": "215",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive",
+        "Motorsport"
+      ],
+      "applications": [
+        "Tooling"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "TR43",
+      "category": "Prepreg",
+      "cureTemp_C": "45-60",
+      "tgRange_C": "250",
+      "process": "Autoclave",
+      "markets": [
+        "Automotive",
+        "Motorsport"
+      ],
+      "applications": [
+        "Tooling"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT01CN",
+      "category": "Prepreg",
+      "cureTemp_C": "80-150",
+      "tgRange_C": "110-355",
+      "process": "Autoclave",
+      "markets": [
+        "Motorsport"
+      ],
+      "applications": [
+        "Heat managment"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT12CN",
+      "category": "Prepreg",
+      "cureTemp_C": "125-150",
+      "tgRange_C": "160-350",
+      "process": "Autoclave",
+      "markets": [
+        "Motorsport"
+      ],
+      "applications": [
+        "Heat managment"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT350CN",
+      "category": "Prepreg",
+      "cureTemp_C": "80-135",
+      "tgRange_C": "110-355",
+      "process": "Autoclave",
+      "markets": [
+        "Motorsport"
+      ],
+      "applications": [
+        "Heat managment"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT132RA",
+      "category": "Prepreg",
+      "cureTemp_C": "80-135",
+      "tgRange_C": "155*",
+      "process": "Autoclave",
+      "markets": [
+        "Motorsport"
+      ],
+      "applications": [
+        "Exterior"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "FR160",
+      "category": "Prepreg",
+      "cureTemp_C": "80-160",
+      "tgRange_C": "100-160",
+      "process": "Autoclave",
+      "markets": [
+        "Aero and Train"
+      ],
+      "applications": [
+        "Interior",
+        "Structural"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "FR161",
+      "category": "Prepreg",
+      "cureTemp_C": "80-160",
+      "tgRange_C": "125-170",
+      "process": "Autoclave",
+      "markets": [
+        "Aero and Train"
+      ],
+      "applications": [
+        "Interior",
+        "Structural"
+      ],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT806R",
+      "category": "Prepreg",
+      "cureTemp_C": "80-135",
+      "tgRange_C": "80-120",
+      "process": "Autoclave",
+      "markets": [
+        "Life innovation",
+        "Sports and Leisure"
+      ],
+      "applications": [],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT806R",
+      "category": "Prepreg",
+      "cureTemp_C": "80-135",
+      "tgRange_C": "80-120",
+      "process": "OoA",
+      "markets": [
+        "Life innovation",
+        "Sports and Leisure"
+      ],
+      "applications": [],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT102T",
+      "category": "Prepreg",
+      "cureTemp_C": "120-135",
+      "tgRange_C": "120-130*",
+      "process": "Autoclave",
+      "markets": [
+        "Life innovation",
+        "Sports and Leisure"
+      ],
+      "applications": [],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT108B",
+      "category": "Prepreg",
+      "cureTemp_C": "120-135",
+      "tgRange_C": "125-140*",
+      "process": "Autoclave",
+      "markets": [
+        "Life innovation",
+        "Sports and Leisure"
+      ],
+      "applications": [],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT130EN",
+      "category": "Prepreg",
+      "cureTemp_C": "135 - 150",
+      "tgRange_C": "130 max",
+      "process": "Press moulding",
+      "markets": [
+        "Sports and Leisure"
+      ],
+      "applications": [],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT120",
+      "category": "Prepreg",
+      "cureTemp_C": "100-135",
+      "tgRange_C": "110-125",
+      "process": "OoA",
+      "markets": [
+        "Life innovation"
+      ],
+      "applications": [],
+      "source": "delta-selector"
+    },
+    {
+      "supplier": "Delta Preg",
+      "resin": "DT124",
+      "category": "Prepreg",
+      "cureTemp_C": "120-135",
+      "tgRange_C": "110-140",
+      "process": "OoA",
+      "markets": [
+        "Life innovation"
+      ],
+      "applications": [],
+      "source": "delta-selector"
+    }
+  ]
+}
