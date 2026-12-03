@@ -1,0 +1,456 @@
+{
+ "_about": "Fastener materials and property classes. Strengths are the standard minimum values; corrosion is a qualitative 1–5 rating. Compiled from the standards named; verify before design use.",
+ "items": [
+  {
+   "id": "iso-4.6",
+   "name": "Steel class 4.6",
+   "group": "Carbon steel",
+   "standard": "ISO 898-1",
+   "properties": {
+    "tensile_MPa": {
+     "value": 400,
+     "unit": "MPa",
+     "conditions": "Minimum tensile strength Rm, ISO 898-1"
+    },
+    "yield_MPa": {
+     "value": 240,
+     "unit": "MPa",
+     "conditions": "Minimum lower yield strength ReL, ISO 898-1"
+    },
+    "elongation_pct": {
+     "value": 22,
+     "unit": "%",
+     "conditions": "Minimum elongation after fracture A, ISO 898-1"
+    },
+    "corrosion": {
+     "value": 1,
+     "unit": "rating 1–5",
+     "conditions": "Qualitative rating: uncoated carbon or alloy steel: rusts without plating or coating. Coatings and galvanic contact change this."
+    },
+    "density_gcc": {
+     "value": 7.85,
+     "unit": "g/cm³",
+     "conditions": "Typical density of the alloy"
+    },
+    "proof_MPa": {
+     "value": 225,
+     "unit": "MPa",
+     "conditions": "Proof stress Sp, ISO 898-1"
+    }
+   },
+   "notes": "Low-carbon general-purpose bolts and studs."
+  },
+  {
+   "id": "iso-5.6",
+   "name": "Steel class 5.6",
+   "group": "Carbon steel",
+   "standard": "ISO 898-1",
+   "properties": {
+    "tensile_MPa": {
+     "value": 500,
+     "unit": "MPa",
+     "conditions": "Minimum tensile strength Rm, ISO 898-1"
+    },
+    "yield_MPa": {
+     "value": 300,
+     "unit": "MPa",
+     "conditions": "Minimum lower yield strength ReL, ISO 898-1"
+    },
+    "elongation_pct": {
+     "value": 20,
+     "unit": "%",
+     "conditions": "Minimum elongation after fracture A, ISO 898-1"
+    },
+    "corrosion": {
+     "value": 1,
+     "unit": "rating 1–5",
+     "conditions": "Qualitative rating: uncoated carbon or alloy steel: rusts without plating or coating. Coatings and galvanic contact change this."
+    },
+    "density_gcc": {
+     "value": 7.85,
+     "unit": "g/cm³",
+     "conditions": "Typical density of the alloy"
+    },
+    "proof_MPa": {
+     "value": 280,
+     "unit": "MPa",
+     "conditions": "Proof stress Sp, ISO 898-1"
+    }
+   },
+   "notes": ""
+  },
+  {
+   "id": "iso-8.8",
+   "name": "Steel class 8.8",
+   "group": "Alloy steel",
+   "standard": "ISO 898-1 (d ≤ 16 mm)",
+   "properties": {
+    "tensile_MPa": {
+     "value": 800,
+     "unit": "MPa",
+     "conditions": "Minimum tensile strength Rm, ISO 898-1 (d ≤ 16 mm)"
+    },
+    "yield_MPa": {
+     "value": 640,
+     "unit": "MPa",
+     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 898-1 (d ≤ 16 mm)"
+    },
+    "elongation_pct": {
+     "value": 12,
+     "unit": "%",
+     "conditions": "Minimum elongation after fracture A, ISO 898-1"
+    },
+    "corrosion": {
+     "value": 1,
+     "unit": "rating 1–5",
+     "conditions": "Qualitative rating: uncoated carbon or alloy steel: rusts without plating or coating. Coatings and galvanic contact change this."
+    },
+    "density_gcc": {
+     "value": 7.85,
+     "unit": "g/cm³",
+     "conditions": "Typical density of the alloy"
+    },
+    "proof_MPa": {
+     "value": 580,
+     "unit": "MPa",
+     "conditions": "Proof stress Sp, ISO 898-1 (d ≤ 16 mm)"
+    }
+   },
+   "notes": "Quenched and tempered: the default structural and machine bolt. Above M16: Rm 830, Rp0.2 660, Sp 600 MPa."
+  },
+  {
+   "id": "iso-10.9",
+   "name": "Steel class 10.9",
+   "group": "Alloy steel",
+   "standard": "ISO 898-1",
+   "properties": {
+    "tensile_MPa": {
+     "value": 1040,
+     "unit": "MPa",
+     "conditions": "Minimum tensile strength Rm, ISO 898-1"
+    },
+    "yield_MPa": {
+     "value": 940,
+     "unit": "MPa",
+     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 898-1"
+    },
+    "elongation_pct": {
+     "value": 9,
+     "unit": "%",
+     "conditions": "Minimum elongation after fracture A, ISO 898-1"
+    },
+    "corrosion": {
+     "value": 1,
+     "unit": "rating 1–5",
+     "conditions": "Qualitative rating: uncoated carbon or alloy steel: rusts without plating or coating. Coatings and galvanic contact change this."
+    },
+    "density_gcc": {
+     "value": 7.85,
+     "unit": "g/cm³",
+     "conditions": "Typical density of the alloy"
+    },
+    "proof_MPa": {
+     "value": 830,
+     "unit": "MPa",
+     "conditions": "Proof stress Sp, ISO 898-1"
+    }
+   },
+   "notes": "High-strength preloaded joints. Zinc electroplating risks hydrogen embrittlement: prefer zinc flake coatings."
+  },
+  {
+   "id": "iso-12.9",
+   "name": "Steel class 12.9",
+   "group": "Alloy steel",
+   "standard": "ISO 898-1",
+   "properties": {
+    "tensile_MPa": {
+     "value": 1220,
+     "unit": "MPa",
+     "conditions": "Minimum tensile strength Rm, ISO 898-1"
+    },
+    "yield_MPa": {
+     "value": 1100,
+     "unit": "MPa",
+     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 898-1"
+    },
+    "elongation_pct": {
+     "value": 8,
+     "unit": "%",
+     "conditions": "Minimum elongation after fracture A, ISO 898-1"
+    },
+    "corrosion": {
+     "value": 1,
+     "unit": "rating 1–5",
+     "conditions": "Qualitative rating: uncoated carbon or alloy steel: rusts without plating or coating. Coatings and galvanic contact change this."
+    },
+    "density_gcc": {
+     "value": 7.85,
+     "unit": "g/cm³",
+     "conditions": "Typical density of the alloy"
+    },
+    "proof_MPa": {
+     "value": 970,
+     "unit": "MPa",
+     "conditions": "Proof stress Sp, ISO 898-1"
+    }
+   },
+   "notes": "Socket head cap screws. Sensitive to hydrogen embrittlement and stress corrosion: avoid electroplating."
+  },
+  {
+   "id": "iso-a2-50",
+   "name": "Stainless A2-50",
+   "group": "Stainless steel",
+   "standard": "ISO 3506-1",
+   "properties": {
+    "tensile_MPa": {
+     "value": 500,
+     "unit": "MPa",
+     "conditions": "Minimum tensile strength Rm, ISO 3506-1"
+    },
+    "yield_MPa": {
+     "value": 210,
+     "unit": "MPa",
+     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 3506-1"
+    },
+    "elongation_pct": {
+     "value": 40,
+     "unit": "%",
+     "conditions": "ISO 3506-1 gives 0.6d (mm) on the bolt, not a percentage; typical for annealed 304",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "ISO 3506-1 gives 0.6d (mm) on the bolt, not a percentage; typical for annealed 304"
+    },
+    "corrosion": {
+     "value": 4,
+     "unit": "rating 1–5",
+     "conditions": "Qualitative rating: good: indoor and normal outdoor air. Coatings and galvanic contact change this."
+    },
+    "density_gcc": {
+     "value": 7.9,
+     "unit": "g/cm³",
+     "conditions": "Typical density of the alloy"
+    }
+   },
+   "notes": "Austenitic 304-type, annealed (soft). Non-magnetic; good in normal air."
+  },
+  {
+   "id": "iso-a2-70",
+   "name": "Stainless A2-70",
+   "group": "Stainless steel",
+   "standard": "ISO 3506-1",
+   "properties": {
+    "tensile_MPa": {
+     "value": 700,
+     "unit": "MPa",
+     "conditions": "Minimum tensile strength Rm, ISO 3506-1"
+    },
+    "yield_MPa": {
+     "value": 450,
+     "unit": "MPa",
+     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 3506-1"
+    },
+    "elongation_pct": {
+     "value": 25,
+     "unit": "%",
+     "conditions": "ISO 3506-1 gives 0.4d (mm) on the bolt, not a percentage; typical for cold-worked 304",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "ISO 3506-1 gives 0.4d (mm) on the bolt, not a percentage; typical for cold-worked 304"
+    },
+    "corrosion": {
+     "value": 4,
+     "unit": "rating 1–5",
+     "conditions": "Qualitative rating: good: indoor and normal outdoor air. Coatings and galvanic contact change this."
+    },
+    "density_gcc": {
+     "value": 7.9,
+     "unit": "g/cm³",
+     "conditions": "Typical density of the alloy"
+    }
+   },
+   "notes": "The usual stainless bolt. Prone to galling: use anti-seize on stainless nuts."
+  },
+  {
+   "id": "iso-a4-70",
+   "name": "Stainless A4-70",
+   "group": "Stainless steel",
+   "standard": "ISO 3506-1",
+   "properties": {
+    "tensile_MPa": {
+     "value": 700,
+     "unit": "MPa",
+     "conditions": "Minimum tensile strength Rm, ISO 3506-1"
+    },
+    "yield_MPa": {
+     "value": 450,
+     "unit": "MPa",
+     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 3506-1"
+    },
+    "elongation_pct": {
+     "value": 25,
+     "unit": "%",
+     "conditions": "ISO 3506-1 gives 0.4d (mm) on the bolt, not a percentage; typical for cold-worked 316",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "ISO 3506-1 gives 0.4d (mm) on the bolt, not a percentage; typical for cold-worked 316"
+    },
+    "corrosion": {
+     "value": 5,
+     "unit": "rating 1–5",
+     "conditions": "Qualitative rating: excellent: marine and chemical exposure. Coatings and galvanic contact change this."
+    },
+    "density_gcc": {
+     "value": 8.0,
+     "unit": "g/cm³",
+     "conditions": "Typical density of the alloy"
+    }
+   },
+   "notes": "Molybdenum 316-type: for marine, chloride and food environments."
+  },
+  {
+   "id": "iso-a4-80",
+   "name": "Stainless A4-80",
+   "group": "Stainless steel",
+   "standard": "ISO 3506-1",
+   "properties": {
+    "tensile_MPa": {
+     "value": 800,
+     "unit": "MPa",
+     "conditions": "Minimum tensile strength Rm, ISO 3506-1"
+    },
+    "yield_MPa": {
+     "value": 600,
+     "unit": "MPa",
+     "conditions": "Minimum 0.2% proof strength Rp0.2, ISO 3506-1"
+    },
+    "elongation_pct": {
+     "value": 20,
+     "unit": "%",
+     "conditions": "ISO 3506-1 gives 0.3d (mm) on the bolt, not a percentage; typical for strain-hardened 316",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "ISO 3506-1 gives 0.3d (mm) on the bolt, not a percentage; typical for strain-hardened 316"
+    },
+    "corrosion": {
+     "value": 5,
+     "unit": "rating 1–5",
+     "conditions": "Qualitative rating: excellent: marine and chemical exposure. Coatings and galvanic contact change this."
+    },
+    "density_gcc": {
+     "value": 8.0,
+     "unit": "g/cm³",
+     "conditions": "Typical density of the alloy"
+    }
+   },
+   "notes": "Highest standard strength for A4 stainless."
+  },
+  {
+   "id": "f468-ti5",
+   "name": "Titanium Grade 5 (Ti-6Al-4V)",
+   "group": "Titanium",
+   "standard": "ASTM F468",
+   "properties": {
+    "tensile_MPa": {
+     "value": 896,
+     "unit": "MPa",
+     "conditions": "Minimum tensile strength Rm, ASTM F468"
+    },
+    "yield_MPa": {
+     "value": 827,
+     "unit": "MPa",
+     "conditions": "Minimum 0.2% yield strength, ASTM F468"
+    },
+    "elongation_pct": {
+     "value": 10,
+     "unit": "%",
+     "conditions": "Minimum elongation, ASTM F468"
+    },
+    "corrosion": {
+     "value": 5,
+     "unit": "rating 1–5",
+     "conditions": "Qualitative rating: excellent: marine and chemical exposure. Coatings and galvanic contact change this."
+    },
+    "density_gcc": {
+     "value": 4.43,
+     "unit": "g/cm³",
+     "conditions": "Typical density of the alloy"
+    }
+   },
+   "notes": "Aerospace and racing. 45% lighter than steel; avoid contact with aluminium in wet conditions without insulation."
+  },
+  {
+   "id": "f468-2024",
+   "name": "Aluminium 2024-T4",
+   "group": "Aluminium",
+   "standard": "ASTM F468",
+   "properties": {
+    "tensile_MPa": {
+     "value": 427,
+     "unit": "MPa",
+     "conditions": "Minimum tensile strength Rm, ASTM F468"
+    },
+    "yield_MPa": {
+     "value": 276,
+     "unit": "MPa",
+     "conditions": "Minimum 0.2% yield strength, ASTM F468"
+    },
+    "elongation_pct": {
+     "value": 10,
+     "unit": "%",
+     "conditions": "Typical elongation for 2024-T4 bar (not stated here from F468)",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "Typical elongation for 2024-T4 bar (not stated here from F468)"
+    },
+    "corrosion": {
+     "value": 2,
+     "unit": "rating 1–5",
+     "conditions": "Qualitative rating: poor: needs anodising or a sealant in damp air. Coatings and galvanic contact change this."
+    },
+    "density_gcc": {
+     "value": 2.78,
+     "unit": "g/cm³",
+     "conditions": "Typical density of the alloy"
+    }
+   },
+   "notes": "Light but low corrosion resistance: anodise. Avoid in preloaded joints with steel nuts at high temperature (creep)."
+  },
+  {
+   "id": "f468-7075",
+   "name": "Aluminium 7075-T73",
+   "group": "Aluminium",
+   "standard": "ASTM F468",
+   "properties": {
+    "tensile_MPa": {
+     "value": 469,
+     "unit": "MPa",
+     "conditions": "Minimum tensile strength Rm, ASTM F468"
+    },
+    "yield_MPa": {
+     "value": 386,
+     "unit": "MPa",
+     "conditions": "Minimum 0.2% yield strength, ASTM F468"
+    },
+    "elongation_pct": {
+     "value": 8,
+     "unit": "%",
+     "conditions": "Typical elongation for 7075-T73 bar (not stated here from F468)",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "Typical elongation for 7075-T73 bar (not stated here from F468)"
+    },
+    "corrosion": {
+     "value": 3,
+     "unit": "rating 1–5",
+     "conditions": "Qualitative rating: fair: good in dry or indoor air, protect outdoors. Coatings and galvanic contact change this."
+    },
+    "density_gcc": {
+     "value": 2.81,
+     "unit": "g/cm³",
+     "conditions": "Typical density of the alloy"
+    }
+   },
+   "notes": "Over-aged T73 temper resists stress corrosion cracking better than T6."
+  }
+ ]
+}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Composite Material Selector</title>
+<title>Engineering Material Selector</title>
 <meta name="theme-color" content="#0f1115">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,15 +19,23 @@
   <div class="brand">
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,3 28.4,12 23.6,26.5 8.4,26.5 3.6,12" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="16,9 23,14 20,22 12,22 9,14" fill="currentColor" opacity=".35"/></svg>
     <div>
-      <h1>Composite Material Selector</h1>
+      <h1>Engineering Material Selector</h1>
       <p class="sub">Supplier data, typical values, not design allowables</p>
     </div>
   </div>
-  <nav class="tabs" role="tablist">
-    <button role="tab" data-view="adhesives" aria-selected="true">Adhesives</button>
-    <button role="tab" data-view="plies" aria-selected="false">Ply builder</button>
-    <button role="tab" data-view="catalog" aria-selected="false">Prepregs &amp; resins</button>
-  </nav>
+  <div class="navs">
+    <div class="modes" role="tablist" aria-label="Discipline">
+      <button data-mode="composite" aria-pressed="true">Composite</button><button data-mode="mechanical" aria-pressed="false">Mechanical</button>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-view="adhesives" data-mode="composite" aria-selected="true">Adhesives</button>
+      <button role="tab" data-view="plies" data-mode="composite" aria-selected="false">Ply builder</button>
+      <button role="tab" data-view="catalog" data-mode="composite" aria-selected="false">Prepregs &amp; resins</button>
+      <button role="tab" data-view="fasteners" data-mode="mechanical" aria-selected="false" hidden>Fasteners</button>
+      <button role="tab" data-view="materials" data-mode="mechanical" aria-selected="false" hidden>Materials</button>
+      <button role="tab" data-view="toolkit" data-mode="mechanical" aria-selected="false" hidden>Toolkit</button>
+    </nav>
+  </div>
 </header>
 
 <main>
@@ -162,10 +170,14 @@
       </div>
     </div>
   </section>
+  <section id="view-fasteners" class="view" data-view="fasteners" hidden></section>
+  <section id="view-materials" class="view" data-view="materials" hidden></section>
+  <section id="view-toolkit" class="view tool" data-view="toolkit" hidden></section>
 </main>
 
 <dialog id="sheet"><div class="sheet-body"><button class="close" id="sheet-close" aria-label="Close">✕</button><div id="sheet-content"></div></div></dialog>
 <div id="tip" class="tip" role="status" hidden></div>
 <script src="app.js"></script>
+<script src="mech.js"></script>
 </body>
 </html>

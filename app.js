@@ -36,6 +36,7 @@ function fmt(v, d) {
 }
 function fmtHours(h) {
   if (h == null) return '–';
+  if (h < 1 / 60) return fmt(h * 3600, 0) + ' s';
   if (h < 1) return fmt(h * 60, 0) + ' min';
   return fmt(h, h < 10 ? 1 : 0) + ' h';
 }
@@ -60,14 +61,25 @@ document.addEventListener('scroll', hideTip, { passive: true });
 
 // ---------- tabs ----------
 const tabs = document.querySelectorAll('.tabs button');
+const MODES = { composite: ['adhesives', 'plies', 'catalog'], mechanical: ['fasteners', 'materials', 'toolkit'] };
+let mode = MODES[store.get('mode')] ? store.get('mode') : 'composite';
 function setView(v) {
   tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
   document.querySelectorAll('.view').forEach(s => { s.hidden = s.dataset.view !== v; });
-  store.set('view', v);
+  store.set('view.' + mode, v);
   hideTip();
   window.scrollTo(0, 0);
+  document.dispatchEvent(new CustomEvent('cms:view', { detail: v }));
+}
+function setMode(m) {
+  mode = m; store.set('mode', m);
+  document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  tabs.forEach(b => { b.hidden = b.dataset.mode !== m; });
+  const v = store.get('view.' + m);
+  setView(MODES[m].includes(v) ? v : MODES[m][0]);
 }
 tabs.forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
 // ---------- sheet ----------
 const sheet = $('#sheet');
@@ -82,14 +94,14 @@ const AXES = [
   { key: 'lapShear_MPa', label: 'Lap shear', unit: 'MPa', min: 0, max: 40, scale: 'lin', better: 'high', show: v => fmt(v) + ' MPa' },
   { key: 'peel_Nmm', label: 'Peel', unit: 'N/mm', min: 0, max: 16, scale: 'lin', better: 'high', show: v => fmt(v) + ' N/mm' },
   { key: 'elongation_pct', label: 'Elongation', unit: '%', min: 0.5, max: 100, scale: 'log', better: 'high', show: v => fmt(v) + ' %' },
-  { key: 'handlingTime_h', label: 'Speed', unit: 'time to handle', min: 0.1, max: 24, scale: 'log', better: 'low', show: fmtHours },
-  { key: 'tg_C', label: 'Heat resistance', unit: 'Tg °C', range: 'Tg 20–120 °C', min: 20, max: 120, scale: 'lin', better: 'high', show: v => fmt(v, 0) + ' °C' },
+  { key: 'handlingTime_h', label: 'Speed', unit: 'time to handle', range: '3 s – 24 h, log', min: 0.001, max: 24, scale: 'log', better: 'low', show: fmtHours },
+  { key: 'tg_C', label: 'Heat resistance', unit: 'Tg °C', range: 'Tg 20–160 °C', min: 20, max: 160, scale: 'lin', better: 'high', show: v => fmt(v, 0) + ' °C' },
 ];
 const AXIS_RANGE = a => a.range ? a.range : a.scale === 'log' ? `${a.min}–${a.max} ${a.unit === 'time to handle' ? 'h' : a.unit}, log` : `${a.min}–${a.max} ${a.unit}`;
 const PROP_LABEL = {
   lapShear_MPa: 'Lap shear (pentagon)', lapShearLow_MPa: 'Lap shear, cold', lapShearHot_MPa: 'Lap shear, hot', lapShearTDS_MPa: 'Lap shear (full TDS)',
   lapShearAl_MPa: 'Lap shear, aluminium', peel_Nmm: 'Peel (pentagon)', tPeel_Nmm: 'T-peel', elongation_pct: 'Elongation',
-  workLife_min: 'Work life', handlingTime_h: 'Handling / fixture time', tg_C: 'Glass transition (Tg)', serviceTempMax_C: 'Max service temperature',
+  workLife_min: 'Work life', handlingTime_h: 'Handling / fixture time', tg_C: 'Glass transition (Tg)', serviceTempMax_C: 'Max service temperature', serviceTempMin_C: 'Min service temperature', hotStrengthHalf_C: 'Strength halves at',
 };
 function score(axis, v) {
   if (v == null) return null;
@@ -266,7 +278,8 @@ function renderAdhTable() {
         p ? el('div', { class: 'cond', style: 'color:var(--text-secondary);font-size:12px', text: p.estimate ? estNote(p) : p.conditions }) : null);
     })));
   }
-  const extra = [['workLife_min', v => fmt(v) + ' min'], ['lapShearHot_MPa', v => fmt(v) + ' MPa'], ['tPeel_Nmm', v => fmt(v) + ' N/mm']];
+  const extra = [['workLife_min', v => fmt(v) + ' min'], ['lapShearHot_MPa', v => fmt(v) + ' MPa'], ['tPeel_Nmm', v => fmt(v) + ' N/mm'],
+    ['hotStrengthHalf_C', v => fmt(v, 0) + ' °C'], ['serviceTempMax_C', v => fmt(v, 0) + ' °C'], ['serviceTempMin_C', v => fmt(v, 0) + ' °C']];
   for (const [k, f] of extra) {
     if (!sel.some(a => a.properties[k])) continue;
     rows.push(el('tr', {}, el('th', { text: PROP_LABEL[k] }), ...sel.map(a => {
@@ -852,10 +865,12 @@ Promise.all([fetch('data/adhesives.json').then(r => r.json()), fetch('data/prepr
   $('#ply-crit').value = plyState.crit;
   renderAngleButtons(); renderLoads(); renderPly();
   renderCatalog();
-  setView(store.get('view', 'adhesives'));
+  setMode(mode);
 }).catch(err => {
   document.querySelector('main').prepend(el('div', { class: 'card', text: 'Could not load the material data: ' + err.message }));
 });
+
+window.CMS = { el, sv, fmt, store, showTip, hideTip, openSheet, setView, clamp, SERIES };
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

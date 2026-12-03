@@ -1,0 +1,941 @@
+{
+ "_about": "Engineering materials for mechanical design. Metal strengths are minimum values from the standard named where stated, otherwise typical; plastics are typical unfilled-grade values that vary by supplier. Verify before design use.",
+ "items": [
+  {
+   "id": "s275",
+   "name": "S275JR structural steel",
+   "group": "Steel",
+   "standard": "EN 10025-2, t ≤ 16 mm, minimum",
+   "notes": "Weldable general structural steel.",
+   "properties": {
+    "yield_MPa": {
+     "value": 275,
+     "unit": "MPa",
+     "conditions": "Upper yield ReH (EN 10025-2, t ≤ 16 mm, minimum)"
+    },
+    "tensile_MPa": {
+     "value": 410,
+     "unit": "MPa",
+     "conditions": "Tensile strength (EN 10025-2, t ≤ 16 mm, minimum)"
+    },
+    "modulus_GPa": {
+     "value": 210,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 7.85,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 23,
+     "unit": "%",
+     "conditions": "Elongation at break (EN 10025-2, t ≤ 16 mm, minimum)"
+    },
+    "tmax_C": {
+     "value": 350,
+     "unit": "°C",
+     "conditions": "Approximate: structural strength falls off above about 350 °C"
+    }
+   }
+  },
+  {
+   "id": "s355",
+   "name": "S355J2 structural steel",
+   "group": "Steel",
+   "standard": "EN 10025-2, t ≤ 16 mm, minimum",
+   "notes": "Higher-strength weldable structural steel.",
+   "properties": {
+    "yield_MPa": {
+     "value": 355,
+     "unit": "MPa",
+     "conditions": "Upper yield ReH (EN 10025-2, t ≤ 16 mm, minimum)"
+    },
+    "tensile_MPa": {
+     "value": 470,
+     "unit": "MPa",
+     "conditions": "Tensile strength (EN 10025-2, t ≤ 16 mm, minimum)"
+    },
+    "modulus_GPa": {
+     "value": 210,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 7.85,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 22,
+     "unit": "%",
+     "conditions": "Elongation at break (EN 10025-2, t ≤ 16 mm, minimum)"
+    },
+    "tmax_C": {
+     "value": 350,
+     "unit": "°C",
+     "conditions": "Approximate: structural strength falls off above about 350 °C"
+    }
+   }
+  },
+  {
+   "id": "c45",
+   "name": "C45 / EN8 (normalised)",
+   "group": "Steel",
+   "standard": "EN 10083-2 +N, typical",
+   "notes": "Medium-carbon shafting steel; can be induction hardened.",
+   "properties": {
+    "yield_MPa": {
+     "value": 340,
+     "unit": "MPa",
+     "conditions": "Yield (EN 10083-2 +N, typical)"
+    },
+    "tensile_MPa": {
+     "value": 620,
+     "unit": "MPa",
+     "conditions": "Tensile strength (EN 10083-2 +N, typical)"
+    },
+    "modulus_GPa": {
+     "value": 210,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 7.85,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 14,
+     "unit": "%",
+     "conditions": "Elongation at break (EN 10083-2 +N, typical)"
+    },
+    "tmax_C": {
+     "value": 350,
+     "unit": "°C",
+     "conditions": "Approximate"
+    }
+   }
+  },
+  {
+   "id": "42crmo4",
+   "name": "42CrMo4 / EN19 (Q&T)",
+   "group": "Steel",
+   "standard": "EN 10083-3 +QT, 16–40 mm, minimum",
+   "notes": "High-tensile alloy steel for shafts, gears and studs.",
+   "properties": {
+    "yield_MPa": {
+     "value": 750,
+     "unit": "MPa",
+     "conditions": "Yield Re (EN 10083-3 +QT, 16–40 mm, minimum)"
+    },
+    "tensile_MPa": {
+     "value": 1000,
+     "unit": "MPa",
+     "conditions": "Tensile strength (EN 10083-3 +QT, 16–40 mm, minimum)"
+    },
+    "modulus_GPa": {
+     "value": 210,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 7.85,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 11,
+     "unit": "%",
+     "conditions": "Elongation at break (EN 10083-3 +QT, 16–40 mm, minimum)"
+    },
+    "tmax_C": {
+     "value": 400,
+     "unit": "°C",
+     "conditions": "Approximate: keep below the tempering temperature"
+    }
+   }
+  },
+  {
+   "id": "34crnimo6",
+   "name": "34CrNiMo6 / EN24T (Q&T)",
+   "group": "Steel",
+   "standard": "EN 10083-3 +QT, 16–40 mm, minimum",
+   "notes": "Tough high-strength alloy steel for heavily loaded parts.",
+   "properties": {
+    "yield_MPa": {
+     "value": 900,
+     "unit": "MPa",
+     "conditions": "Yield Re (EN 10083-3 +QT, 16–40 mm, minimum)"
+    },
+    "tensile_MPa": {
+     "value": 1100,
+     "unit": "MPa",
+     "conditions": "Tensile strength (EN 10083-3 +QT, 16–40 mm, minimum)"
+    },
+    "modulus_GPa": {
+     "value": 210,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 7.85,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 10,
+     "unit": "%",
+     "conditions": "Elongation at break (EN 10083-3 +QT, 16–40 mm, minimum)"
+    },
+    "tmax_C": {
+     "value": 400,
+     "unit": "°C",
+     "conditions": "Approximate: keep below the tempering temperature"
+    }
+   }
+  },
+  {
+   "id": "1.4301",
+   "name": "1.4301 / 304 stainless (annealed)",
+   "group": "Stainless steel",
+   "standard": "EN 10088-2, cold-rolled strip, minimum",
+   "notes": "General-purpose austenitic stainless.",
+   "properties": {
+    "yield_MPa": {
+     "value": 230,
+     "unit": "MPa",
+     "conditions": "0.2% proof Rp0.2 (EN 10088-2, cold-rolled strip, minimum)"
+    },
+    "tensile_MPa": {
+     "value": 540,
+     "unit": "MPa",
+     "conditions": "Tensile strength (EN 10088-2, cold-rolled strip, minimum)"
+    },
+    "modulus_GPa": {
+     "value": 200,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 7.9,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 45,
+     "unit": "%",
+     "conditions": "Elongation at break (EN 10088-2, cold-rolled strip, minimum)"
+    },
+    "tmax_C": {
+     "value": 800,
+     "unit": "°C",
+     "conditions": "Approximate oxidation limit in air; strength is much lower when hot"
+    }
+   }
+  },
+  {
+   "id": "1.4404",
+   "name": "1.4404 / 316L stainless (annealed)",
+   "group": "Stainless steel",
+   "standard": "EN 10088-2, cold-rolled strip, minimum",
+   "notes": "Molybdenum grade for marine and chemical use.",
+   "properties": {
+    "yield_MPa": {
+     "value": 240,
+     "unit": "MPa",
+     "conditions": "0.2% proof Rp0.2 (EN 10088-2, cold-rolled strip, minimum)"
+    },
+    "tensile_MPa": {
+     "value": 530,
+     "unit": "MPa",
+     "conditions": "Tensile strength (EN 10088-2, cold-rolled strip, minimum)"
+    },
+    "modulus_GPa": {
+     "value": 200,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 8.0,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 40,
+     "unit": "%",
+     "conditions": "Elongation at break (EN 10088-2, cold-rolled strip, minimum)"
+    },
+    "tmax_C": {
+     "value": 800,
+     "unit": "°C",
+     "conditions": "Approximate oxidation limit in air; strength is much lower when hot"
+    }
+   }
+  },
+  {
+   "id": "6082-t6",
+   "name": "Aluminium 6082-T6",
+   "group": "Aluminium",
+   "standard": "EN 755-2 extrusion, minimum",
+   "notes": "Common structural extrusion and machining alloy in Europe.",
+   "properties": {
+    "yield_MPa": {
+     "value": 260,
+     "unit": "MPa",
+     "conditions": "0.2% proof Rp0.2 (EN 755-2 extrusion, minimum)"
+    },
+    "tensile_MPa": {
+     "value": 310,
+     "unit": "MPa",
+     "conditions": "Tensile strength (EN 755-2 extrusion, minimum)"
+    },
+    "modulus_GPa": {
+     "value": 70,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 2.7,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 10,
+     "unit": "%",
+     "conditions": "Elongation at break (EN 755-2 extrusion, minimum)"
+    },
+    "tmax_C": {
+     "value": 150,
+     "unit": "°C",
+     "conditions": "Approximate: T6 tempers lose strength with long exposure above about 150 °C"
+    }
+   }
+  },
+  {
+   "id": "6061-t6",
+   "name": "Aluminium 6061-T6",
+   "group": "Aluminium",
+   "standard": "EN 485-2 sheet, minimum",
+   "notes": "General machining and structural alloy.",
+   "properties": {
+    "yield_MPa": {
+     "value": 240,
+     "unit": "MPa",
+     "conditions": "0.2% proof Rp0.2 (EN 485-2 sheet, minimum)"
+    },
+    "tensile_MPa": {
+     "value": 290,
+     "unit": "MPa",
+     "conditions": "Tensile strength (EN 485-2 sheet, minimum)"
+    },
+    "modulus_GPa": {
+     "value": 69,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 2.7,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 10,
+     "unit": "%",
+     "conditions": "Elongation at break (EN 485-2 sheet, minimum)"
+    },
+    "tmax_C": {
+     "value": 150,
+     "unit": "°C",
+     "conditions": "Approximate: T6 tempers lose strength with long exposure above about 150 °C"
+    }
+   }
+  },
+  {
+   "id": "7075-t6",
+   "name": "Aluminium 7075-T6",
+   "group": "Aluminium",
+   "standard": "typical sheet and plate values",
+   "notes": "High-strength aerospace alloy; not weldable; susceptible to stress corrosion in T6.",
+   "properties": {
+    "yield_MPa": {
+     "value": 500,
+     "unit": "MPa",
+     "conditions": "0.2% proof Rp0.2 (typical sheet and plate values)"
+    },
+    "tensile_MPa": {
+     "value": 570,
+     "unit": "MPa",
+     "conditions": "Tensile strength (typical sheet and plate values)"
+    },
+    "modulus_GPa": {
+     "value": 72,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 2.81,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 11,
+     "unit": "%",
+     "conditions": "Elongation at break (typical sheet and plate values)"
+    },
+    "tmax_C": {
+     "value": 120,
+     "unit": "°C",
+     "conditions": "Approximate"
+    }
+   }
+  },
+  {
+   "id": "2024-t3",
+   "name": "Aluminium 2024-T3",
+   "group": "Aluminium",
+   "standard": "typical sheet values",
+   "notes": "Fatigue-resistant aircraft skin alloy; poor corrosion resistance unless clad.",
+   "properties": {
+    "yield_MPa": {
+     "value": 345,
+     "unit": "MPa",
+     "conditions": "0.2% proof Rp0.2 (typical sheet values)"
+    },
+    "tensile_MPa": {
+     "value": 485,
+     "unit": "MPa",
+     "conditions": "Tensile strength (typical sheet values)"
+    },
+    "modulus_GPa": {
+     "value": 73,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 2.78,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 18,
+     "unit": "%",
+     "conditions": "Elongation at break (typical sheet values)"
+    },
+    "tmax_C": {
+     "value": 120,
+     "unit": "°C",
+     "conditions": "Approximate"
+    }
+   }
+  },
+  {
+   "id": "5083-h111",
+   "name": "Aluminium 5083-H111",
+   "group": "Aluminium",
+   "standard": "EN 485-2, minimum",
+   "notes": "Marine plate; weldable.",
+   "properties": {
+    "yield_MPa": {
+     "value": 125,
+     "unit": "MPa",
+     "conditions": "0.2% proof Rp0.2 (EN 485-2, minimum)"
+    },
+    "tensile_MPa": {
+     "value": 275,
+     "unit": "MPa",
+     "conditions": "Tensile strength (EN 485-2, minimum)"
+    },
+    "modulus_GPa": {
+     "value": 71,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 2.66,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 16,
+     "unit": "%",
+     "conditions": "Elongation at break (EN 485-2, minimum)"
+    },
+    "tmax_C": {
+     "value": 65,
+     "unit": "°C",
+     "conditions": "Approximate: Mg above 3% risks sensitisation with long exposure above 65 °C"
+    }
+   }
+  },
+  {
+   "id": "ti64",
+   "name": "Ti-6Al-4V (Grade 5, annealed)",
+   "group": "Titanium",
+   "standard": "typical annealed bar values",
+   "notes": "Highest strength-to-weight of the common metals; expensive to machine.",
+   "properties": {
+    "yield_MPa": {
+     "value": 880,
+     "unit": "MPa",
+     "conditions": "0.2% proof Rp0.2 (typical annealed bar values)"
+    },
+    "tensile_MPa": {
+     "value": 950,
+     "unit": "MPa",
+     "conditions": "Tensile strength (typical annealed bar values)"
+    },
+    "modulus_GPa": {
+     "value": 114,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 4.43,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 14,
+     "unit": "%",
+     "conditions": "Elongation at break (typical annealed bar values)"
+    },
+    "tmax_C": {
+     "value": 350,
+     "unit": "°C",
+     "conditions": "Approximate long-term limit"
+    }
+   }
+  },
+  {
+   "id": "cw614n",
+   "name": "Brass CW614N (CuZn39Pb3)",
+   "group": "Copper alloy",
+   "standard": "typical R430 bar values",
+   "notes": "Free-machining brass for turned parts and fittings.",
+   "properties": {
+    "yield_MPa": {
+     "value": 250,
+     "unit": "MPa",
+     "conditions": "0.2% proof Rp0.2 (typical R430 bar values)"
+    },
+    "tensile_MPa": {
+     "value": 430,
+     "unit": "MPa",
+     "conditions": "Tensile strength (typical R430 bar values)"
+    },
+    "modulus_GPa": {
+     "value": 97,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 8.47,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 12,
+     "unit": "%",
+     "conditions": "Elongation at break (typical R430 bar values)"
+    },
+    "tmax_C": {
+     "value": 200,
+     "unit": "°C",
+     "conditions": "Approximate"
+    }
+   }
+  },
+  {
+   "id": "gjl250",
+   "name": "Grey iron EN-GJL-250",
+   "group": "Cast iron",
+   "standard": "EN 1561, minimum",
+   "notes": "Damps vibration; brittle: compressive strength about 3–4× tensile.",
+   "properties": {
+    "yield_MPa": {
+     "value": 165,
+     "unit": "MPa",
+     "conditions": "0.1% proof (no clear yield) (EN 1561, minimum)"
+    },
+    "tensile_MPa": {
+     "value": 250,
+     "unit": "MPa",
+     "conditions": "Tensile strength (EN 1561, minimum)"
+    },
+    "modulus_GPa": {
+     "value": 110,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 7.2,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 0.5,
+     "unit": "%",
+     "conditions": "Elongation at break (EN 1561, minimum)"
+    },
+    "tmax_C": {
+     "value": 350,
+     "unit": "°C",
+     "conditions": "Approximate"
+    }
+   }
+  },
+  {
+   "id": "gjs400",
+   "name": "Ductile iron EN-GJS-400-15",
+   "group": "Cast iron",
+   "standard": "EN 1563, minimum",
+   "notes": "Spheroidal-graphite iron: castable and ductile.",
+   "properties": {
+    "yield_MPa": {
+     "value": 250,
+     "unit": "MPa",
+     "conditions": "0.2% proof Rp0.2 (EN 1563, minimum)"
+    },
+    "tensile_MPa": {
+     "value": 400,
+     "unit": "MPa",
+     "conditions": "Tensile strength (EN 1563, minimum)"
+    },
+    "modulus_GPa": {
+     "value": 169,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 7.1,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 15,
+     "unit": "%",
+     "conditions": "Elongation at break (EN 1563, minimum)"
+    },
+    "tmax_C": {
+     "value": 350,
+     "unit": "°C",
+     "conditions": "Approximate"
+    }
+   }
+  },
+  {
+   "id": "pa66",
+   "name": "Nylon PA66 (dry)",
+   "group": "Plastic",
+   "standard": "typical unfilled grade",
+   "notes": "Absorbs up to about 2.5% water in normal air, which lowers strength and stiffness and grows parts.",
+   "properties": {
+    "yield_MPa": {
+     "value": 85,
+     "unit": "MPa",
+     "conditions": "Yield (typical unfilled grade)"
+    },
+    "tensile_MPa": {
+     "value": 85,
+     "unit": "MPa",
+     "conditions": "Tensile strength (typical unfilled grade)"
+    },
+    "modulus_GPa": {
+     "value": 3.0,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 1.14,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 40,
+     "unit": "%",
+     "conditions": "Elongation at break (typical unfilled grade)"
+    },
+    "tmax_C": {
+     "value": 100,
+     "unit": "°C",
+     "conditions": "Approximate continuous use"
+    }
+   }
+  },
+  {
+   "id": "pa66gf30",
+   "name": "Nylon PA66-GF30 (dry)",
+   "group": "Plastic",
+   "standard": "typical 30% glass-filled grade",
+   "notes": "Glass fibre roughly triples stiffness; properties are lower across the flow direction.",
+   "properties": {
+    "yield_MPa": {
+     "value": 180,
+     "unit": "MPa",
+     "conditions": "Tensile strength (no yield) (typical 30% glass-filled grade)"
+    },
+    "tensile_MPa": {
+     "value": 180,
+     "unit": "MPa",
+     "conditions": "Tensile strength (typical 30% glass-filled grade)"
+    },
+    "modulus_GPa": {
+     "value": 9.5,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 1.36,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 3,
+     "unit": "%",
+     "conditions": "Elongation at break (typical 30% glass-filled grade)"
+    },
+    "tmax_C": {
+     "value": 120,
+     "unit": "°C",
+     "conditions": "Approximate continuous use"
+    }
+   }
+  },
+  {
+   "id": "pom",
+   "name": "Acetal POM-C",
+   "group": "Plastic",
+   "standard": "typical copolymer grade",
+   "notes": "Stiff, low-friction, dimensionally stable: gears, bushes, rollers.",
+   "properties": {
+    "yield_MPa": {
+     "value": 65,
+     "unit": "MPa",
+     "conditions": "Yield (typical copolymer grade)"
+    },
+    "tensile_MPa": {
+     "value": 65,
+     "unit": "MPa",
+     "conditions": "Tensile strength (typical copolymer grade)"
+    },
+    "modulus_GPa": {
+     "value": 2.8,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 1.41,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 30,
+     "unit": "%",
+     "conditions": "Elongation at break (typical copolymer grade)"
+    },
+    "tmax_C": {
+     "value": 100,
+     "unit": "°C",
+     "conditions": "Approximate continuous use"
+    }
+   }
+  },
+  {
+   "id": "peek",
+   "name": "PEEK (unfilled)",
+   "group": "Plastic",
+   "standard": "typical unfilled grade",
+   "notes": "High-temperature, chemical-resistant engineering polymer.",
+   "properties": {
+    "yield_MPa": {
+     "value": 100,
+     "unit": "MPa",
+     "conditions": "Yield (typical unfilled grade)"
+    },
+    "tensile_MPa": {
+     "value": 100,
+     "unit": "MPa",
+     "conditions": "Tensile strength (typical unfilled grade)"
+    },
+    "modulus_GPa": {
+     "value": 3.8,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 1.3,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 40,
+     "unit": "%",
+     "conditions": "Elongation at break (typical unfilled grade)"
+    },
+    "tmax_C": {
+     "value": 250,
+     "unit": "°C",
+     "conditions": "Approximate continuous use"
+    }
+   }
+  },
+  {
+   "id": "uhmwpe",
+   "name": "UHMW-PE",
+   "group": "Plastic",
+   "standard": "typical grade",
+   "notes": "Very low friction and wear; creeps under load.",
+   "properties": {
+    "yield_MPa": {
+     "value": 20,
+     "unit": "MPa",
+     "conditions": "Yield (typical grade)"
+    },
+    "tensile_MPa": {
+     "value": 40,
+     "unit": "MPa",
+     "conditions": "Tensile strength (typical grade)"
+    },
+    "modulus_GPa": {
+     "value": 0.7,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 0.93,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 350,
+     "unit": "%",
+     "conditions": "Elongation at break (typical grade)"
+    },
+    "tmax_C": {
+     "value": 80,
+     "unit": "°C",
+     "conditions": "Approximate continuous use"
+    }
+   }
+  },
+  {
+   "id": "ptfe",
+   "name": "PTFE (virgin)",
+   "group": "Plastic",
+   "standard": "typical grade",
+   "notes": "Lowest friction, near-universal chemical resistance; creeps (cold flow).",
+   "properties": {
+    "yield_MPa": {
+     "value": 10,
+     "unit": "MPa",
+     "conditions": "Yield (approximate) (typical grade)"
+    },
+    "tensile_MPa": {
+     "value": 25,
+     "unit": "MPa",
+     "conditions": "Tensile strength (typical grade)"
+    },
+    "modulus_GPa": {
+     "value": 0.5,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 2.17,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 300,
+     "unit": "%",
+     "conditions": "Elongation at break (typical grade)"
+    },
+    "tmax_C": {
+     "value": 260,
+     "unit": "°C",
+     "conditions": "Approximate continuous use"
+    }
+   }
+  },
+  {
+   "id": "pc",
+   "name": "Polycarbonate",
+   "group": "Plastic",
+   "standard": "typical grade",
+   "notes": "Transparent and very impact resistant; sensitive to some solvents.",
+   "properties": {
+    "yield_MPa": {
+     "value": 62,
+     "unit": "MPa",
+     "conditions": "Yield (typical grade)"
+    },
+    "tensile_MPa": {
+     "value": 65,
+     "unit": "MPa",
+     "conditions": "Tensile strength (typical grade)"
+    },
+    "modulus_GPa": {
+     "value": 2.35,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 1.2,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 110,
+     "unit": "%",
+     "conditions": "Elongation at break (typical grade)"
+    },
+    "tmax_C": {
+     "value": 115,
+     "unit": "°C",
+     "conditions": "Approximate continuous use"
+    }
+   }
+  },
+  {
+   "id": "abs",
+   "name": "ABS",
+   "group": "Plastic",
+   "standard": "typical grade",
+   "notes": "Easy to mould and machine; housings.",
+   "properties": {
+    "yield_MPa": {
+     "value": 42,
+     "unit": "MPa",
+     "conditions": "Yield (typical grade)"
+    },
+    "tensile_MPa": {
+     "value": 44,
+     "unit": "MPa",
+     "conditions": "Tensile strength (typical grade)"
+    },
+    "modulus_GPa": {
+     "value": 2.3,
+     "unit": "GPa",
+     "conditions": "Typical Young's modulus"
+    },
+    "density_gcc": {
+     "value": 1.05,
+     "unit": "g/cm³",
+     "conditions": "Typical density"
+    },
+    "elongation_pct": {
+     "value": 20,
+     "unit": "%",
+     "conditions": "Elongation at break (typical grade)"
+    },
+    "tmax_C": {
+     "value": 80,
+     "unit": "°C",
+     "conditions": "Approximate continuous use"
+    }
+   }
+  }
+ ]
+}

@@ -202,3 +202,22 @@ button.addcustom { width: 100%; min-height: 44px; margin-top: 4px; border-style:
 .mi-grid b { font-size: 14px; font-variant-numeric: tabular-nums; }
 .scroll-side .mats { max-height: 320px; overflow-y: auto; }
 .custom[hidden], #ply-lib[hidden] { display: none; }
+
+/* discipline switch */
+.navs { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.modes { display: flex; background: #1c2230; border: 1px solid #2f3a4d; border-radius: 12px; padding: 3px; }
+.modes button { border: 0; background: none; padding: 9px 14px; border-radius: 9px; min-height: 40px; color: var(--text-secondary); cursor: pointer; font-weight: 600; }
+.modes button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.tabs button[hidden] { display: none; }
+.view.tool { grid-template-columns: 1fr; }
+
+/* toolkit */
+.tk-head .card-head { margin-bottom: 0; }
+.tk-nav { flex-wrap: wrap; }
+.tk-body { display: grid; gap: 16px; }
+.tk-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.tk-controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+table.data tr.hl td { background: rgba(51,140,237,.14); }
+table.data tbody tr[class] { cursor: pointer; }
+.stage-extra:empty { display: none; }
+@media (max-width: 1100px) { .tk-grid { grid-template-columns: 1fr; } }

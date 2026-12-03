@@ -1,12 +1,18 @@
-# Composite Material Selector
+# Engineering Material Selector
 
 A dark-themed web app for composite and mechanical engineers, made for the iPad (works on any browser).
 
-- **Adhesives**: compare up to three structural adhesives (3M Scotch-Weld, Huntsman Araldite, Henkel Loctite) on a
+- **Adhesives**: compare up to three structural adhesives (3M Scotch-Weld, Huntsman Araldite, Henkel Loctite, including cyanoacrylates) on a
   pentagon of lap shear, peel, elongation, cure speed and heat resistance (Tg); rank them by your own priorities.
 - **Ply builder**: stack Toray and SHD prepreg plies at any angle; get cured thickness, areal mass, in-plane and
   flexural stiffness (classical lamination theory) and first-ply failure under your loads (Tsai-Wu or max stress).
 - **Prepregs & resins**: ply material data plus SHD and Delta Preg resin-system catalogues.
+
+A **Composite / Mechanical** switch at the top changes the tabs. Mechanical has:
+
+- **Fasteners**: pentagon comparison of bolt grades (ISO 898-1, ISO 3506-1, ASTM F468) and loads by size.
+- **Materials**: pentagon comparison of steels, stainless, aluminium, titanium, copper alloys, cast irons and plastics.
+- **Toolkit**: thread dimensions and hardware (metric coarse/fine, UNC/UNF), ISO 286 fits, bolt preload and torque (VDI 2230) and slip-resistant joints (EN 1993-1-8).
 
 Every value lives in `data/*.json` with its source document, revision and test conditions.
 Supplier data is typical, not design allowables: confirm against current data sheets before design use.

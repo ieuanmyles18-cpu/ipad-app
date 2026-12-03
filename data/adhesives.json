@@ -115,6 +115,78 @@
    "revision": "July 2018",
    "url": "https://docs.rs-online.com/8929/0900766b816d32b2.pdf",
    "host": "RS Components copy"
+  },
+  "l-ca-401": {
+   "title": "LOCTITE 401 Technical Data Sheet",
+   "revision": "February 2012",
+   "host": "datasheets.tdx.henkel.com",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-401-en_GL.pdf"
+  },
+  "l-ca-406": {
+   "title": "LOCTITE 406 Technical Data Sheet",
+   "revision": "February 2012",
+   "host": "datasheets.tdx.henkel.com",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-406-en_GL.pdf"
+  },
+  "l-ca-416": {
+   "title": "LOCTITE 416 Technical Data Sheet",
+   "revision": "January 2010",
+   "host": "datasheets.tdx.henkel.com",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-416-en_GL.pdf"
+  },
+  "l-ca-454": {
+   "title": "LOCTITE 454 Technical Data Sheet",
+   "revision": "February 2012",
+   "host": "datasheets.tdx.henkel.com",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-454-en_GL.pdf"
+  },
+  "l-ca-460": {
+   "title": "LOCTITE 460 Technical Data Sheet",
+   "revision": "August 2012",
+   "host": "datasheets.tdx.henkel.com",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-460-en_GL.pdf"
+  },
+  "l-ca-480": {
+   "title": "LOCTITE 480 Technical Data Sheet",
+   "revision": "July 2024",
+   "host": "datasheets.tdx.henkel.com",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-480-en_GL.pdf"
+  },
+  "l-ca-435": {
+   "title": "LOCTITE 435 Technical Data Sheet",
+   "revision": "December 2020",
+   "host": "datasheets.tdx.henkel.com",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-435-en_GL.pdf"
+  },
+  "l-ca-4204": {
+   "title": "LOCTITE 4204 Technical Data Sheet",
+   "revision": "March 2010",
+   "host": "datasheets.tdx.henkel.com",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-4204-en_GL.pdf"
+  },
+  "l-ca-4210": {
+   "title": "LOCTITE 4210 Technical Data Sheet",
+   "revision": "May 2004",
+   "host": "datasheets.tdx.henkel.com",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-4210-en_GL.pdf"
+  },
+  "l-ca-4850": {
+   "title": "LOCTITE 4850 Technical Data Sheet",
+   "revision": "January 2008",
+   "host": "datasheets.tdx.henkel.com",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-4850-en_GL.pdf"
+  },
+  "l-ca-495": {
+   "title": "LOCTITE 495 Technical Data Sheet",
+   "revision": "February 2012",
+   "host": "datasheets.tdx.henkel.com",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-495-en_GL.pdf"
+  },
+  "l-ca-4062": {
+   "title": "LOCTITE 4062 Technical Data Sheet",
+   "revision": "May 2004",
+   "host": "datasheets.tdx.henkel.com",
+   "url": "https://datasheets.tdx.henkel.com/LOCTITE-4062-en_GL.pdf"
   }
  },
  "adhesives": [
@@ -1829,6 +1901,852 @@
    "status": "tds-pending",
    "notes": "No copy found (Silmid and Conro links not available). Upload the TDS to data/tds to fill in.",
    "properties": {}
+  },
+  {
+   "id": "loctite-ca-401",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "401",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (surface insensitive)",
+   "form": "1-part, low viscosity 70–110 mPa·s",
+   "status": "collected",
+   "caBase": "Ethyl cyanoacrylate",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 20,
+     "unit": "MPa",
+     "conditions": "Lap shear ISO 4587, grit-blasted steel, 72 h at 22 °C",
+     "source": "l-ca-401"
+    },
+    "handlingTime_h": {
+     "value": 0.00139,
+     "unit": "h",
+     "conditions": "Fixture time on steel, <5 s (time to 0.1 MPa at 22 °C / 50% RH)",
+     "source": "l-ca-401"
+    },
+    "hotStrengthHalf_C": {
+     "value": 133,
+     "unit": "°C",
+     "conditions": "Temperature where strength tested hot falls to 50% of its 22 °C value, read from the TDS hot-strength curve (±5 °C)",
+     "source": "l-ca-401"
+    },
+    "peel_Nmm": {
+     "value": 0.5,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of standard cyanoacrylates with a T-peel result (both <0.5 N/mm) in this library (416 0.5, 495 0.5).",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No cyanoacrylate data sheet here gives elongation; cured ethyl cyanoacrylate is glassy and brittle, typically about 2%. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "tg_C": {
+     "value": 133,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "derived",
+     "basis": "No Tg in the data sheet: taken as the temperature where strength tested hot halves (133 °C), read from its hot-strength curve.",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "General-purpose surface-insensitive instant adhesive for metals, plastics, elastomers, wood, paper and leather."
+  },
+  {
+   "id": "loctite-ca-406",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "406",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (plastics & rubber)",
+   "form": "1-part, low viscosity 12–22 mPa·s",
+   "status": "collected",
+   "caBase": "Ethyl cyanoacrylate",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 15.5,
+     "unit": "MPa",
+     "conditions": "Lap shear ISO 4587, grit-blasted steel, 24 h at 22 °C",
+     "source": "l-ca-406"
+    },
+    "handlingTime_h": {
+     "value": 0.00903,
+     "unit": "h",
+     "conditions": "Fixture time on steel, 20 to 45 s (degreased) (time to 0.1 MPa at 22 °C / 50% RH)",
+     "source": "l-ca-406"
+    },
+    "hotStrengthHalf_C": {
+     "value": 130,
+     "unit": "°C",
+     "conditions": "Temperature where strength tested hot falls to 50% of its 22 °C value, read from the TDS hot-strength curve (±5 °C)",
+     "source": "l-ca-406"
+    },
+    "peel_Nmm": {
+     "value": 0.5,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of standard cyanoacrylates with a T-peel result (both <0.5 N/mm) in this library (416 0.5, 495 0.5).",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No cyanoacrylate data sheet here gives elongation; cured ethyl cyanoacrylate is glassy and brittle, typically about 2%. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "tg_C": {
+     "value": 130,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "derived",
+     "basis": "No Tg in the data sheet: taken as the temperature where strength tested hot halves (130 °C), read from its hot-strength curve.",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Very fast fixturing on plastics and elastomers (<5 s on most)."
+  },
+  {
+   "id": "loctite-ca-416",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "416",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (high viscosity)",
+   "form": "1-part, high viscosity 900–1,500 mPa·s",
+   "status": "collected",
+   "caBase": "Ethyl cyanoacrylate",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 22,
+     "unit": "MPa",
+     "conditions": "Lap shear ISO 4587, grit-blasted steel, range 18 to 26 MPa",
+     "source": "l-ca-416"
+    },
+    "handlingTime_h": {
+     "value": 0.00972,
+     "unit": "h",
+     "conditions": "Fixture time on steel, 20 to 50 s (degreased mild steel) (time to 0.1 MPa at 22 °C / 50% RH)",
+     "source": "l-ca-416"
+    },
+    "peel_Nmm": {
+     "value": 0.5,
+     "unit": "N/mm",
+     "conditions": "T-peel ISO 11339, degreased steel: <0.5 N/mm (stored as the upper bound)",
+     "source": "l-ca-416"
+    },
+    "elongation_pct": {
+     "value": 2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No cyanoacrylate data sheet here gives elongation; cured ethyl cyanoacrylate is glassy and brittle, typically about 2%. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "tg_C": {
+     "value": 130,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "No Tg or hot-strength curve: median half-strength temperature of standard ethyl cyanoacrylates (401 133 °C, 406 130 °C, 454 128 °C).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Gap-filling grade for metals and porous surfaces."
+  },
+  {
+   "id": "loctite-ca-454",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "454",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (gel, surface insensitive)",
+   "form": "1-part, thixotropic gel",
+   "status": "collected",
+   "caBase": "Ethyl cyanoacrylate",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 20.9,
+     "unit": "MPa",
+     "conditions": "Lap shear ISO 4587, grit-blasted steel, 72 h at 22 °C",
+     "source": "l-ca-454"
+    },
+    "handlingTime_h": {
+     "value": 0.0125,
+     "unit": "h",
+     "conditions": "Fixture time on steel, 30 to 60 s (time to 0.1 MPa at 22 °C / 50% RH)",
+     "source": "l-ca-454"
+    },
+    "hotStrengthHalf_C": {
+     "value": 128,
+     "unit": "°C",
+     "conditions": "Temperature where strength tested hot falls to 50% of its 22 °C value, read from the TDS hot-strength curve (±5 °C)",
+     "source": "l-ca-454"
+    },
+    "peel_Nmm": {
+     "value": 0.5,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of standard cyanoacrylates with a T-peel result (both <0.5 N/mm) in this library (416 0.5, 495 0.5).",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No cyanoacrylate data sheet here gives elongation; cured ethyl cyanoacrylate is glassy and brittle, typically about 2%. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "tg_C": {
+     "value": 128,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "derived",
+     "basis": "No Tg in the data sheet: taken as the temperature where strength tested hot halves (128 °C), read from its hot-strength curve.",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Gel that will not run on vertical surfaces; surface insensitive."
+  },
+  {
+   "id": "loctite-ca-460",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "460",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (low odour, low bloom)",
+   "form": "1-part, low viscosity 25–55 mPa·s",
+   "status": "collected",
+   "caBase": "Alkoxyethyl cyanoacrylate",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 21,
+     "unit": "MPa",
+     "conditions": "Lap shear ISO 4587, grit-blasted steel, 72 h at 22 °C",
+     "source": "l-ca-460"
+    },
+    "handlingTime_h": {
+     "value": 0.00556,
+     "unit": "h",
+     "conditions": "Fixture time on steel, 10 to 30 s (time to 0.1 MPa at 22 °C / 50% RH)",
+     "source": "l-ca-460"
+    },
+    "hotStrengthHalf_C": {
+     "value": 57,
+     "unit": "°C",
+     "conditions": "Temperature where strength tested hot falls to 50% of its 22 °C value, read from the TDS hot-strength curve (±5 °C)",
+     "source": "l-ca-460"
+    },
+    "peel_Nmm": {
+     "value": 0.5,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of standard cyanoacrylates with a T-peel result (both <0.5 N/mm) in this library (416 0.5, 495 0.5).",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No cyanoacrylate data sheet here gives elongation; cured ethyl cyanoacrylate is glassy and brittle, typically about 2%. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "tg_C": {
+     "value": 57,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "derived",
+     "basis": "No Tg in the data sheet: taken as the temperature where strength tested hot halves (57 °C), read from its hot-strength curve.",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Alkoxyethyl cyanoacrylate: low odour and no white bloom, for cosmetic joints and enclosed spaces. Loses strength quickly above 40 °C."
+  },
+  {
+   "id": "loctite-ca-480",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "480",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (toughened, black)",
+   "form": "1-part, low viscosity 100–200 mPa·s",
+   "status": "collected",
+   "caBase": "Ethyl cyanoacrylate",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 26,
+     "unit": "MPa",
+     "conditions": "Lap shear ISO 4587, grit-blasted steel, range 22 to 30 MPa, 24 h at 22 °C",
+     "source": "l-ca-480"
+    },
+    "handlingTime_h": {
+     "value": 0.025,
+     "unit": "h",
+     "conditions": "Fixture time on steel, 60 to 120 s (degreased) (time to 0.1 MPa at 22 °C / 50% RH)",
+     "source": "l-ca-480"
+    },
+    "tg_C": {
+     "value": 150,
+     "unit": "°C",
+     "conditions": "Tg, ISO 11359-2 (TMA)",
+     "source": "l-ca-480"
+    },
+    "hotStrengthHalf_C": {
+     "value": 82,
+     "unit": "°C",
+     "conditions": "Temperature where strength tested hot falls to 50% of its 22 °C value, read from the TDS hot-strength curve (±5 °C)",
+     "source": "l-ca-480"
+    },
+    "lapShearHot_MPa": {
+     "value": 18.0,
+     "unit": "MPa",
+     "conditions": "Lap shear after 24 h at 22 °C + 48 h at 120 °C, tested at 22 °C (≥18 MPa)",
+     "source": "l-ca-480"
+    },
+    "peel_Nmm": {
+     "value": 3.15,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of toughened cyanoacrylates in this library (435 4, 4204 2.3).",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 6,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No elongation in the data sheet; rubber-toughened cyanoacrylates typically reach about 6%, against about 2% for standard grades. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Rubber-toughened for peel and impact. TDS Tg is 150 °C, but strength tested hot halves at about 82 °C."
+  },
+  {
+   "id": "loctite-ca-435",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "435",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (toughened, clear)",
+   "form": "1-part, low viscosity 100–250 mPa·s",
+   "status": "collected",
+   "caBase": "Ethyl cyanoacrylate",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 19,
+     "unit": "MPa",
+     "conditions": "Lap shear ISO 4587, grit-blasted steel, 24 h at 22 °C",
+     "source": "l-ca-435"
+    },
+    "handlingTime_h": {
+     "value": 0.01042,
+     "unit": "h",
+     "conditions": "Fixture time on steel, 30 to 45 s (degreased) (time to 0.1 MPa at 22 °C / 50% RH)",
+     "source": "l-ca-435"
+    },
+    "peel_Nmm": {
+     "value": 4,
+     "unit": "N/mm",
+     "conditions": "180° peel ISO 8510-2, grit-blasted steel",
+     "source": "l-ca-435"
+    },
+    "tg_C": {
+     "value": 130,
+     "unit": "°C",
+     "conditions": "Tg, ISO 11359-2 (TMA)",
+     "source": "l-ca-435"
+    },
+    "hotStrengthHalf_C": {
+     "value": 122,
+     "unit": "°C",
+     "conditions": "Temperature where strength tested hot falls to 50% of its 22 °C value, read from the TDS hot-strength curve (±5 °C)",
+     "source": "l-ca-435"
+    },
+    "elongation_pct": {
+     "value": 6,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No elongation in the data sheet; rubber-toughened cyanoacrylates typically reach about 6%, against about 2% for standard grades. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Clear rubber-toughened grade with better peel and shock resistance."
+  },
+  {
+   "id": "loctite-ca-4204",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "4204",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (high temperature, toughened)",
+   "form": "1-part, high viscosity 2,000–6,000 mPa·s",
+   "status": "collected",
+   "caBase": "Ethyl cyanoacrylate",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 18.3,
+     "unit": "MPa",
+     "conditions": "Lap shear ISO 4587, grit-blasted steel, range 17.2 to 19.3 MPa, 24 h at 22 °C",
+     "source": "l-ca-4204"
+    },
+    "handlingTime_h": {
+     "value": 0.0375,
+     "unit": "h",
+     "conditions": "Fixture time on steel, 120 to 150 s (degreased) (time to 0.1 MPa at 22 °C / 50% RH)",
+     "source": "l-ca-4204"
+    },
+    "peel_Nmm": {
+     "value": 2.3,
+     "unit": "N/mm",
+     "conditions": "180° peel ISO 8510-2, grit-blasted steel",
+     "source": "l-ca-4204"
+    },
+    "hotStrengthHalf_C": {
+     "value": 102,
+     "unit": "°C",
+     "conditions": "Temperature where strength tested hot falls to 50% of its 22 °C value, read from the TDS hot-strength curve (±5 °C)",
+     "source": "l-ca-4204"
+    },
+    "lapShearHot_MPa": {
+     "value": 5.6,
+     "unit": "MPa",
+     "conditions": "Lap shear after 24 h at 22 °C + 24 h at 121 °C, tested at 121 °C (≥5.6 MPa)",
+     "source": "l-ca-4204"
+    },
+    "elongation_pct": {
+     "value": 6,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No elongation in the data sheet; rubber-toughened cyanoacrylates typically reach about 6%, against about 2% for standard grades. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "tg_C": {
+     "value": 102,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "derived",
+     "basis": "No Tg in the data sheet: taken as the temperature where strength tested hot halves (102 °C), read from its hot-strength curve.",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Thermally resistant and toughened: keeps strength after long ageing at 100–120 °C."
+  },
+  {
+   "id": "loctite-ca-4210",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "4210",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (high temperature, toughened, black)",
+   "form": "1-part, low viscosity 110–210 mPa·s",
+   "status": "collected",
+   "caBase": "Ethyl cyanoacrylate",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 25,
+     "unit": "MPa",
+     "conditions": "Lap shear ISO 4587, grit-blasted steel, range 23 to 27 MPa, 24 h at 22 °C",
+     "source": "l-ca-4210"
+    },
+    "handlingTime_h": {
+     "value": 0.03333,
+     "unit": "h",
+     "conditions": "Fixture time on steel, 90 to 150 s (degreased) (time to 0.1 MPa at 22 °C / 50% RH)",
+     "source": "l-ca-4210"
+    },
+    "tg_C": {
+     "value": 165,
+     "unit": "°C",
+     "conditions": "Tg, ASTM E228 (TMA)",
+     "source": "l-ca-4210"
+    },
+    "hotStrengthHalf_C": {
+     "value": 57,
+     "unit": "°C",
+     "conditions": "Temperature where strength tested hot falls to 50% of its 22 °C value, read from the TDS hot-strength curve (±5 °C)",
+     "source": "l-ca-4210"
+    },
+    "lapShearHot_MPa": {
+     "value": 6.9,
+     "unit": "MPa",
+     "conditions": "Lap shear after 24 h at 22 °C + 24 h at 121 °C, tested at 121 °C (≥6.9 MPa)",
+     "source": "l-ca-4210"
+    },
+    "peel_Nmm": {
+     "value": 3.15,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of toughened cyanoacrylates in this library (435 4, 4204 2.3).",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 6,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No elongation in the data sheet; rubber-toughened cyanoacrylates typically reach about 6%, against about 2% for standard grades. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Toughened and thermally resistant (holds 50–90% strength through 1,500 h at 80–121 °C). TDS Tg is 165 °C, but strength tested hot drops sharply above 50 °C."
+  },
+  {
+   "id": "loctite-ca-4850",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "4850",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (flexible)",
+   "form": "1-part, medium viscosity 250–500 mPa·s",
+   "status": "collected",
+   "caBase": "Ethyl / butyl cyanoacrylate",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 13,
+     "unit": "MPa",
+     "conditions": "Lap shear ISO 4587, grit-blasted steel, range 11 to 15 MPa, 7 days at 22 °C",
+     "source": "l-ca-4850"
+    },
+    "handlingTime_h": {
+     "value": 0.00278,
+     "unit": "h",
+     "conditions": "Fixture time on steel, 5 to 15 s (grit-blasted) (time to 0.1 MPa at 22 °C / 50% RH)",
+     "source": "l-ca-4850"
+    },
+    "tg_C": {
+     "value": 60,
+     "unit": "°C",
+     "conditions": "Tg, ASTM E228 (TMA)",
+     "source": "l-ca-4850"
+    },
+    "hotStrengthHalf_C": {
+     "value": 48,
+     "unit": "°C",
+     "conditions": "Temperature where strength tested hot falls to 50% of its 22 °C value, read from the TDS hot-strength curve (±5 °C)",
+     "source": "l-ca-4850"
+    },
+    "peel_Nmm": {
+     "value": 3.15,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of toughened cyanoacrylates (flexible grade: low confidence) in this library (435 4, 4204 2.3).",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 30,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No elongation in the data sheet; Shore A 80–90 and a 515–675 MPa modulus suggest a flexible but not rubbery bondline. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Flexible bondline (Shore A 80–90, tensile modulus 515–675 MPa) for leather, fabric, rubber and other flexing parts."
+  },
+  {
+   "id": "loctite-ca-495",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "495",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (general purpose)",
+   "form": "1-part, low viscosity 20–45 mPa·s",
+   "status": "collected",
+   "caBase": "Ethyl cyanoacrylate",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 14.2,
+     "unit": "MPa",
+     "conditions": "Lap shear ISO 4587, grit-blasted steel, 24 h at 22 °C",
+     "source": "l-ca-495"
+    },
+    "handlingTime_h": {
+     "value": 0.00208,
+     "unit": "h",
+     "conditions": "Fixture time on steel, 5 to 10 s (degreased mild steel) (time to 0.1 MPa at 22 °C / 50% RH)",
+     "source": "l-ca-495"
+    },
+    "peel_Nmm": {
+     "value": 0.5,
+     "unit": "N/mm",
+     "conditions": "T-peel ISO 11339, degreased steel: <0.5 N/mm (stored as the upper bound)",
+     "source": "l-ca-495"
+    },
+    "elongation_pct": {
+     "value": 2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No cyanoacrylate data sheet here gives elongation; cured ethyl cyanoacrylate is glassy and brittle, typically about 2%. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "tg_C": {
+     "value": 130,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "No Tg or hot-strength curve: median half-strength temperature of standard ethyl cyanoacrylates (401 133 °C, 406 130 °C, 454 128 °C).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "General-purpose low-viscosity grade for rubber, plastics and metals."
+  },
+  {
+   "id": "loctite-ca-4062",
+   "brand": "Henkel",
+   "series": "Loctite",
+   "product": "4062",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (wicking, very low viscosity)",
+   "form": "1-part, very low viscosity 1–4 mPa·s",
+   "status": "collected",
+   "caBase": "Ethyl cyanoacrylate",
+   "properties": {
+    "lapShear_MPa": {
+     "value": 16,
+     "unit": "MPa",
+     "conditions": "Lap shear ISO 4587, grit-blasted steel, range 12 to 20 MPa, 24 h at 22 °C",
+     "source": "l-ca-4062"
+    },
+    "handlingTime_h": {
+     "value": 0.00319,
+     "unit": "h",
+     "conditions": "Fixture time on steel, 3 to 20 s (degreased) (time to 0.1 MPa at 22 °C / 50% RH)",
+     "source": "l-ca-4062"
+    },
+    "tg_C": {
+     "value": 120,
+     "unit": "°C",
+     "conditions": "Tg, ASTM E228 (TMA)",
+     "source": "l-ca-4062"
+    },
+    "peel_Nmm": {
+     "value": 0.5,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of standard cyanoacrylates with a T-peel result (both <0.5 N/mm) in this library (416 0.5, 495 0.5).",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No cyanoacrylate data sheet here gives elongation; cured ethyl cyanoacrylate is glassy and brittle, typically about 2%. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Wicks into pre-assembled parts and tight gaps."
+  },
+  {
+   "id": "3m-ca-pr100",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "PR100",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (plastics & rubber)",
+   "form": "1-part, low viscosity 100 mPa·s",
+   "status": "collected",
+   "caBase": "Cyanoacrylate",
+   "properties": {
+    "handlingTime_h": {
+     "value": 0.00417,
+     "unit": "h",
+     "conditions": "Time to handling 10–20 s (selection guide)",
+     "source": "3m-guide"
+    },
+    "serviceTempMax_C": {
+     "value": 82,
+     "unit": "°C",
+     "conditions": "Temperature range −54 to 82 °C (selection guide)",
+     "source": "3m-guide"
+    },
+    "serviceTempMin_C": {
+     "value": -54,
+     "unit": "°C",
+     "conditions": "Temperature range −54 to 82 °C (selection guide)",
+     "source": "3m-guide"
+    },
+    "peel_Nmm": {
+     "value": 0.5,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of standard cyanoacrylates with a T-peel result (both <0.5 N/mm) in this library (416 0.5, 495 0.5).",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No cyanoacrylate data sheet here gives elongation; cured ethyl cyanoacrylate is glassy and brittle, typically about 2%. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "tg_C": {
+     "value": 130,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "No Tg or hot-strength curve: median half-strength temperature of standard ethyl cyanoacrylates (401 133 °C, 406 130 °C, 454 128 °C). 3M rates it to 82 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "lapShear_MPa": {
+     "value": 18.0,
+     "unit": "MPa",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of standard Loctite ethyl cyanoacrylates on grit-blasted steel in this library (401 20, 406 15.5, 416 22, 454 20.9, 495 14.2, 4062 16).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "General-purpose low-viscosity plastic bonder. The 3M guide gives no strength data for instant adhesives, so lap shear, peel, elongation and Tg are estimates."
+  },
+  {
+   "id": "3m-ca-pr1500",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "PR1500",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (high viscosity)",
+   "form": "1-part, high viscosity 1,500 mPa·s",
+   "status": "collected",
+   "caBase": "Cyanoacrylate",
+   "properties": {
+    "handlingTime_h": {
+     "value": 0.01111,
+     "unit": "h",
+     "conditions": "Time to handling 20–60 s (selection guide)",
+     "source": "3m-guide"
+    },
+    "serviceTempMax_C": {
+     "value": 82,
+     "unit": "°C",
+     "conditions": "Temperature range −54 to 82 °C (selection guide)",
+     "source": "3m-guide"
+    },
+    "serviceTempMin_C": {
+     "value": -54,
+     "unit": "°C",
+     "conditions": "Temperature range −54 to 82 °C (selection guide)",
+     "source": "3m-guide"
+    },
+    "peel_Nmm": {
+     "value": 0.5,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of standard cyanoacrylates with a T-peel result (both <0.5 N/mm) in this library (416 0.5, 495 0.5).",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No cyanoacrylate data sheet here gives elongation; cured ethyl cyanoacrylate is glassy and brittle, typically about 2%. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "tg_C": {
+     "value": 130,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "No Tg or hot-strength curve: median half-strength temperature of standard ethyl cyanoacrylates (401 133 °C, 406 130 °C, 454 128 °C). 3M rates it to 82 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "lapShear_MPa": {
+     "value": 18.0,
+     "unit": "MPa",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of standard Loctite ethyl cyanoacrylates on grit-blasted steel in this library (401 20, 406 15.5, 416 22, 454 20.9, 495 14.2, 4062 16).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "General-purpose high-viscosity grade for gap filling. The 3M guide gives no strength data for instant adhesives, so lap shear, peel, elongation and Tg are estimates."
+  },
+  {
+   "id": "3m-ca-sigel",
+   "brand": "3M",
+   "series": "Scotch-Weld",
+   "product": "SI Gel",
+   "variant": null,
+   "chemistry": "Cyanoacrylate (gel, surface insensitive)",
+   "form": "1-part, gel",
+   "status": "collected",
+   "caBase": "Cyanoacrylate",
+   "properties": {
+    "handlingTime_h": {
+     "value": 0.01111,
+     "unit": "h",
+     "conditions": "Time to handling 20–60 s (selection guide)",
+     "source": "3m-guide"
+    },
+    "serviceTempMax_C": {
+     "value": 82,
+     "unit": "°C",
+     "conditions": "Temperature range −54 to 82 °C (selection guide)",
+     "source": "3m-guide"
+    },
+    "serviceTempMin_C": {
+     "value": -54,
+     "unit": "°C",
+     "conditions": "Temperature range −54 to 82 °C (selection guide)",
+     "source": "3m-guide"
+    },
+    "peel_Nmm": {
+     "value": 0.5,
+     "unit": "N/mm",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of standard cyanoacrylates with a T-peel result (both <0.5 N/mm) in this library (416 0.5, 495 0.5).",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "elongation_pct": {
+     "value": 2,
+     "unit": "%",
+     "estimate": true,
+     "confidence": "generic",
+     "basis": "No cyanoacrylate data sheet here gives elongation; cured ethyl cyanoacrylate is glassy and brittle, typically about 2%. Low confidence.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "tg_C": {
+     "value": 130,
+     "unit": "°C",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "No Tg or hot-strength curve: median half-strength temperature of standard ethyl cyanoacrylates (401 133 °C, 406 130 °C, 454 128 °C). 3M rates it to 82 °C.",
+     "conditions": "Estimate, not from a data sheet test"
+    },
+    "lapShear_MPa": {
+     "value": 18.0,
+     "unit": "MPa",
+     "estimate": true,
+     "confidence": "peer",
+     "basis": "Median of standard Loctite ethyl cyanoacrylates on grit-blasted steel in this library (401 20, 406 15.5, 416 22, 454 20.9, 495 14.2, 4062 16).",
+     "conditions": "Estimate, not from a data sheet test"
+    }
+   },
+   "notes": "Fast-curing surface-insensitive gel for maximum gap filling. The 3M guide gives no strength data for instant adhesives, so lap shear, peel, elongation and Tg are estimates."
   }
  ],
  "_estimates": "Where a data sheet gives no value for a pentagon axis, an estimate is stored with estimate=true, a confidence (derived, modelled, peer or generic) and its basis. Estimates are for comparison only. Generated by scripts/estimate_adhesives.py."

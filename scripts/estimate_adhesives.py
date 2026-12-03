@@ -106,6 +106,34 @@ for i in ["3m-dp8005", "3m-dp8010-blue"]:
 peer("huntsman-2012", "tg_C", general_rt, "general-purpose room-cure epoxies")
 peer("huntsman-2021-1", "tg_C", ["loctite-aah8000", "loctite-aah8500"], "methacrylates")
 
+# 4b. cyanoacrylates
+CA = [i for i in A if i.startswith(("loctite-ca-", "3m-ca-"))]
+TOUGH = {"loctite-ca-480", "loctite-ca-435", "loctite-ca-4204", "loctite-ca-4210"}
+FLEX = {"loctite-ca-4850"}
+STD_LOCTITE = [i for i in CA if i.startswith("loctite-ca-") and i not in TOUGH | FLEX and A[i].get("caBase") == "Ethyl cyanoacrylate"]
+for i in CA:
+    kind = "toughened" if i in TOUGH else "flexible" if i in FLEX else "standard"
+    if kind == "standard":
+        peer(i, "peel_Nmm", ["loctite-ca-416", "loctite-ca-495"], "standard cyanoacrylates with a T-peel result (both <0.5 N/mm)")
+    else:
+        peer(i, "peel_Nmm", ["loctite-ca-435", "loctite-ca-4204"],
+             "toughened cyanoacrylates" + (" (flexible grade: low confidence)" if kind == "flexible" else ""))
+    el = {"standard": 2, "toughened": 6, "flexible": 30}[kind]
+    est(i, "elongation_pct", el, "generic", {
+        "standard": "No cyanoacrylate data sheet here gives elongation; cured ethyl cyanoacrylate is glassy and brittle, typically about 2%. Low confidence.",
+        "toughened": "No elongation in the data sheet; rubber-toughened cyanoacrylates typically reach about 6%, against about 2% for standard grades. Low confidence.",
+        "flexible": "No elongation in the data sheet; Shore A 80–90 and a 515–675 MPa modulus suggest a flexible but not rubbery bondline. Low confidence."}[kind])
+    half = A[i]["properties"].get("hotStrengthHalf_C")
+    if half:
+        est(i, "tg_C", half["value"], "derived", f"No Tg in the data sheet: taken as the temperature where strength tested hot halves ({half['value']} °C), read from its hot-strength curve.")
+    else:
+        halves = [(j, A[j]["properties"]["hotStrengthHalf_C"]["value"]) for j in STD_LOCTITE if "hotStrengthHalf_C" in A[j]["properties"]]
+        m = statistics.median(v for _, v in halves)
+        est(i, "tg_C", m, "peer", "No Tg or hot-strength curve: median half-strength temperature of standard ethyl cyanoacrylates (" +
+            ", ".join(f"{name(j)} {v} °C" for j, v in halves) + ")." + (" 3M rates it to 82 °C." if i.startswith("3m") else ""))
+    if i.startswith("3m-ca-"):
+        peer(i, "lapShear_MPa", STD_LOCTITE, "standard Loctite ethyl cyanoacrylates on grit-blasted steel")
+
 # 5. handling time from work life, using the library's median handling/work-life ratio
 ratios = [val(i, "handlingTime_h") * 60 / val(i, "workLife_min") for i in A
           if val(i, "handlingTime_h") and val(i, "workLife_min")]
