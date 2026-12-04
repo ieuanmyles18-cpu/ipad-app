@@ -337,6 +337,7 @@ function hwFor(d) {
   return h ? { s: h[0], k: h[1], dk: h[2], key: h[3], est: false } : { s: Math.round(1.6 * d), k: Math.round(0.65 * d * 10) / 10, dk: Math.round(1.55 * d), key: Math.round(0.8 * d), est: true };
 }
 
+window.CMS.draw = { hatchDefs: () => hatchDefs(), ln, pl, tx, dimH, dimV, arrow };
 function boltDrawing(t, view, head) {
   const W = 640, Hh = 300, [hid, defs] = hatchDefs(), g = [defs];
   const d = t.d, P = t.P, hw = hwFor(d), cl = CLEAR[d] || [d * 1.05, d * 1.1, d * 1.2];

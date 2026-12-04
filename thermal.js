@@ -441,16 +441,62 @@ function bushScenario() {
       el('p', { class: 'note', text: 'The bush is far stiffer than the bondline, so its bore is taken to expand freely with the bush material, and the bush moves with the tool laminate. Bondline strain = radial mismatch ÷ bondline thickness, a simple guide: it ignores load sharing with the laminate and the stress concentration at the bush ends.' }))));
 }
 
+
+// Section and plan view of a pin in a blind machined hole, sizes at the chosen temperature (gap exaggerated)
+function pinHoleDrawing(svg, o) {
+  const { ln, tx, dimH, dimV, hatchDefs } = window.CMS.draw, INK = 'var(--text-primary)', DIM = 'var(--text-secondary)';
+  const [hid, defs] = hatchDefs(), g = [defs], W = 640, H = 360;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const { d, boardT, depth, prot, hole, pin, holeY, clr, T, holeName, pinName } = o; // hole/pin: { lo, hi } actual Ø mm
+  // section view, to scale vertically and horizontally (gap exaggerated)
+  const sc = Math.min(240 / (boardT + prot), 170 / (d * 3)), top = 66 + prot * sc, cx = 200;
+  const rp = d / 2 * sc, gap = clr.min < 0 ? -2 : Math.max(3, Math.min(10, clr.max / 2 / 10)), rh = rp + gap, half = Math.max(rh * 2.6, 70);
+  const yB = top + boardT * sc, yD = top + Math.min(depth, boardT) * sc;
+  const poly = pts => sv('polygon', { points: pts.map(q => q.join(',')).join(' '), fill: `url(#${hid})`, stroke: 'var(--series-1)', 'stroke-width': 1.8 });
+  if (depth >= boardT) for (const sg of [-1, 1]) g.push(poly([[cx + sg * half, top], [cx + sg * rh, top], [cx + sg * rh, yB], [cx + sg * half, yB]]));
+  else g.push(poly([[cx - half, top], [cx - rh, top], [cx - rh, yD], [cx + rh, yD], [cx + rh, top], [cx + half, top], [cx + half, yB], [cx - half, yB]]));
+  const pinBot = yD - Math.min(2, (yD - top) * 0.05) * 1, pinTop = top - prot * sc, ch = Math.min(rp * 0.35, 6);
+  g.push(sv('path', { d: `M${cx - rp},${pinBot - ch} L${cx - rp},${pinTop + ch} L${cx - rp + ch},${pinTop} L${cx + rp - ch},${pinTop} L${cx + rp},${pinTop + ch} L${cx + rp},${pinBot - ch} L${cx + rp - ch},${pinBot} L${cx - rp + ch},${pinBot} Z`, fill: '#3a2a20', stroke: 'var(--series-2)', 'stroke-width': 2 }),
+    ln(cx, pinTop - 14, cx, yB + 10, { c: DIM, w: 0.8, dash: '10 3 2 3' }),
+    tx(cx, 14, `Section at ${fmt(T)} °C`, { c: DIM, fs: 11 }));
+  if (clr.min < 0) g.push(tx(cx, top + 14, clr.max <= 0 ? 'interference' : 'tightest pair binds', { c: '#ffb3b3', fs: 10 }));
+  const f3 = v => v.toFixed(3);
+  g.push(...dimH(cx - rp, cx + rp, pinTop - 18, `${pinName} Ø${f3(pin.lo)}–${f3(pin.hi)}`, pinTop),
+    ...dimH(cx - rh, cx + rh, yB + 24, `${holeName} Ø${f3(hole.lo)}–${f3(hole.hi)}`, yD, { below: true }),
+    ...dimV(top, yB, cx - half - 18, `${fmt(boardT)} board`, cx - half, { left: true }),
+    ...dimV(top, yD, cx + half + 18, `${fmt(depth)} deep`, cx + rh),
+    ...(prot > 0 ? dimV(pinTop, top, cx + rp + 22, `${fmt(prot)} proud`, cx + rp) : []));
+  // plan view: hole (oval if the layup differs by direction) and pin, play exaggerated
+  const px = 510, py = 175, pr = 46, ex = Math.max(4, Math.min(16, clr.max / 2 / 6));
+  const play = c => c.min < 0 ? (c.max <= 0 ? -3 : 1) : Math.max(4, Math.min(16, c.max / 2 / 6));
+  const rx = pr + play(clr), ry = holeY ? pr + play(holeY.clr) : rx;
+  g.push(tx(px, 14, 'Plan view (play exaggerated)', { c: DIM, fs: 11 }),
+    sv('rect', { x: px - 90, y: py - 90, width: 180, height: 180, fill: `url(#${hid})`, stroke: 'var(--series-1)', 'stroke-width': 1.5, rx: 4 }),
+    sv('ellipse', { cx: px, cy: py, rx, ry, fill: 'var(--surface-1)', stroke: 'var(--series-1)', 'stroke-width': 2 }),
+    sv('circle', { cx: px, cy: py, r: pr, fill: '#3a2a20', stroke: 'var(--series-2)', 'stroke-width': 2 }),
+    ln(px - 100, py, px + 100, py, { c: DIM, w: 0.8, dash: '10 3 2 3' }), ln(px, py - 100, px, py + 100, { c: DIM, w: 0.8, dash: '10 3 2 3' }),
+    tx(px, py + 4, `${um(clr.min / 2)} to ${um(clr.max / 2)} µm`, { fs: 11, fw: 600 }), tx(px, py + 18, holeY ? 'radial play (x)' : 'radial play', { c: DIM, fs: 10 }),
+    tx(px, py + 112, holeY ? `x: ${um(clr.min)} to ${um(clr.max)} µm · y: ${um(holeY.clr.min)} to ${um(holeY.clr.max)} µm` : `diametral ${um(clr.min)} to ${um(clr.max)} µm`, { c: DIM, fs: 11 }),
+    tx(px, py + 128, holeY ? `hole y Ø${f3(holeY.lo)}–${f3(holeY.hi)} (oval)` : `${o.holeMat}`, { c: DIM, fs: 10 }));
+  svg.replaceChildren(...g);
+}
+
 function pinScenario() {
   const pin = TH.matPicker('pin.pin', 'bush-steel'), hole = TH.matPicker('pin.hole.v2', 'base-be769', { laminate: true });
   const tc = TH.tempControls('pin', { T0: 20, Tmin: 20, Tmax: 120, presets: [60, 80, 120, 135, 180], T0label: 'Fit-up temperature (°C)', Tmaxlabel: 'Cure temperature (°C)' });
   const s = store.get('th.pin', { D: 10, pinTol: 'h6', holeTol: 'H7' });
   const D = num(s.D, { min: 0.5 }), pinTol = TH.tolSelect('shaft', s.pinTol), holeTol = TH.tolSelect('hole', s.holeTol);
+  const gs = store.get('th.pin.geo', { t: 25, depth: '', prot: '', view: 'max' });
+  const tIn = num(gs.t, { min: 1 }), depthIn = num(gs.depth, { min: 0.5, placeholder: '1.5 × Ø' }), protIn = num(gs.prot, { min: 0, placeholder: '1 × Ø' });
+  const dsvg = sv('svg', { role: 'img', 'aria-label': 'Drawing of the pin in the machined hole' });
+  const viewChips = el('div', { class: 'chips' });
   const out = el('div'), svg = sv('svg', { role: 'img', 'aria-label': 'Pin clearance against temperature' }), leg = el('div'), bsvg = sv('svg', { role: 'img', 'aria-label': 'Hole and pin tolerance bands at temperature' });
   const getPin = () => { const d = +D.value, h = TH.limits('hole', holeTol.value, d), p = TH.limits('shaft', pinTol.value, d); return { D: d, clr: h.EI - p.es }; };
   const datum = datumCard(() => hole.get(), getPin, () => tc.st);
   const save = () => { store.set('th.pin', { D: +D.value, pinTol: pinTol.value, holeTol: holeTol.value }); update(); };
   D.addEventListener('input', save); pinTol.addEventListener('change', save); holeTol.addEventListener('change', save);
+  const saveGeo = () => { store.set('th.pin.geo', { ...gs, t: +tIn.value, depth: depthIn.value, prot: protIn.value }); update(); };
+  [tIn, depthIn, protIn].forEach(i => i.addEventListener('input', saveGeo));
   pin.on(update); hole.on(update); tc.on(update);
   function update() {
     const P = pin.get(), H = hole.get(), { T0, Tmin, Tmax } = tc.st, d = +D.value;
@@ -472,6 +518,16 @@ function pinScenario() {
     leg.replaceChildren(TH.chart(svg, series, lo - padT, hi + padT, [{ T: T0, label: 'fit-up' }, { T: Tmax, label: 'cure' }]));
     TH.bands(bsvg, d, { lo: hl.EI, hi: hl.ES }, { lo: pl.ei, hi: pl.es }, dirs(H).map(([lab, a]) => ({ label: lab, a })), P.ax, T0,
       [...(Tmin !== T0 ? [{ T: Tmin, label: 'minimum' }] : []), { T: T0, label: 'fit-up' }, { T: Tmax, label: 'cure' }], { hole: `Hole ${holeTol.value}`, shaft: `Pin ${pinTol.value}` });
+    // drawing at the chosen temperature
+    const views = [['fit', T0, 'Fit-up'], ['max', Tmax, 'Cure'], ...(Tmin !== T0 ? [['min', Tmin, 'Minimum']] : [])];
+    if (!views.some(v => v[0] === gs.view)) gs.view = 'max';
+    viewChips.replaceChildren(...views.map(([k, Tv, lab]) => el('button', { class: 'chip', 'aria-pressed': String(gs.view === k), text: `${lab} ${fmt(Tv)} °C`, onclick: () => { gs.view = k; store.set('th.pin.geo', { ...gs, t: +tIn.value, depth: depthIn.value, prot: protIn.value }); update(); } })));
+    const Tv = views.find(v => v[0] === gs.view)[1], grow = (dev, a) => (d + dev / 1000) * (1 + a * 1e-6 * (Tv - T0));
+    const holeAt = a => ({ lo: grow(hl.EI, a), hi: grow(hl.ES, a) }), pinAt = { lo: grow(pl.ei, P.ax), hi: grow(pl.es, P.ax) };
+    const hx = holeAt(H.ax), cx = series[0].f(Tv);
+    const hy = H.iso ? null : { ...holeAt(H.ay), clr: series[1].f(Tv) };
+    pinHoleDrawing(dsvg, { d, boardT: +tIn.value || 25, depth: +depthIn.value || 1.5 * d, prot: protIn.value === '' ? d : +protIn.value, hole: hx, pin: pinAt, holeY: hy, clr: cx, T: Tv,
+      holeName: `Hole ${holeTol.value}`, pinName: `Pin ${pinTol.value}`, holeMat: H.name });
     datum.update();
   }
   update();
@@ -481,7 +537,12 @@ function pinScenario() {
       el('div', { class: 'tk-controls' }, field('Nominal Ø (mm)', D), field('Pin tolerance', pinTol), field('Hole tolerance', holeTol)),
       tc.node, out),
       datum.card),
-    el('div', { class: 'tk-col' }, el('div', { class: 'card chart-card' }, el('div', { class: 'card-head' }, el('h2', { text: 'Pin clearance against temperature' })),
+    el('div', { class: 'tk-col' }, el('div', { class: 'card chart-card drawing' }, el('div', { class: 'card-head' }, el('h2', { text: 'Pin in the board hole' })),
+        el('div', { class: 'tk-controls' }, field('Board thickness (mm)', tIn), field('Hole depth (mm)', depthIn, 'blank = 1.5 × Ø; ≥ thickness = through'), field('Pin proud of surface (mm)', protIn, 'blank = 1 × Ø')),
+        el('div', { class: 'field', style: 'margin-bottom:8px' }, 'Show sizes at', viewChips),
+        el('div', { class: 'chart-wrap' }, dsvg),
+        el('p', { class: 'note', text: 'Drawn to scale except the radial play, which is exaggerated so you can see it. Limits are the actual sizes at the chosen temperature: the board hole grows with the board, the pin with the pin material.' })),
+      el('div', { class: 'card chart-card' }, el('div', { class: 'card-head' }, el('h2', { text: 'Pin clearance against temperature' })),
       el('h3', { class: 'th-sub', text: 'Tolerance bands at temperature' }), el('div', { class: 'chart-wrap' }, bsvg),
       el('h3', { class: 'th-sub', text: 'Clearance against temperature' }), el('div', { class: 'chart-wrap' }, svg), leg,
       el('p', { class: 'note', text: 'A hole in a plate grows with the plate material. In a layup with different x and y CTE the hole goes oval, so both directions are shown. Tooling board heats slowly: during the ramp the pin is hotter than the board and runs tighter than shown.' }))));
