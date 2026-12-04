@@ -51,5 +51,22 @@ const ROOT = path.resolve(__dirname, '..');
   await p.locator('button[data-view=shapes]').click();
   ok('Tapered wing area 10 m × 2 m, λ 0.45 (m²)', await tileVal('shapes', 'Wing area'), 14.5, 2e-3);
   console.log(errs.length ? `PAGE ERRORS: ${errs.join(' | ')}` : 'no page errors'); if (errs.length) fail++;
+  // Systems
+  await p.click('.modes [data-mode=systems]'); await p.locator('button[data-view=batt]').click();
+  ok('6S 5000 mAh LiPo energy (Wh)', await tileVal('batt', 'Energy'), 111, 1e-3);
+  ok('6S pack resistance (mΩ)', await tileVal('batt', 'Pack resistance'), 18, 1e-3);
+  await p.locator('button[data-view=fuel]').click();
+  // 75 kW at 65%: BSFC 0.28 × (1 + 0.5·0.35²) = 0.2972 kg/kWh × 48.75 kW
+  ok('Piston fuel flow at 65% (kg/h)', await tileVal('fuel', 'Fuel flow'), 14.49, 2e-3);
+  await p.locator('button[data-view=hybrid]').click();
+  ok('Hydrogen for 800 W × 4 h at 50% (g)', await tileVal('hybrid', 'Hydrogen needed'), 192, 3e-3);
+  await p.locator('button[data-view=ebudget]').click();
+  ok('Wire drop 30 A, 1 m, 2.5 mm² (V)', await tileVal('ebudget', 'Voltage drop'), 0.413, 2e-3);
+  await p.locator('button[data-view=mission]').click();
+  ok('Car 100 km/h consumption (Wh/km)', await tileVal('mission', 'Consumption'), 140, 4e-3);
+  await p.locator('button[data-view=mass]').click();
+  ok('Fixed-wing CG (% MAC)', await tileVal('mass', 'CG, full'), 29.6, 3e-3);
+  await p.locator('#view-mass button', { hasText: 'Save design' }).click();
+  ok('Design saved', await p.evaluate(() => Object.keys(window.CMS.store.get('sys.designs', {})).length), 1, 0);
   await b.close(); console.log(fail ? `${fail} FAILED` : 'all passed'); process.exit(fail ? 1 : 0);
 })();

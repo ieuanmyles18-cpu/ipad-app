@@ -147,7 +147,7 @@ function openBook(sec) {
     } else if (S === 'terms') {
       const terms = get('terms', []);
       const I = { t: el('input', { type: 'text', placeholder: 'Term or abbreviation, e.g. KTL' }), full: el('input', { type: 'text', placeholder: 'Stands for (optional)' }), def: el('textarea', { rows: 2, placeholder: 'Meaning' }),
-        sec: U.sel('general', [['general', 'All sections'], ['composite', 'Composite'], ['mechanical', 'Mechanical'], ['electrical', 'Electrical'], ['aero', 'Aerodynamics']]) };
+        sec: U.sel('general', [['general', 'All sections'], ['composite', 'Composite'], ['mechanical', 'Mechanical'], ['electrical', 'Electrical'], ['aero', 'Aerodynamics'], ['systems', 'Systems']]) };
       body.replaceChildren(U.note('Your own terms appear in the glossary (topic "My terms"), in search, and as tap-to-explain abbreviations.'),
         el('div', { class: 'tk-controls' }, el('label', { class: 'field' }, 'Term', I.t), el('label', { class: 'field' }, 'Stands for', I.full), el('label', { class: 'field' }, 'Section', I.sec)), I.def,
         el('div', { class: 'bk-row' }, el('button', { class: 'chip primary', type: 'button', text: 'Add term', onclick: () => { if (!I.t.value.trim()) return; set('terms', [...get('terms', []), { id: uid(), t: I.t.value.trim(), full: I.full.value.trim(), def: I.def.value.trim(), sec: I.sec.value, cat: 'My terms', mine: true }]); window.CMS.glossary?.refresh(); draw(); } })),
@@ -195,5 +195,5 @@ const btn = el('button', { class: 'icon-btn', title: 'My book: favourites, notes
 const actions = $('.topbar .actions'); if (actions) actions.insertBefore(btn, actions.children[1] || null);
 let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(decorate, 300); }).observe($('main'), { childList: true, subtree: true });
 decorate();
-window.CMS.book = { open: openBook, values: () => get('values', []), terms: () => get('terms', []), favs: () => get('fav', []) };
+window.CMS.book = { open: openBook, values: () => get('values', []), terms: () => get('terms', []), favs: () => get('fav', []), print: printNodes };
 })();

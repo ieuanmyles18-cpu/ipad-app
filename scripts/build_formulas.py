@@ -168,6 +168,33 @@ aero | Wing geometry | Effective dihedral (rule of thumb) | Γ_eff ≈ Γ + Λ_L
 aero | Wing geometry | Critical Mach with sweep | M_crit ≈ M_crit,0 / cos Λ¼ | | simple sweep theory
 aero | Stealth | Radar range and RCS | R ∝ σ^¼ | σ radar cross-section |
 aero | Stealth | RCS in dBsm | σ_dB = 10·log10(σ / 1 m²) | |
+systems | Batteries | Pack voltage and capacity | V = S·V_cell,  Ah = P·Ah_cell | S series, P parallel |
+systems | Batteries | Pack energy | E = V_nom·Ah | Wh |
+systems | Batteries | C-rate | C = I / Ah | | 1C empties the pack in 1 h
+systems | Batteries | Pack resistance | R = S·R_cell / P | |
+systems | Batteries | Voltage sag and heat | ΔV = I·R,  P_heat = I²·R | |
+systems | Batteries | Current for a power load | I = (V − √(V² − 4·R·P)) / (2R) | V open-circuit, R pack | from P = I(V − IR)
+systems | Batteries | Runtime | t = Ah·DoD / I | DoD usable fraction |
+systems | Engines | Fuel flow from BSFC | ṁ = BSFC·P | kg/h with BSFC in kg/kWh, P in kW |
+systems | Engines | Thermal efficiency | η = 3600 / (BSFC·LHV) | BSFC in g/kWh, LHV in MJ/kg |
+systems | Engines | Turbine fuel flow | ṁ = TSFC·T | kg/h with TSFC in kg/(N·h) |
+systems | Engines | Volume flow | Q = ṁ / ρ_fuel | |
+systems | Hybrid | Hydrogen for an energy | m_H₂ = E / (33.33·η) | E kWh, m kg | LHV basis
+systems | Hybrid | Hydrogen system mass | m_sys = m_H₂ / wt% | wt% gravimetric capacity |
+systems | Hybrid | Water from a fuel cell | m_water = 9·m_H₂ | |
+systems | Electrical | Wire voltage drop (DC, two-wire) | ΔV = I·2·L·ρ / A | ρ Cu 0.0172 Ω·mm²/m |
+systems | Electrical | Linear regulator loss | P = (Vin − Vout)·I | |
+systems | Electrical | Switching converter loss | P = Pout·(1/η − 1) | |
+systems | Electrical | Capacitor hold-up time | t = ½·C·(V1² − V2²) / P | |
+systems | Mass & balance | Centre of gravity | x_cg = Σ(m·x) / Σm | arms from one datum |
+systems | Mass & balance | CG as % MAC | %MAC = (x_cg − x_LEMAC) / MAC·100 | |
+systems | Mass & balance | Axle loads | F_front = W·(x_rear − x_cg) / wheelbase | |
+systems | Mass & balance | Gross mass first estimate | W0 = (W_payload + W_energy) / (1 − We/W0) | |
+systems | Mission | Road load | F = m·g·Crr + ½·ρ·CdA·V² + m·g·sin θ | |
+systems | Mission | Fixed-wing cruise power | P = W·V / ((L/D)·η) | |
+systems | Mission | Forward-flight induced velocity | vi = vh² / √(V² + vi²) | vh hover induced velocity | Glauert, iterate
+systems | Mission | Climb power | ΔP = m·g·RoC / η | |
+systems | Mission | Fuel economy | mpg(US) = 235.2 / (L/100 km) | UK: 282.5 / (L/100 km) |
 '''
 F = []
 for ln in SRC.strip().splitlines():

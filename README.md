@@ -1,6 +1,6 @@
 # The Engineer Handbook
 
-A digital engineering black book: reference data, calculators and a glossary for composite, mechanical, electrical and aerodynamics engineers. A dark-themed web app made for the iPad (works on any browser).
+A digital engineering black book: reference data, calculators and a glossary for composite, mechanical, electrical, aerodynamics and vehicle systems engineers. A dark-themed web app made for the iPad (works on any browser).
 
 - **Adhesives**: compare up to three structural adhesives (3M Scotch-Weld, Huntsman Araldite, Henkel Loctite, including cyanoacrylates) on a
   pentagon of lap shear, peel, elongation, cure speed and heat resistance (Tg); rank them by your own priorities.
@@ -47,16 +47,26 @@ An **Aerodynamics** mode has:
 - **Performance**: stall, take-off and landing speeds and ground rolls, turn performance with a force diagram, V–n manoeuvre envelope by category, climb and glide (power required and available), and range and endurance (electric, propeller, jet).
 - Reference (aero formulas, drone and fixed-wing fault finding, ISA table, typical values) and a glossary of 146 aerodynamics terms.
 
+A **Systems** mode sizes the energy, power and weight of drones, aircraft, cars and UGVs (metric first, imperial in the small print):
+
+- **Batteries**: pack builder for LiPo, LiHV, Li-ion (energy or power cells), LiFePO₄, NiMH and lead-acid. Gives voltage, Wh, mass, volume, pack resistance, current for a power load, voltage sag, heat, runtime and C-rate checks, and the airline limit (100 / 160 Wh). Also an animated S×P cell drawing, discharge curves at rest and under load, charging time and charger power, and a chemistry table.
+- **Engines & fuel**: fuel flow from BSFC with a part-load model, for glow, two- and four-stroke, Wankel, aircraft piston, aero diesel, car petrol and diesel, turboprop and generator engines. Shows kg/h, L/h, US gal/h, thermal efficiency, endurance and CO₂. Also engine and fuel mass, turbine fuel flow from TSFC (model jets in mL/min), and fuel and engine tables.
+- **Hybrid & fuel cells**: battery vs engine-generator vs hydrogen fuel cell mass against duration, with the crossover times. Also series hybrid sizing (generator for cruise, buffer battery for peaks, compared with all-battery), and fuel cell and hydrogen tank sizing (350/700 bar, liquid, metal hydride; water and heat produced).
+- **Power budget**: editable load list with duty cycles and presets (quadcopter, fixed-wing UAV, light aircraft avionics, car 12 V, UGV). Gives peak, average and hotel load, energy and the battery to fit. Also two-wire voltage drop with the smallest wire for 3%, linear vs switching regulator losses, and supercapacitor hold-up.
+- **Mass & balance**: component list with groups, arms and burn-off items. For aircraft it gives CG in % MAC with limits (MAC can be taken from Wing geometry); for multirotors, the CG offset; for cars and UGVs, the axle split. Includes a position diagram, group bars and a CG burn-off chart. Designs can be saved under a name and printed as a weight report, and there is a gross-mass first guess from the empty-mass fraction.
+- **Mission & range**: segment-by-segment mission planner for multirotor, fixed-wing or ground vehicles on battery or fuel (take-off, climb, cruise, loiter, hover, descent, drive, idle, fixed power). It pulls the hotel load from the power budget and the pack from Batteries. It shows a table and bars per segment and the battery needed with reserve, iterated for its own weight. Also road load and range for cars and UGVs: Crr and CdA presets, Wh/km or L/100 km and mpg, and a power-against-speed chart.
+- Reference (systems formulas, battery, engine, electrical, balance and mission fault finding, chemistry, fuel, engine and rolling-resistance tables) and a glossary of 83 systems terms.
+
 Each section also has a **Reference** tab (the black book pages):
 
-- **Formula book**: 166 formulas by topic (stress, beams, torsion, buckling, pressure vessels, fasteners, springs, thermal, dynamics, gears, fluids, machining, electrical, composites) with a copy button.
+- **Formula book**: 193 formulas by topic (stress, beams, torsion, buckling, pressure vessels, fasteners, springs, thermal, dynamics, gears, fluids, machining, electrical, composites) with a copy button.
 - **Mechanical**: thread and tap-drill charts (metric coarse/fine, UNC/UNF, BSP/NPT, number and letter drills), standard parts (keys, circlips, bearings, AS568 and metric O-rings, preferred numbers), stock and sheet gauges, ISO 2768 general tolerances, surface finish (Ra/Rz/N grades by process), steel, stainless and aluminium equivalents with Al tempers, how to read a drawing (line types, first/third angle projection, a feature control frame explained), fastener installation (rivet, insert) and machining faults.
 - **Composite**: moisture and temperature in bonding (dew-point check, hot/wet Tg margin, cold-cure slow-down; every bonding fault also lists its moisture and temperature causes), stacking-notation decoder ([0/±45/90]2s expanded, with symmetry and balance checks), warp clock, vacuum bag stack, typical autoclave cure cycle and composite defect fault finding (porosity, dry spots, delamination, wrinkles…).
 - **Electrical**: protection devices (fuse classes, MCB curves B/C/D), IP and NEMA ratings, cable colour codes (harmonised, old UK, US), resistor and capacitor marking decoder (including EIA-96 and SMD), connector pinouts and electrical fault finding.
 - **Galvanic compatibility** for metals and carbon fibre (anodic index difference against the environment), in Mechanical and Composite.
 - **Quick conversions** at the top of the Units tab.
 
-Each section has a **Glossary** tab (658 terms, including 141 drawing symbols drawn in place: GD&T, surface texture, welding, general drawing, electrical, fluid power and composite ply symbols; composite, mechanical and electrical terms and abbreviations such as OML, IML, CPT, GD&T, MMC, SSR, RCD, plus general engineering and quality terms such as RCA, ECO, ECR, NCR, FAI, FMEA and 8D), searchable and filterable by topic. Abbreviations in the section's pages are underlined with dots: tap one for its meaning in that field.
+Each section has a **Glossary** tab (741 terms, including 141 drawing symbols drawn in place: GD&T, surface texture, welding, general drawing, electrical, fluid power and composite ply symbols; composite, mechanical and electrical terms and abbreviations such as OML, IML, CPT, GD&T, MMC, SSR, RCD, plus general engineering and quality terms such as RCA, ECO, ECR, NCR, FAI, FMEA and 8D), searchable and filterable by topic. Abbreviations in the section's pages are underlined with dots: tap one for its meaning in that field.
 
 The **Sketch** button opens a full-screen sketch pad for rough sketches with a finger or Apple Pencil (pressure-sensitive pen, highlighter, lines, arrows, boxes, circles, text, eraser, move and resize, undo and redo, grid, dot or isometric paper). Every graph and diagram has a **✎ Sketch** button and every formula a ✎ button that copies it onto the page to annotate. Sketches save automatically on the device and export as PNG.
 

@@ -544,3 +544,23 @@ details.tr[open] > .tr-cols, details.tr[open] > .tr-env { animation: fade-in .25
 .sh-tile polygon.draw, .aero-wrap.animate .sh-fig polygon.draw { fill-opacity: 0; animation: draw-in .9s cubic-bezier(.4,.7,.3,1) forwards, fill-in .5s .5s ease forwards; }
 @media (max-width: 760px) { .sh-detail { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .sh-tile { animation: none; opacity: 1; } .sh-tile .draw, .aero-wrap.animate .sh-fig .draw { animation: none; stroke-dasharray: none; fill-opacity: 1; } }
+/* systems mode: editable rows, bars, cells, saved designs */
+.sy-rows { margin: 8px 0 10px; }
+table.sy-edit { width: 100%; }
+table.sy-edit td { padding: 3px 4px; }
+table.sy-edit input[type=text], table.sy-edit input[type=number], table.sy-edit select { width: 100%; min-width: 0; min-height: 36px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: #15181d; }
+table.sy-edit input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
+.sy-del { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--text-secondary); cursor: pointer; font-size: 17px; line-height: 1; }
+.sy-del:hover { color: var(--critical); border-color: var(--critical); }
+.sy-add { margin-top: 6px; }
+.sy-dbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 10px; }
+.sy-dbar .field { flex: 1 1 180px; }
+.sy-dbar select { min-height: 36px; border-radius: 9px; border: 1px solid var(--border); background: #15181d; padding: 6px 10px; }
+.sy-bar { transform-box: fill-box; transform-origin: left center; animation: sy-grow .6s cubic-bezier(.3,.7,.3,1) both; animation-delay: var(--d, 0ms); }
+.aero-wrap.animate .sy-cell, .aero-wrap.animate .sy-dot { animation: tile-in .45s ease both; animation-delay: var(--d, 0ms); transform-box: fill-box; transform-origin: center; }
+@keyframes sy-grow { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .sy-bar, .aero-wrap.animate .sy-cell, .aero-wrap.animate .sy-dot { animation: none; } }
+@media print { .sy-dbar, .sy-del, .sy-add { display: none !important; } }
+.sy-dbar button, .sy-dbar select { font-size: 14px; }
+.sy-dbar select { flex: 1 1 160px; }
+.sy-btn { font-size: 14px; align-self: end; }
