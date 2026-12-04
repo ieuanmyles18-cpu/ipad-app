@@ -158,7 +158,8 @@ function designerCard() {
     front.replaceChildren(frontView({ pos: st.pos, dih: +st.dih, style: st.style, W: 600, H: 150, span: 480 }));
   }
   wireWing(I, render); render();
-  return card('Wing layout designer', 'planform, sweep, taper, dihedral and position', controls(field('Planform', I.type), field('Span (m)', I.b), field('Root chord (m)', I.cr), field('Taper ratio', I.lam), field('Leading-edge sweep (°)', I.sw, 'negative = forward'), field('Aerofoil', I.af), field('Washout (°)', I.twist, 'tip nose-down twist'), field('Dihedral (°)', I.dih, 'negative = anhedral'), field('Wing position', I.pos), field('Dihedral style', I.style)),
+  const { type: _t, ...rest } = I; Object.keys(I).forEach(k => k in rest || delete I[k]);
+  return card('Wing layout designer', 'pick the planform in the gallery above; size it here', controls(field('Span (m)', I.b), field('Root chord (m)', I.cr), field('Taper ratio', I.lam), field('Leading-edge sweep (°)', I.sw, 'negative = forward'), field('Aerofoil', I.af), field('Washout (°)', I.twist, 'tip nose-down twist'), field('Dihedral (°)', I.dih, 'negative = anhedral'), field('Wing position', I.pos), field('Dihedral style', I.style)),
     top, el('div', { class: 'legend th-legend' }, el('span', {}, el('i', { class: 'swatch', style: 'border-color:#5fd38d' }), 'mean aerodynamic chord'), el('span', {}, el('i', { class: 'swatch dot' }), '25% MAC: typical CG / aerodynamic centre')), front, out,
     note('This is the same wing as Wings, lift & drag: change it in either place. Effective dihedral rules of thumb: a high wing adds about 1–2°, a low wing removes 2–3°, and every 10° of leading-edge sweep adds about 1°. Light aircraft aim for roughly 3–7° effective. Area, MAC and sweep are integrated from the drawn planform.'));
 }
@@ -217,27 +218,27 @@ function stealth(kind) {
 }
 const GALLERY = {
   planform: { name: 'Planforms', items: [
-    ['Rectangular', T('rect'), 'Constant chord. Cheap and simple to build; gentle root-first stall.', 'Easy to make, docile stall, room for fuel and flaps', 'Heavier and more induced drag than a tapered wing', 'Trainers, light aircraft, UAVs, models'],
-    ['Tapered', T('taper'), 'Chord reduces to the tip. A taper ratio of 0.4–0.5 gives nearly elliptic lift with a straight spar.', 'Low induced drag, lighter structure (bending moment moves inboard)', 'Tips stall earlier: add washout', 'Most light and transport aircraft'],
-    ['Elliptical', T('ellipse'), 'Elliptic chord gives elliptic lift: the theoretical minimum induced drag for a span.', 'Lowest induced drag for a given span', 'Complex curved structure; stalls everywhere at once', 'Classic fighters, gliders, racing models'],
-    ['High aspect ratio', T('glider'), 'Long, slender wing (AR 15–40).', 'Very high L/D, low induced drag, good climb and endurance', 'Heavy and flexible; slow roll rate; hard to transport', 'Sailplanes, HALE drones, motor-gliders'],
-    ['Swept back', T('swept'), 'Wing swept aft to delay compressibility drag.', 'Higher critical Mach, adds roll stability, some yaw stability', 'Tip stall and pitch-up; lower lift slope and CLmax; heavier', 'Jet transports, fighters, flying wings'],
-    ['Forward swept', T('fwd'), 'Swept forward: the root stalls first, so ailerons keep working.', 'Good low-speed handling and high-angle control', 'Aeroelastic divergence needs a very stiff, tailored (composite) wing', 'Research aircraft, some gliders and business jets'],
-    ['Delta', T('delta'), 'Triangular wing: long root chord, very thin in percent but deep in absolute terms.', 'Strong, light, room for fuel; vortex lift at high angle; good supersonic', 'High induced drag at low speed; landing at high angle and speed', 'Supersonic fighters and interceptors'],
-    ['Cranked (double) delta', T('cranked'), 'Highly swept inner panel (strake) with a less swept outer panel.', 'Inner vortex adds lift at high angle; better low-speed L/D than a plain delta', 'Complex flows, pitch-up risk if the vortex bursts', 'Supersonic fighters, supersonic demonstrators'],
-    ['Ogee / ogival delta', T('ogive'), 'Curved leading edge: very swept at the root, curving out to the tip.', 'Smooth vortex lift; low supersonic drag', 'Complex to build; poor low-speed L/D', 'Supersonic transport designs'],
-    ['Flying wing', T('flying'), 'No separate tail: the wing does it all, with sweep and twist (or computers) for pitch stability.', 'Lowest wetted area and drag for its size; low radar signature', 'Small CG range, weak yaw stability; often needs fly-by-wire', 'Bombers, UAVs, gliders, models'],
+    ['Rectangular', T('rect'), 'Constant chord. Cheap and simple to build; gentle root-first stall.', 'Easy to make, docile stall, room for fuel and flaps', 'Heavier and more induced drag than a tapered wing', 'Trainers, light aircraft, UAVs, models', { type: 'rect' }],
+    ['Tapered', T('taper'), 'Chord reduces to the tip. A taper ratio of 0.4–0.5 gives nearly elliptic lift with a straight spar.', 'Low induced drag, lighter structure (bending moment moves inboard)', 'Tips stall earlier: add washout', 'Most light and transport aircraft', { type: 'taper' }],
+    ['Elliptical', T('ellipse'), 'Elliptic chord gives elliptic lift: the theoretical minimum induced drag for a span.', 'Lowest induced drag for a given span', 'Complex curved structure; stalls everywhere at once', 'Classic fighters, gliders, racing models', { type: 'ellipse' }],
+    ['High aspect ratio', T('glider'), 'Long, slender wing (AR 15–40).', 'Very high L/D, low induced drag, good climb and endurance', 'Heavy and flexible; slow roll rate; hard to transport', 'Sailplanes, HALE drones, motor-gliders', { type: 'glider' }],
+    ['Swept back', T('swept'), 'Wing swept aft to delay compressibility drag.', 'Higher critical Mach, adds roll stability, some yaw stability', 'Tip stall and pitch-up; lower lift slope and CLmax; heavier', 'Jet transports, fighters, flying wings', { type: 'swept' }],
+    ['Forward swept', T('fwd'), 'Swept forward: the root stalls first, so ailerons keep working.', 'Good low-speed handling and high-angle control', 'Aeroelastic divergence needs a very stiff, tailored (composite) wing', 'Research aircraft, some gliders and business jets', { type: 'fwd' }],
+    ['Delta', T('delta'), 'Triangular wing: long root chord, very thin in percent but deep in absolute terms.', 'Strong, light, room for fuel; vortex lift at high angle; good supersonic', 'High induced drag at low speed; landing at high angle and speed', 'Supersonic fighters and interceptors', { type: 'delta' }],
+    ['Cranked (double) delta', T('cranked'), 'Highly swept inner panel (strake) with a less swept outer panel.', 'Inner vortex adds lift at high angle; better low-speed L/D than a plain delta', 'Complex flows, pitch-up risk if the vortex bursts', 'Supersonic fighters, supersonic demonstrators', { type: 'cranked' }],
+    ['Ogee / ogival delta', T('ogive'), 'Curved leading edge: very swept at the root, curving out to the tip.', 'Smooth vortex lift; low supersonic drag', 'Complex to build; poor low-speed L/D', 'Supersonic transport designs', { type: 'ogive' }],
+    ['Flying wing', T('flying'), 'No separate tail: the wing does it all, with sweep and twist (or computers) for pitch stability.', 'Lowest wetted area and drag for its size; low radar signature', 'Small CG range, weak yaw stability; often needs fly-by-wire', 'Bombers, UAVs, gliders, models', { type: 'flying' }],
   ] },
   dihedral: { name: 'Dihedral & wing position', items: [
-    ['Dihedral', F({ dih: 6 }), 'Wings angled up from root to tip.', 'Roll stability: the aircraft levels itself', 'Too much causes Dutch roll and slow roll response', 'Low-wing light aircraft (5–7°)'],
-    ['Anhedral', F({ dih: -5, pos: 'high' }), 'Wings angled down.', 'Cancels excess roll stability from a high or swept wing; more agile', 'Less self-levelling', 'Swept high-wing transports, fighters'],
-    ['Polyhedral', F({ dih: 7, style: 'poly' }), 'Extra dihedral only on the outer panels.', 'Roll stability with a flat centre section (easier to build)', 'Kinks add interference drag', 'Gliders, rudder-elevator models'],
-    ['Gull wing', F({ dih: 6, style: 'gull', pos: 'high' }), 'Steep inner panel, flatter outer.', 'Raises the wing clear of the fuselage; good visibility', 'Complex structure', 'Gliders, flying boats'],
-    ['Inverted gull', F({ dih: 6, style: 'invgull' }), 'Inner panel angled down, outer up.', 'Short landing gear with a large propeller; low root drag', 'Complex structure', 'Carrier-based piston fighters, dive bombers'],
-    ['High wing', F({ pos: 'high', dih: 1 }), 'Wing on top of the fuselage.', 'Pendulum-like roll stability, ground clearance, good downward view, easy loading', 'Heavier gear or sponsons; tall', 'Transports, trainers, survey UAVs'],
-    ['Mid wing', F({ pos: 'mid', dih: 3 }), 'Wing through the fuselage centre.', 'Lowest interference drag, neutral roll effect', 'Spar runs through the cabin or bay', 'Aerobatic aircraft, fighters, gliders'],
-    ['Low wing', F({ pos: 'low', dih: 6 }), 'Wing under the fuselage.', 'Short, light gear; spar under the cabin; ditching floats the fuselage', 'Needs more dihedral; poorer downward view', 'Light aircraft, airliners'],
-    ['Parasol', F({ pos: 'parasol', dih: 2 }), 'Wing raised above the fuselage on struts.', 'Very stable, good visibility, clears a propeller or fan', 'Strut drag', 'Light sport aircraft, amphibians, models'],
+    ['Dihedral', F({ dih: 6 }), 'Wings angled up from root to tip.', 'Roll stability: the aircraft levels itself', 'Too much causes Dutch roll and slow roll response', 'Low-wing light aircraft (5–7°)', { dih: 6, pos: 'low', style: 'straight' }],
+    ['Anhedral', F({ dih: -5, pos: 'high' }), 'Wings angled down.', 'Cancels excess roll stability from a high or swept wing; more agile', 'Less self-levelling', 'Swept high-wing transports, fighters', { dih: -5, pos: 'high', style: 'straight' }],
+    ['Polyhedral', F({ dih: 7, style: 'poly' }), 'Extra dihedral only on the outer panels.', 'Roll stability with a flat centre section (easier to build)', 'Kinks add interference drag', 'Gliders, rudder-elevator models', { dih: 7, style: 'poly' }],
+    ['Gull wing', F({ dih: 6, style: 'gull', pos: 'high' }), 'Steep inner panel, flatter outer.', 'Raises the wing clear of the fuselage; good visibility', 'Complex structure', 'Gliders, flying boats', { dih: 6, style: 'gull', pos: 'high' }],
+    ['Inverted gull', F({ dih: 6, style: 'invgull' }), 'Inner panel angled down, outer up.', 'Short landing gear with a large propeller; low root drag', 'Complex structure', 'Carrier-based piston fighters, dive bombers', { dih: 6, style: 'invgull', pos: 'low' }],
+    ['High wing', F({ pos: 'high', dih: 1 }), 'Wing on top of the fuselage.', 'Pendulum-like roll stability, ground clearance, good downward view, easy loading', 'Heavier gear or sponsons; tall', 'Transports, trainers, survey UAVs', { pos: 'high', dih: 1, style: 'straight' }],
+    ['Mid wing', F({ pos: 'mid', dih: 3 }), 'Wing through the fuselage centre.', 'Lowest interference drag, neutral roll effect', 'Spar runs through the cabin or bay', 'Aerobatic aircraft, fighters, gliders', { pos: 'mid', dih: 3, style: 'straight' }],
+    ['Low wing', F({ pos: 'low', dih: 6 }), 'Wing under the fuselage.', 'Short, light gear; spar under the cabin; ditching floats the fuselage', 'Needs more dihedral; poorer downward view', 'Light aircraft, airliners', { pos: 'low', dih: 6, style: 'straight' }],
+    ['Parasol', F({ pos: 'parasol', dih: 2 }), 'Wing raised above the fuselage on struts.', 'Very stable, good visibility, clears a propeller or fan', 'Strut drag', 'Light sport aircraft, amphibians, models', { pos: 'parasol', dih: 2, style: 'straight' }],
   ] },
   tail: { name: 'Tails', items: [
     ['Conventional', rear('conv'), 'Horizontal tail on the fuselage, fin above.', 'Light, simple, well understood', 'Tailplane can sit in the wing wake', 'Most aircraft'],
@@ -267,26 +268,40 @@ const GALLERY = {
     ['Hidden fan face (S-duct)', stealth('sduct'), 'Curved intake so the engine face is not visible from the front; often with radar absorbent lining.', 'The engine face is a very strong reflector: hiding it removes a major source', 'Pressure loss and distortion at the engine face', 'Low-observable jets and UAVs'],
   ] },
 };
+// a gallery item that sets the wing: {type} picks the planform (taper, sweep and root chord reset to its typical proportions), the rest copies over
+const pickWing = set => { if (!set.type) return setWing({ ...set }); const t = TYPES[set.type], b = +wing.b || t.b; setWing({ type: set.type, lam: t.lam, sw: t.sw, cr: +(b * t.cr / t.b).toPrecision(3) }); }; // keeps your span, root chord in the shape's proportions
+const inUse = set => !!set && (set.type ? wing.type === set.type : Object.entries(set).every(([k, v]) => k === 'dih' || wing[k] === v));
 function galleryCard() {
   const st = state('aero.gal', { cat: 'planform', i: 0 });
   const grid = el('div', { class: 'sh-grid' }), detail = el('div', { class: 'sh-detail' });
-  function show(i) {
+  function marks() { const items = GALLERY[st.cat].items; [...grid.children].forEach((c, j) => c.classList.toggle('in-use', inUse(items[j][6]))); }
+  function show(i, apply) {
     st.i = i; window.CMS.store.set('aero.gal', st);
     [...grid.children].forEach((c, j) => c.setAttribute('aria-pressed', String(j === i)));
-    const [n, f, d, pro, con, use] = GALLERY[st.cat].items[i];
+    const [n, f, d, pro, con, use, set] = GALLERY[st.cat].items[i];
+    if (apply && set) pickWing(set);
     const big = el('div', { class: 'chart-wrap aero-wrap animate sh-detail-fig' }, f());
     detail.replaceChildren(big, el('div', { class: 'sh-detail-text' }, el('h3', { text: n }), el('p', { text: d }),
-      el('div', { class: 'sh-pc' }, el('div', {}, el('h4', { text: 'Good at' }), el('p', { text: pro })), el('div', {}, el('h4', { text: 'Watch out for' }), el('p', { text: con }))), el('p', { class: 'meta', text: 'Typical use: ' + use })));
-    detail.classList.remove('in'); void detail.offsetWidth; detail.classList.add('in');
+      el('div', { class: 'sh-pc' }, el('div', {}, el('h4', { text: 'Good at' }), el('p', { text: pro })), el('div', {}, el('h4', { text: 'Watch out for' }), el('p', { text: con }))), el('p', { class: 'meta', text: 'Typical use: ' + use }),
+      set ? el('p', { class: 'sh-applied' }, inUse(set) ? '✓ This is your wing now. ' : '', el('button', { class: 'link', type: 'button', text: inUse(set) ? 'Adjust span, chord and sweep ↓' : 'Use this for my wing', onclick: () => { if (!inUse(set)) show(i, true); else $('#view-shapes .sh-designer')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } })) : null));
+    detail.classList.remove('in'); void detail.offsetWidth; detail.classList.add('in'); marks();
   }
   function draw() {
     const items = GALLERY[st.cat].items; if (st.i >= items.length) st.i = 0;
-    grid.replaceChildren(...items.map(([n, f], i) => el('button', { class: 'sh-tile', type: 'button', style: `--i:${i}`, 'aria-pressed': String(i === st.i), onclick: () => show(i) }, f(), el('span', { text: n }))));
+    const cur = items.findIndex(it => it[6]?.type && inUse(it[6])); if (st.cat === 'planform' && cur >= 0) st.i = cur;
+    grid.replaceChildren(...items.map(([n, f, , , , , set], i) => el('button', { class: 'sh-tile', type: 'button', style: `--i:${i}`, 'aria-pressed': String(i === st.i), onclick: () => show(i, true) }, f(), el('span', { text: n }), set ? el('em', { class: 'sh-badge', text: 'Your wing' }) : null)));
     show(st.i);
   }
+  let was = ''; subs.add(() => { const key = GALLERY[st.cat].items.map(it => inUse(it[6]) ? 1 : 0).join(''); if (key === was) return; was = key; marks(); if (GALLERY[st.cat].items[st.i]?.[6]) show(st.i); });
   draw();
-  return card('Shapes gallery', 'tap a shape for what it is good and bad at', chips(st, 'cat', Object.entries(GALLERY).map(([k, g]) => [k, g.name]), () => { st.i = 0; draw(); }), grid, detail,
-    note('Generic drawings to show the idea, not any particular aircraft. Stealth shaping is described at the level found in public textbooks.'));
+  return card('Shapes gallery', 'tap a planform or wing position to use it for your wing', chips(st, 'cat', Object.entries(GALLERY).map(([k, g]) => [k, g.name]), () => { st.i = 0; draw(); }), grid, detail,
+    note('Planforms and Dihedral & wing position set your wing (the same wing as the Wings tab); tails, tips and stealth shaping are for reference. Generic drawings to show the idea, not any particular aircraft. Stealth shaping is described at the level found in public textbooks.'));
+}
+// compact row of planform tiles for the Wings tab, in place of a drop-down
+function planformStrip() {
+  const row = el('div', { class: 'sh-strip no-swipe', role: 'group', 'aria-label': 'Planform' });
+  const draw = () => row.replaceChildren(...Object.entries(TYPES).map(([k, t]) => el('button', { class: 'sh-tile sh-mini', type: 'button', title: t.name, 'aria-pressed': String(wing.type === k), onclick: () => pickWing({ type: k }) }, T(k, { fuselage: false, tail: false })(), el('span', { text: t.name.replace(' (double) delta', ' delta').replace('Ogee / ogival delta', 'Ogee delta') }))));
+  let last = wing.type; subs.add(() => { if (wing.type !== last) { last = wing.type; draw(); } }); draw(); return row;
 }
 
 // ---------- radar reflection and RCS ----------
@@ -343,10 +358,11 @@ function wingCard() {
     leg.replaceChildren(el('span', {}, el('i', { class: 'swatch', style: 'border-color:#5fd38d' }), `MAC ${fmt(r.mac * 1000, 0)} mm`), el('span', {}, el('i', { class: 'swatch dot', style: 'background:#5fd38d' }), '25% MAC: typical CG and aerodynamic centre'), el('span', {}, el('i', { class: 'swatch', style: 'border-color:#fbb315;border-top-style:dashed' }), 'quarter-chord line'));
   }
   wireWing(I, render); render();
-  return card('Your wing', 'shared with Shapes & layout', controls(field('Planform', I.type), field('Span (m)', I.b, 'tip to tip'), field('Root chord (m)', I.cr), field('Taper ratio', I.lam), field('Leading-edge sweep (°)', I.sw), field('Aerofoil', I.af), field('Washout (°)', I.twist, 'tip nose-down twist')),
+  delete I.type;
+  return card('Your wing', 'shared with Shapes & layout', planformStrip(), controls(field('Span (m)', I.b, 'tip to tip'), field('Root chord (m)', I.cr), field('Taper ratio', I.lam), field('Leading-edge sweep (°)', I.sw), field('Aerofoil', I.af), field('Washout (°)', I.twist, 'tip nose-down twist')),
     fig, leg, out, note('One wing for the whole app: Shapes & layout draws it with dihedral and wing position; lift and drag, the lift curve, stall, V–n and climb use it when "Use my wing" is ticked; Systems › Mass & balance can take its MAC.'));
 }
 window.CMS.wing = { TYPES, AF, get: () => wing, calc: wingCalc, set: setWing, on: f => subs.add(f), card: wingCard };
 
-$('#view-shapes').replaceChildren(el('div', { class: 'tk-grid' }, col(designerCard(), stealthCard()), col(galleryCard())));
+$('#view-shapes').replaceChildren(el('div', { class: 'sh-page' }, galleryCard(), el('div', { class: 'tk-grid' }, col((() => { const c = designerCard(); c.classList.add('sh-designer'); return c; })()), col(stealthCard()))));
 })();

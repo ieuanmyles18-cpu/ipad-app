@@ -672,3 +672,20 @@ table.sy-edit input[type=checkbox] { width: 20px; height: 20px; accent-color: va
   .tabs button:not([aria-selected="true"])[data-short] { font-size: 0 !important; }
   .tabs button:not([aria-selected="true"])[data-short]::after { content: attr(data-short); font-size: 14px; }
 }
+
+/* shapes gallery as the wing picker */
+.sh-page { display: grid; gap: 12px; }
+.sh-page > .card .sh-grid { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+.sh-tile { position: relative; }
+.sh-badge { display: none; position: absolute; top: 5px; right: 5px; font-style: normal; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(95,211,141,.18); color: #8ee6b0; }
+.sh-tile.in-use { border-color: #3f9e6a; }
+.sh-tile.in-use .sh-badge { display: block; }
+.sh-tile.in-use[aria-pressed="true"] { border-color: var(--accent); }
+.sh-applied { margin-top: 8px !important; color: #8ee6b0; font-weight: 600; }
+.sh-applied .link { font-weight: 600; }
+.sh-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; margin-bottom: 6px; scrollbar-width: none; }
+.sh-strip::-webkit-scrollbar { display: none; }
+.sh-mini { flex: 0 0 92px; padding: 6px 4px; font-size: 11px; animation: none; opacity: 1; }
+.sh-mini svg { max-height: 54px; }
+.sh-mini span { line-height: 1.2; text-align: center; }
+.sh-mini .draw { animation: none !important; stroke-dasharray: none !important; } .sh-mini polygon.draw { fill-opacity: 1 !important; }
