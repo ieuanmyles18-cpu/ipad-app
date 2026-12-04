@@ -4,6 +4,11 @@ A dark-themed web app (opens on Composite → Tooling fits) for composite and me
 
 - **Adhesives**: compare up to three structural adhesives (3M Scotch-Weld, Huntsman Araldite, Henkel Loctite, including cyanoacrylates) on a
   pentagon of lap shear, peel, elongation, cure speed and heat resistance (Tg); rank them by your own priorities.
+- **Adhesive info sheets** (the ⓘ button) now include graphs where the data exists:
+  - Cure speed against temperature, from the data sheet table for Araldite 2011, 2012, 2014-2, 2021-1 and 2031-1. Other 2-part adhesives get a dashed estimate from their room-temperature handling time, with the data-sheet point marked.
+  - Lap shear against test temperature (3M selection-guide points), or hot strength retention for cyanoacrylates.
+  - Tensile stress–strain for 13 adhesives with bulk tensile data (data/adhesive_curves.json), drawn through the data-sheet points.
+  Material info sheets in Mechanical show an idealised stress–strain curve from yield, tensile strength, modulus and elongation.
 - **Ply builder**: stack Toray and SHD prepreg plies at any angle; get cured thickness, areal mass, in-plane and
   flexural stiffness (classical lamination theory) and first-ply failure under your loads (Tsai-Wu or max stress).
 - **Prepregs & resins**: ply material data plus SHD and Delta Preg resin-system catalogues.

@@ -334,3 +334,6 @@ table.data tfoot th, table.data tfoot td { border-top: 1px solid var(--text-seco
 .topbar > .actions { order: 2; margin-left: auto; }
 .topbar > .navs { order: 3; flex: 1 1 100%; justify-content: flex-start; }
 .icon-btn svg { display: block; margin: auto; }
+.sheet-graphs { display: grid; gap: 14px; margin: 12px 0; }
+.sheet-graph h4 { margin: 4px 0 6px; font-size: 14px; }
+.sheet-graph .chart-wrap svg { max-height: 300px; }

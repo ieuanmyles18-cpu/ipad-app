@@ -1,0 +1,25 @@
+{
+  "_about": "Curves for the adhesive info sheets, transcribed from the manufacturers' data sheets named in adhesives.json sources. cure: time (minutes) to reach the stated lap-shear strength at each cure temperature ('Typical times to minimum shear strength' tables). tensile: bulk tensile properties (strength and modulus MPa, elongation %), optional yield point.",
+  "cure": {
+    "huntsman-2011": { "source": "h-2011-tds", "temps": [10, 15, 23, 40, 60, 100], "t1": [1440, 720, 420, 120, 30, 6], "t10": [2160, 1080, 600, 180, 45, 7] },
+    "huntsman-2012": { "source": "h-2012-tds", "temps": [10, 15, 23, 40, 60, 100], "t1": [35, 20, 20, 5, 2, 1], "t10": [120, 70, 60, 25, 10, 2], "note": "At 100 °C the data sheet gives under 1 minute to 1 MPa." },
+    "huntsman-2014-2": { "source": "h-2014-2-tds", "temps": [10, 15, 23, 40, 60, 100], "t1": [780, 600, 300, 90, 20, 5], "t10": [1500, 900, 480, 120, 30, 6] },
+    "huntsman-2021-1": { "source": "h-2021-1-tds", "temps": [10, 15, 23, 40], "t1": [20, 13, 9, 2], "t10": [30, 19, 13, 6] },
+    "huntsman-2031-1": { "source": "h-2031-1-tds", "temps": [10, 15, 23, 40, 60, 100], "t1": [720, 420, 180, 90, 15, 3], "t10": [4320, 1920, 900, 180, 45, 5] }
+  },
+  "tensile": {
+    "huntsman-2014-2": { "source": "h-2014-2-tds", "su": 30, "E": 3100, "eu": 0.9, "cond": "ISO 527, cured 16 h at 40 °C, tested at 23 °C" },
+    "huntsman-2015-1": { "source": "h-2015-1-tds", "su": 31, "E": 1600, "eu": 4.2, "cond": "ISO 527" },
+    "huntsman-2021-1": { "source": "h-2021-1-tds", "su": 42, "E": 1800, "eu": 10, "euMore": true, "cond": "ISO 527, cured 16 h at 40 °C, tested at 23 °C; elongation given as > 10%" },
+    "huntsman-2031-1": { "source": "h-2031-1-tds", "su": 23, "E": 1000, "eu": 12, "cond": "ISO 527" },
+    "loctite-aah8000": { "source": "l-aah8000", "su": 15, "E": 1080, "eu": 13, "sy": 15, "ey": 12, "cond": "ISO 527-2" },
+    "loctite-aah8500": { "source": "l-aah8500", "su": 17, "E": 1112, "eu": 28, "sy": 15, "ey": 3, "cond": "ISO 527-2" },
+    "loctite-ea3430": { "source": "l-ea3430", "su": 36, "E": 3210, "eu": 2, "cond": "ISO 527-3" },
+    "loctite-ea9461": { "source": "l-ea9461", "su": 30, "E": 2757, "eu": 3.5, "cond": "ISO 527-2" },
+    "loctite-ea9466": { "source": "l-ea9466", "su": 32, "E": 1718, "eu": 2, "cond": "Strength ASTM D882, modulus and elongation ISO 527-3 (modulus converted from 249,110 psi)" },
+    "loctite-ea9492": { "source": "l-ea9492", "su": 31, "E": 6700, "eu": 0.8, "cond": "ISO 527" },
+    "loctite-ea9483": { "source": "l-ea9483", "su": 47, "E": 2100, "eu": 3.2, "cond": "ISO 527-3, 1.2 mm samples cured 7 days at 22 °C" },
+    "loctite-ea9497": { "source": "l-ea9497", "su": 52.6, "E": 2420, "eu": 2.9, "cond": "ISO 37" },
+    "3m-dp8010-blue": { "source": "3m-dp8010-tds", "su": 8.96, "E": 531, "eu": 90, "cond": "ASTM D638 at 22 °C (1,300 psi, modulus 77,000 psi)" }
+  }
+}

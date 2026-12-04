@@ -168,7 +168,17 @@ function compare(root, cfg) {
       el('div', { class: 'table-wrap' }, el('table', { class: 'data' }, el('tbody', {}, Object.entries(it.properties).map(([k, p]) =>
         el('tr', {}, el('th', { text: cfg.labels[k] || k }), el('td', { class: 'num' + (p.estimate ? ' est' : ''), text: `${p.estimate ? '≈ ' : ''}${fmt(p.value)} ${p.unit}` }),
           el('td', { class: 'cond' }, p.estimate ? `Estimate: ${p.basis}` : p.conditions, p.source ? el('span', { class: 'rs-tag', text: 'RS' }) : null)))))),
-      srcList(it), el('p', { class: 'note', text: cfg.sheetNote }));
+      ssGraph(it), srcList(it), el('p', { class: 'note', text: cfg.sheetNote }));
+  }
+  function ssGraph(it) { // idealised stress–strain from yield, tensile strength, modulus and elongation, when all are given
+    const v = k => it.properties[k] && !it.properties[k].estimate ? it.properties[k].value : null;
+    const sy = v('yield_MPa'), su = v('tensile_MPa'), E = v('modulus_GPa'), eu = v('elongation_pct');
+    if (!(sy && su && E && eu) || !window.CMS.ui) return null;
+    const U = window.CMS.ui, svg = sv('svg', { role: 'img', 'aria-label': 'Stress–strain curve' });
+    const legend = U.lineChart(svg, [{ pts: U.stressStrain({ E: E * 1000, su, eu, sy, metal: !/plastic/i.test(it.group) }), label: 'Idealised curve' }],
+      { xlab: 'Strain (%)', ylab: 'Stress (MPa)', unit: 'MPa', H: 220, ylo: 0, xlo: 0, points: [{ x: (sy / (E * 1000) + 0.002) * 100, y: sy, label: `yield ${fmt(sy)} MPa` }, { x: eu, y: su * (/plastic/i.test(it.group) ? 1 : 0.88), label: `break at ${fmt(eu)}%`, a: 'end' }] });
+    return el('div', { class: 'sheet-graph' }, el('h4', { text: 'Engineering stress–strain (idealised)' }), el('div', { class: 'chart-wrap' }, svg), legend,
+      el('p', { class: 'note', text: `Drawn through the yield (0.2% proof), tensile strength, modulus and elongation above${/plastic/i.test(it.group) ? '' : ' (Ramberg–Osgood, tensile strength reached at about half the elongation, then necking)'}. A guide to the shape, not a test curve: use the standard's minimum values for design.` }));
   }
   function srcList(it) {
     const keys = [...new Set(Object.values(it.properties).map(p => p.source).filter(Boolean))];

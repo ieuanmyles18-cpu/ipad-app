@@ -45,13 +45,17 @@ function lineChart(svg, series, o = {}) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const xs = series.flatMap(s => s.pts.map(p => p[0])), ys = series.flatMap(s => s.pts.map(p => p[1])).concat((o.hlines || []).map(h => h.y));
   const xlo = o.xlo ?? Math.min(...xs), xhi = o.xhi ?? Math.max(...xs);
-  let lo = o.ylo ?? Math.min(o.y0 ?? Infinity, ...ys), hi = o.yhi ?? Math.max(...ys);
-  const pad = (hi - lo) * 0.08 || 1; if (o.ylo == null) lo -= pad; hi += pad;
-  const X = x => L + (x - xlo) / (xhi - xlo || 1) * (W - L - R), Y = v => Tp + (hi - v) / (hi - lo || 1) * (H - Tp - B);
-  const ys_ = niceStep((hi - lo) / 5), xs_ = niceStep((xhi - xlo) / 6), g = [];
+  const ys2 = ys.concat((o.points || []).map(p => p.y));
+  let lo = o.ylo ?? Math.min(o.y0 ?? Infinity, ...ys2), hi = o.yhi ?? Math.max(...ys2);
+  const T = o.logy ? v => Math.log10(Math.max(v, 1e-9)) : v => v;
+  let tlo = T(lo), thi = T(hi);
+  if (o.logy) { tlo = Math.floor(tlo); thi = Math.ceil(thi); } else { const pad = (thi - tlo) * 0.08 || 1; if (o.ylo == null) tlo -= pad; thi += pad; }
+  const X = x => L + (x - xlo) / (xhi - xlo || 1) * (W - L - R), Y = v => Tp + (thi - T(v)) / (thi - tlo || 1) * (H - Tp - B);
+  const ys_ = niceStep((thi - tlo) / 5), xs_ = niceStep((xhi - xlo) / 6), g = [];
   const dp = s => s < 1 ? Math.min(3, Math.ceil(-Math.log10(s))) : 0;
-  for (let v = Math.ceil(lo / ys_) * ys_; v <= hi + 1e-9; v += ys_) g.push(sv('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#2a2e35', 'stroke-width': 1 }),
-    sv('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11, text: fmt(v, dp(ys_)) }));
+  const yt = o.logy ? (o.yticks ? o.yticks.filter(v => T(v) >= tlo - 1e-9 && T(v) <= thi + 1e-9) : Array.from({ length: thi - tlo + 1 }, (_, i) => 10 ** (tlo + i))) : (() => { const a = []; for (let v = Math.ceil(tlo / ys_) * ys_; v <= thi + 1e-9; v += ys_) a.push(v); return a; })();
+  for (const v of yt) g.push(sv('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#2a2e35', 'stroke-width': 1 }),
+    sv('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11, text: o.yfmt ? o.yfmt(v) : fmt(v, dp(ys_)) }));
   for (let x = Math.ceil(xlo / xs_) * xs_; x <= xhi + 1e-9; x += xs_) g.push(sv('text', { x: X(x), y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: fmt(x, dp(xs_)) }));
   g.push(sv('text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xlab || '' }),
     sv('text', { x: 12, y: (Tp + H - B) / 2, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, transform: `rotate(-90 12 ${(Tp + H - B) / 2})`, text: o.ylab || '' }),
@@ -62,21 +66,43 @@ function lineChart(svg, series, o = {}) {
     const c = s.color || SERIES[i % SERIES.length], pts = s.pts.map(p => `${X(p[0])},${Y(p[1])}`);
     if (s.fill) g.push(sv('polygon', { points: [`${X(s.pts[0][0])},${Y(Math.max(lo, 0))}`, ...pts, `${X(s.pts[s.pts.length - 1][0])},${Y(Math.max(lo, 0))}`].join(' '), fill: c, 'fill-opacity': 0.12 }));
     g.push(sv('polyline', { points: pts.join(' '), fill: 'none', stroke: c, 'stroke-width': 2, 'stroke-dasharray': s.dash || null, 'stroke-linejoin': 'round' }));
+    if (s.marks) for (const p of s.pts) g.push(sv('circle', { cx: X(p[0]), cy: Y(p[1]), r: 4, fill: 'var(--surface-1)', stroke: c, 'stroke-width': 2 }));
   });
+  for (const p of o.points || []) g.push(sv('circle', { cx: X(p.x), cy: Y(p.y), r: 4.5, fill: p.color || 'var(--text-primary)', stroke: 'var(--surface-1)', 'stroke-width': 2 }),
+    p.label ? sv('text', { x: X(p.x) + (p.a === 'end' ? -8 : 8), y: Y(p.y) - 8, 'text-anchor': p.a || 'start', fill: 'var(--text-secondary)', 'font-size': 10, text: p.label }) : null);
   const cross = sv('line', { y1: Tp, y2: H - B, stroke: 'var(--text-primary)', 'stroke-width': 1, opacity: 0 });
   const hit = sv('rect', { x: L, y: Tp, width: W - L - R, height: H - Tp - B, fill: 'transparent' });
   const move = e => {
     const r = svg.getBoundingClientRect(), x = xlo + ((e.clientX - r.left) / r.width * W - L) / (W - L - R) * (xhi - xlo);
     if (x < xlo || x > xhi) return;
     cross.setAttribute('x1', X(x)); cross.setAttribute('x2', X(x)); cross.setAttribute('opacity', 0.6);
-    showTip(e, [el('div', { class: 'tl', text: `${o.xlab || 'x'}: ${fmt(x, dp(xs_ / 10))}` }), ...series.map((s, i) => el('div', { class: 'tv' }, el('span', { class: 'swatch', style: `border-color:${s.color || SERIES[i % SERIES.length]}` }), `${s.label}: ${fmt(interp(s.pts, x), 3)}${o.unit ? ' ' + o.unit : ''}`))]);
+    showTip(e, [el('div', { class: 'tl', text: `${o.xlab || 'x'}: ${fmt(x, dp(xs_ / 10))}` }), ...series.map((s, i) => el('div', { class: 'tv' }, el('span', { class: 'swatch', style: `border-color:${s.color || SERIES[i % SERIES.length]}` }), `${s.label}: ${o.yfmt ? o.yfmt(interp(s.pts, x)) : fmt(interp(s.pts, x), 3) + (o.unit ? ' ' + o.unit : '')}`))]);
   };
   hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move);
   hit.addEventListener('pointerleave', () => { cross.setAttribute('opacity', 0); hideTip(); });
   svg.replaceChildren(...g, cross, hit);
   return series.length > 1 ? el('div', { class: 'legend th-legend' }, series.map((s, i) => el('span', {}, el('i', { class: 'swatch', style: `border-color:${s.color || SERIES[i % SERIES.length]};${s.dash ? 'border-top-style:dashed' : ''}` }), s.label))) : null;
 }
+// Idealised engineering stress–strain curve (strain %, stress MPa) through data-sheet points.
+// metal: Ramberg–Osgood to the tensile strength at uniform strain, then a gentle necking drop to elongation at break.
+// polymer: tanh curve with the initial modulus through the break point (or the yield point, then straight to break).
+function stressStrain({ E, su, eu, sy, ey, metal }) {
+  const pts = [], N = 60;
+  if (metal) {
+    const eU = Math.max(sy / E * 100 + 0.2, eu * 0.55), epU = eU / 100 - su / E;
+    if (!(su > sy * 1.01) || epU <= 0.002) { const ee = sy / E * 100; for (let i = 0; i <= N; i++) pts.push([ee * i / N, sy * i / N]); pts.push([eu, sy]); return pts; }
+    const n = Math.log(epU / 0.002) / Math.log(su / sy);
+    for (let i = 0; i <= N; i++) { const s = su * i / N; pts.push([(s / E + 0.002 * (s / sy) ** n) * 100, s]); }
+    for (let i = 1; i <= 12; i++) { const t = i / 12; pts.push([eU + (eu - eU) * t, su * (1 - 0.12 * t * t)]); }
+    return pts;
+  }
+  const fitA = (s, e) => { if (E * e / 100 <= s * 1.02) return null; let lo = s, hi = s * 50; for (let k = 0; k < 80; k++) { const A = (lo + hi) / 2; if (A * Math.tanh(E * e / 100 / A) < s) lo = A; else hi = A; } return (lo + hi) / 2; };
+  const [s1, e1] = sy && ey ? [sy, ey] : [su, eu], A = fitA(s1, e1);
+  for (let i = 0; i <= N; i++) { const e = e1 * i / N; pts.push([e, A ? A * Math.tanh(E * e / 100 / A) : s1 * i / N]); }
+  if (sy && ey && eu > ey) pts.push([eu, su]);
+  return pts;
+}
 const chartBox = () => { const svg = sv('svg', { role: 'img' }); return { svg, node: el('div', { class: 'chart-wrap' }, svg) }; };
 
-window.CMS.ui = { opt, tile, field, card, verdict, note, num, sel, controls, tiles, chips, bind, state, lineChart, chartBox, interp, niceStep };
+window.CMS.ui = { opt, tile, field, card, verdict, note, num, sel, controls, tiles, chips, bind, state, lineChart, chartBox, interp, niceStep, stressStrain };
 })();

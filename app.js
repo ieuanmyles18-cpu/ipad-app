@@ -295,6 +295,68 @@ function srcLine(s) {
   if (!s) return null;
   return el('div', { class: 'meta' }, `${s.title} (${s.revision}) · ${s.host}`, s.url ? el('span', {}, ' · ', el('a', { href: s.url, target: '_blank', rel: 'noopener', text: 'open PDF' })) : null);
 }
+
+// ---------- info-sheet graphs: cure speed against temperature, strength against test temperature, stress–strain ----------
+const CURVES = fetch('data/adhesive_curves.json').then(r => r.json()).catch(() => ({ cure: {}, tensile: {} }));
+const fmtMin = m => m < 1 ? '<1 min' : m < 60 ? `${fmt(m, 0)} min` : m < 1440 ? `${fmt(m / 60, m < 600 ? 1 : 0)} h` : m >= 10080 && m < 10081 ? '1 week' : `${fmt(m / 1440, 1)} d`;
+const tempOf = c => { const m = /(?:at|@)\s*(-?\d+)\s*°?\s*C/i.exec(c || ''); return m ? +m[1] : null; };
+function graphBlock(title, legendNote) {
+  const svg = sv('svg', { role: 'img', 'aria-label': title });
+  const wrap = el('div', { class: 'sheet-graph' }, el('h4', { text: title }), el('div', { class: 'chart-wrap' }, svg));
+  return { svg, wrap, add: (...n) => wrap.append(...n) };
+}
+function adhGraphs(a) {
+  const box = el('div', { class: 'sheet-graphs' });
+  CURVES.then(C => {
+    const U = window.CMS.ui, kids = [];
+    // 1. cure speed
+    const cure = C.cure[a.id], ca = /cyanoacrylate/i.test(a.chemistry || '');
+    const hp = a.properties.handlingTime_h;
+    if (cure) {
+      const g = graphBlock('Cure speed against temperature');
+      const leg = U.lineChart(g.svg, [{ pts: cure.temps.map((T, i) => [T, cure.t1[i]]), label: 'to 1 MPa lap shear', marks: true }, { pts: cure.temps.map((T, i) => [T, cure.t10[i]]), label: 'to 10 MPa lap shear', marks: true }],
+        { xlab: 'Cure temperature (°C)', ylab: 'Time (log scale)', logy: true, yfmt: fmtMin, yticks: [1, 10, 60, 600, 1440, 10080], H: 230 });
+      g.add(leg, el('p', { class: 'note', text: `Data sheet table "typical times to minimum shear strength". ${cure.note || ''} Time to full properties is longer: follow the data sheet's recommended cure.` }), srcLine(SOURCES_A[cure.source]));
+      kids.push(g.wrap);
+    } else if (hp && !hp.estimate && !ca) {
+      const T0 = tempOf(hp.conditions) ?? 23, t0 = hp.value * 60, temps = [10, 15, 23, 30, 40, 50, 60, 70, 80].filter(T => T >= 10);
+      const g = graphBlock('Cure speed against temperature (estimate)');
+      const leg = U.lineChart(g.svg, [{ pts: temps.map(T => [T, t0 * 2 ** (-(T - T0) / 10)]), label: 'estimated time to handling / fixture strength', dash: '6 4' }],
+        { xlab: 'Cure temperature (°C)', ylab: 'Time (log scale)', logy: true, yfmt: fmtMin, yticks: [1, 10, 60, 600, 1440, 10080], H: 210, points: [{ x: T0, y: t0, label: `data sheet: ${fmtMin(t0)} at ${T0} °C` }] });
+      g.add(leg, el('p', { class: 'note', text: 'Only the room-temperature point is from the data sheet. The curve assumes the cure rate doubles for every 10 °C rise, a common rule of thumb for 2-part epoxies, acrylics and polyurethanes: real behaviour varies by product, and some must not be heated. Check the data sheet before heat-curing.' }));
+      kids.push(g.wrap);
+    }
+    // 2. strength against test temperature
+    const pts = ['lapShearLow_MPa', 'lapShear_MPa', 'lapShearHot_MPa'].map(k => a.properties[k]).filter(p => p && !p.estimate && /tested at/i.test(p.conditions)).map(p => [tempOf(p.conditions), p.value]).filter(p => p[0] != null).sort((x, y) => x[0] - y[0]);
+    const half = a.properties.hotStrengthHalf_C;
+    if (pts.length >= 2) {
+      const g = graphBlock('Lap shear against test temperature');
+      const tg = a.properties.tg_C;
+      g.add(U.lineChart(g.svg, [{ pts, label: 'Overlap shear', marks: true }], { xlab: 'Test temperature (°C)', ylab: 'Lap shear (MPa)', unit: 'MPa', H: 210, ylo: 0, marks: tg ? [{ x: tg.value, label: `Tg ${tg.estimate ? '≈ ' : ''}${fmt(tg.value)} °C` }] : [], xlo: Math.min(pts[0][0], tg ? tg.value : 1e9) - 5, xhi: Math.max(pts[pts.length - 1][0], tg ? tg.value : -1e9) + 5 }),
+        el('p', { class: 'note', text: `Points from the data sheet (${a.properties.lapShear_MPa?.conditions?.split(',')[0] || 'overlap shear'}); straight lines between them are only a guide.` }));
+      kids.push(g.wrap);
+    } else if (half && !half.estimate) {
+      const g = graphBlock('Strength retention when hot');
+      g.add(U.lineChart(g.svg, [{ pts: [[22, 100], [half.value, 50]], label: 'Strength tested hot', marks: true, dash: '6 4' }], { xlab: 'Test temperature (°C)', ylab: 'Strength (% of 22 °C)', unit: '%', H: 200, ylo: 0, yhi: 110, xlo: 0, xhi: Math.max(150, half.value + 20) }),
+        el('p', { class: 'note', text: `The data sheet gives the temperature at which strength falls to half its room-temperature value (${fmt(half.value)} °C). The line between the two points is only a guide: the real curve is not straight.` }));
+      kids.push(g.wrap);
+    }
+    // 3. stress–strain
+    const t = C.tensile[a.id];
+    if (t) {
+      const g = graphBlock('Tensile stress–strain (bulk adhesive)'), curve = U.stressStrain(t);
+      const p = [{ x: t.eu, y: t.su, label: `break ${fmt(t.su)} MPa at ${t.euMore ? '>' : ''}${fmt(t.eu)}%`, a: 'end' }];
+      if (t.sy) p.push({ x: t.ey, y: t.sy, label: `yield ${fmt(t.sy)} MPa at ${fmt(t.ey)}%` });
+      g.add(U.lineChart(g.svg, [{ pts: curve, label: 'Idealised curve' }], { xlab: 'Strain (%)', ylab: 'Stress (MPa)', unit: 'MPa', H: 220, ylo: 0, xlo: 0, points: p }),
+        el('div', { class: 'tiles', style: 'margin-top:8px' }, [['Tensile strength', fmt(t.su), 'MPa'], ['Modulus', fmt(t.E, 0), 'MPa'], ['Elongation', `${t.euMore ? '>' : ''}${fmt(t.eu)}`, '%']].map(([k, v, u]) => el('div', { class: 'tile' }, el('div', { class: 'k', text: k }), el('div', { class: 'v' }, v, el('small', { text: u }))))),
+        el('p', { class: 'note', text: `${t.cond}. The data sheet gives these points, not a full curve: the line starts at the tensile modulus and passes through them. Bulk tensile values describe the adhesive itself, not a bonded joint.` }), srcLine(SOURCES_A[t.source]));
+      kids.push(g.wrap);
+    }
+    if (!kids.length) kids.push(el('p', { class: 'note', text: 'No cure-speed, temperature or stress–strain data in this data sheet.' }));
+    box.replaceChildren(...kids);
+  });
+  return box;
+}
 function openAdhSheet(a) {
   const props = Object.entries(a.properties || {});
   const used = [...new Set(props.map(([, p]) => p.source).filter(Boolean))];
@@ -302,6 +364,7 @@ function openAdhSheet(a) {
     el('h3', { text: `${a.brand} ${a.series} ${a.product}` }),
     el('div', { class: 'meta', text: [a.chemistry, a.form, a.variant].filter(Boolean).join(' · ') }),
     a.notes ? el('p', { class: 'note', text: a.notes }) : null,
+    a.status === 'collected' ? adhGraphs(a) : null,
     props.length ? el('div', { class: 'table-wrap' }, el('table', { class: 'data' },
       el('thead', {}, el('tr', {}, el('th', { text: 'Property' }), el('th', { text: 'Value' }), el('th', { text: 'Conditions' }))),
       el('tbody', {}, props.map(([k, p]) => el('tr', {}, el('td', { text: PROP_LABEL[k] || k }),
