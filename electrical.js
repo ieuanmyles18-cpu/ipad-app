@@ -4,7 +4,7 @@
    and supplier data before design use. */
 (() => {
 'use strict';
-const { el, fmt, store } = window.CMS;
+const { el, sv, fmt, store } = window.CMS;
 const $ = (s, r = document) => r.querySelector(s);
 const opt = (v, t, sel) => el('option', { value: v, text: t, selected: sel ? true : null });
 const tile = (k, v, unit, d, cls) => el('div', { class: 'tile' + (cls ? ' ' + cls : '') }, el('div', { class: 'k', text: k }), el('div', { class: 'v' }, v, unit ? el('small', { text: unit }) : null), d ? el('div', { class: 'd', text: d }) : null);
@@ -173,14 +173,89 @@ const ELEM = [
   { id: 'cf', name: 'Carbon fibre tow (T300/T700 type)', rho: 16, a: -0.0003, tmax: 180, dens: 1.78, tow: true, note: 'Self-heated carbon fibre tools and cure heaters. Resistivity varies with fibre grade; negative coefficient. Max set by a typical epoxy matrix.' },
 ];
 const FIL_D = 7; // µm, typical carbon filament
+
+// ---- wiring diagram for the heater ----
+const FUSES = [1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125];
+const INK = 'var(--text-primary)', DIM = 'var(--text-secondary)';
+const W = { L: '#a5642a', N: '#3d7fe0', E: '#2f9e44', Ey: '#e3c21f', P: '#d23c3c', M: '#9a9a9a', S: 'var(--text-secondary)' };
+const wl = (pts, c, o = {}) => sv('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: c, 'stroke-width': o.w || 2.2, 'stroke-dasharray': o.dash || null, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+const wt = (x, y, t, o = {}) => sv('text', { x, y, 'text-anchor': o.a || 'middle', fill: o.c || INK, 'font-size': o.fs || 12, 'font-weight': o.fw || null, text: t });
+const dot = (x, y, c) => sv('circle', { cx: x, cy: y, r: 3.2, fill: c });
+const term = (x, y) => sv('circle', { cx: x, cy: y, r: 5, fill: 'var(--surface, #1b1d22)', stroke: INK, 'stroke-width': 1.6 });
+function zig(x, y1, y2, c) { // vertical resistor zigzag between y1 and y2
+  const a = y1 + (y2 - y1) * 0.22, b = y2 - (y2 - y1) * 0.22, n = 8, h = (b - a) / n, pts = [[x, y1], [x, a]];
+  for (let i = 0; i < n; i++) pts.push([x + (i % 2 ? -9 : 9), a + h * (i + 0.5)]);
+  pts.push([x, b], [x, y2]);
+  return wl(pts, c, { w: 2 });
+}
+function contact(x1, x2, y, c, label, sub) { // normally-open switch contact from x1 to x2 (closed drawn slightly open)
+  return [wl([[x1, y], [x1 + 10, y]], c), dot(x1 + 10, y, INK), wl([[x1 + 10, y], [x2 - 12, y - 14]], INK, { w: 2 }), dot(x2 - 10, y, INK), wl([[x2 - 10, y], [x2, y]], c),
+    wt((x1 + x2) / 2, y - 22, label, { fw: 600 }), sub ? wt((x1 + x2) / 2, y + 20, sub, { c: DIM, fs: 11 }) : null];
+}
+function wiringDiagram(o) {
+  const svg = sv('svg', { viewBox: '0 0 680 360', role: 'img', 'aria-label': 'Heater wiring diagram' });
+  const ac = o.sup === 'ac', cL = ac ? W.L : W.P, cN = ac ? W.N : W.M, yT = 70, yB = 250;
+  const k = [];
+  // supply terminals
+  k.push(wt(28, 30, ac ? `Supply ${fmt(o.V)} V AC` : `Supply ${fmt(o.V)} V DC`, { a: 'start', fw: 600 }));
+  k.push(term(40, yT), wt(22, yT + 5, ac ? 'L' : '+', { fw: 700, fs: ac ? 12 : 16 }), term(40, yB), wt(22, yB + 5, ac ? 'N' : '−', { fw: 700, fs: ac ? 12 : 16 }));
+  if (ac) k.push(term(40, 310), wt(22, 314, 'E', { fw: 700 }));
+  // protective device
+  k.push(wl([[45, yT], [90, yT]], cL), sv('rect', { x: 90, y: yT - 9, width: 46, height: 18, rx: 3, fill: 'none', stroke: INK, 'stroke-width': 1.8 }), wl([[86, yT], [140, yT]], INK, { w: 1.4 }),
+    wt(113, yT - 18, `${o.fuse} A`, { fw: 600 }), wt(113, yT + 26, o.Ct > 1.5 ? 'fuse / MCB type C' : 'fuse / MCB', { c: DIM, fs: 11 }));
+  let x = 140;
+  // control
+  const ctl = o.ctl;
+  if (ctl === 'switch') { k.push(...contact(x, x + 80, yT, cL, 'Switch', ac ? 'double-pole isolator' : '')); x += 80; }
+  else if (ctl === 'stat') { k.push(...contact(x, x + 80, yT, cL, 'Thermostat', `set ≤ ${fmt(o.Tset)} °C`)); x += 80; }
+  else {
+    k.push(wl([[x, yT], [x + 14, yT]], cL), sv('rect', { x: x + 14, y: yT - 18, width: 60, height: 36, rx: 4, fill: 'none', stroke: INK, 'stroke-width': 1.8 }), wt(x + 44, yT + 5, 'SSR', { fw: 700 }),
+      wt(x + 44, yT - 26, `≥ ${fmt(Math.ceil(o.I * 2 / 5) * 5)} A`, { fs: 11, c: DIM }), wl([[x + 74, yT], [x + 88, yT]], cL));
+    // controller
+    const cx = x + 14, cy = 140;
+    k.push(sv('rect', { x: cx - 4, y: cy, width: 68, height: 40, rx: 4, fill: 'none', stroke: INK, 'stroke-width': 1.8 }), wt(cx + 30, cy + 17, 'PID', { fw: 700 }), wt(cx + 30, cy + 32, 'controller', { fs: 10, c: DIM }),
+      wl([[cx + 20, cy], [cx + 20, yT + 18]], W.S, { w: 1.4, dash: '4 3' }), wt(cx + 24, cy - 12, 'control', { a: 'start', fs: 10, c: DIM }));
+    o.tc = [cx + 64, cy + 20];
+    x += 88;
+  }
+  if (o.tco) { k.push(...contact(x, x + 76, yT, cL, 'Cut-out', `trip ≈ ${fmt(o.Ttrip)} °C`)); x += 76; }
+  // element bank
+  const N = o.N, shown = Math.min(N, 5), x0 = Math.max(x + 100, 430), gap = shown > 1 ? Math.min(52, (640 - x0) / (shown - 1 || 1)) : 0;
+  const xs = Array.from({ length: shown }, (_, i) => x0 + i * gap), xEnd = xs[xs.length - 1];
+  k.push(wl([[x, yT], [xEnd, yT]], cL), wl([[45, yB], [xEnd, yB]], cN));
+  xs.forEach((ex, i) => { k.push(zig(ex, yT, yB, INK)); if (shown > 1) k.push(dot(ex, yT, cL), dot(ex, yB, cN)); });
+  if (N > shown) k.push(wt(xEnd + 18, (yT + yB) / 2, `… ${N} total`, { a: 'start', fs: 11, c: DIM }));
+  // labels
+  const lx = x0 - 30, la = 'start';
+  k.push(wt(lx, yT - 38, `${N > 1 ? `${N} × ` : ''}${eng(o.Rel, 'Ω')} hot · ${eng(o.Rcold, 'Ω')} cold`, { a: la, fw: 600 }),
+    wt(lx, yT - 22, `${o.label}, ${o.L >= 10 ? fmt(o.L, 1) : fmt(o.L, 2)} m${N > 1 ? ' each' : ''} · ${o.mat}`, { a: la, fs: 11, c: DIM }));
+  // current arrow on the live
+  k.push(sv('path', { d: `M${x + 18} ${yT - 8} l10 8 l-10 8`, fill: 'none', stroke: INK, 'stroke-width': 1.6 }), wt(x + 24, yT - 16, `${fmt(o.I, o.I < 10 ? 2 : 1)} A`, { fw: 600 }));
+  // sheath / tool and earth
+  const bw = Math.max(xEnd - x0 + 60, 170), bx = (x0 + xEnd) / 2 - bw / 2;
+  k.push(sv('rect', { x: bx, y: yT + 18, width: bw, height: yB - yT - 36, rx: 6, fill: 'none', stroke: DIM, 'stroke-width': 1.2, 'stroke-dasharray': '6 4' }),
+    wt(bx - 6, yB - 22, o.sheath, { a: 'end', fs: 10, c: DIM }));
+  if (ac) k.push(wl([[45, 310], [bx + bw + 16, 310], [bx + bw + 16, (yT + yB) / 2], [bx + bw, (yT + yB) / 2]], W.E, { w: 2.6 }), wl([[45, 310], [bx + bw + 16, 310], [bx + bw + 16, (yT + yB) / 2], [bx + bw, (yT + yB) / 2]], W.Ey, { w: 2.6, dash: '8 8' }),
+    wt(bx + bw + 8, 300, 'earth to metal sheath / tool', { a: 'end', fs: 11, c: DIM }));
+  if (o.tc) k.push(wl([o.tc, [bx, o.tc[1]], [bx + 14, o.tc[1]]], W.S, { w: 1.4, dash: '2 3' }), sv('circle', { cx: bx + 16, cy: o.tc[1], r: 3, fill: W.S }), wt(bx - 6, o.tc[1] - 7, 'thermocouple', { a: 'end', fs: 10, c: DIM }));
+  // cable note
+  k.push(wt(90, yB + 22, `cable ≥ ${o.cable}`, { a: 'start', fs: 11, c: DIM }));
+  svg.append(...k.filter(Boolean));
+  return svg;
+}
+
 function heaterView(root) {
-  const s = store.get('el.heat', { mat: 'nicr8020', V: 230, P: 1000, T: 600, shape: 'round', d: 0.5, w: 2, t: 0.2, k: 12, n: 1, area: '', smax: '' });
+  const s = store.get('el.heat', { mat: 'nicr8020', V: 230, P: 1000, T: 600, shape: 'round', d: 0.5, w: 2, t: 0.2, k: 12, n: 1, area: '', smax: '', sup: 'ac', ctl: 'ssr', tco: true });
   const matSel = sel('mat', s.mat, ELEM.map(m => [m.id, `${m.name} · ${m.rho} µΩ·m`]));
   const V = num(s.V, { min: 0 }), P = num(s.P, { min: 0 }), T = num(s.T), shape = sel('shape', s.shape, [['round', 'Round wire'], ['ribbon', 'Ribbon / strip'], ['tow', 'Carbon fibre tow']]);
   const d = num(s.d, { min: 0.01 }), w = num(s.w, { min: 0.01 }), t = num(s.t, { min: 0.005 }), k = sel('k', s.k, [[1, '1K'], [3, '3K'], [6, '6K'], [12, '12K'], [24, '24K'], [50, '50K']]);
   const n = num(s.n, { min: 1, step: 1 }), area = num(s.area, { min: 0, placeholder: 'optional' }), smax = num(s.smax, { min: 0, placeholder: 'optional' });
   const shapeBox = { round: field('Wire Ø (mm)', d), ribbon: el('div', { class: 'tk-controls' }, field('Width (mm)', w), field('Thickness (mm)', t)), tow: field('Tow size', k) };
   const shapeWrap = el('div'), out = el('div'), table = el('div', { class: 'table-wrap' });
+  if (!s.sup) Object.assign(s, { sup: 'ac', ctl: 'ssr', tco: true });
+  const chips = (k, opts) => el('div', { class: 'chips' }, opts.map(([v, t]) => el('button', { class: 'chip', 'aria-pressed': String(s[k] === v), text: t,
+    onclick: e => { s[k] = v; [...e.target.parentNode.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.target))); store.set('el.heat', s); render(); } })));
+  const wireBox = el('div', { class: 'chart-wrap' }), wireNote = el('div');
   function geom(m, sh, dd) { // cross-section mm², perimeter mm
     if (sh === 'ribbon') return { A: +w.value * +t.value, p: 2 * (+w.value + +t.value), label: `${fmt(+w.value)} × ${fmt(+t.value)} mm` };
     if (sh === 'tow') { const fil = +k.value * 1000, A = fil * Math.PI / 4 * (FIL_D / 1000) ** 2; return { A, p: Math.PI * Math.sqrt(4 * A / Math.PI) * 2.5, label: `${k.value}K tow (${fmt(A, 3)} mm² carbon)` }; }
@@ -219,6 +294,19 @@ function heaterView(root) {
           return el('tr', { class: Math.abs(dd - +d.value) < 1e-9 ? 'hl' : '', onclick: () => { d.value = dd; s.d = dd; store.set('el.heat', s); render(); } },
             [fmt(dd), eng(r, '').trim(), LL >= 10 ? fmt(LL, 1) : fmt(LL, 3), fmt(sl, 2), fmt(gg.A * LL * m.dens * N, 1)].map((c, i) => el('td', { class: i ? 'num' : '', text: c }))); }))));
     } else table.replaceChildren();
+    // wiring diagram
+    const fuse = FUSES.find(f => f >= I * 1.25) || FUSES[FUSES.length - 1];
+    const ci = IZ.C[1].findIndex(z => z >= fuse), cable = ci >= 0 ? `${SIZES[ci]} mm² Cu (method C)` : 'see Wire & cable';
+    const ac = s.sup === 'ac';
+    wireBox.replaceChildren(wiringDiagram({ sup: s.sup, ctl: s.ctl, tco: s.tco, V: v, I, N, Rel, Rcold, L, Ct, fuse, cable, label: g.label, mat: m.name.split(' (')[0],
+      Tset: Tw, Ttrip: Math.min(m.tmax, Tw + 50), sheath: m.tow ? 'tool / laminate' : 'element sheath or tool' }));
+    const hv = v > (ac ? 50 : 120);
+    wireNote.replaceChildren(...[
+      el('div', { class: 'tiles' }, tile('Protective device', String(fuse), 'A', `next size ≥ 1.25 × ${fmt(I, 2)} A (continuous load)`), tile('Supply cable', cable.split(' (')[0], '', `rated for the ${fuse} A device`),
+        s.ctl === 'ssr' ? tile('SSR rating', `≥ ${fmt(Math.ceil(I * 2 / 5) * 5)}`, 'A', 'about 2× load current, on a heatsink') : null),
+      hv ? verdict(`${fmt(v)} V ${ac ? 'AC' : 'DC'} is above extra-low voltage: earth all exposed metal (sheath, tool, frame), fit RCD protection and have the installation done or checked by a qualified electrician.`, '') : null,
+      s.ctl === 'ssr' && !s.tco ? verdict('An SSR usually fails short-circuit. Add an independent over-temperature cut-out that breaks the supply.', 'bad') : null,
+      el('p', { class: 'note', text: 'Schematic only. Device ratings are first estimates from the load current; check them against the device data and BS 7671 or your local wiring rules.' })].filter(Boolean));
   }
   bindAll('el.heat', s, { mat: matSel, V, P, T, shape, d, w, t, k, n, area, smax }, render); render();
   root.replaceChildren(el('div', { class: 'tk-grid' },
@@ -226,7 +314,11 @@ function heaterView(root) {
       el('div', { class: 'tk-controls two' }, field('Element material', matSel)),
       el('div', { class: 'tk-controls' }, field('Supply voltage (V)', V), field('Power (W)', P), field('Element temperature (°C)', T, 'working temperature of the wire'),
         field('Section', shape), shapeWrap, field('Elements in parallel', n), field('Heated area (m²)', area, 'blankets, mats, tools'), field('Max surface load (W/cm²)', smax, 'your design limit')),
-      out)),
+      out),
+      el('div', { class: 'card chart-card drawing' }, el('div', { class: 'card-head' }, el('h2', { text: 'Wiring diagram' }), el('span', { class: 'hint', text: 'schematic' })),
+        el('div', { class: 'tk-controls two' }, field('Supply', chips('sup', [['ac', 'AC (L, N, E)'], ['dc', 'DC']])), field('Control', chips('ctl', [['switch', 'Switch'], ['stat', 'Thermostat'], ['ssr', 'SSR + PID']]))),
+        el('label', { class: 'toggle' }, (() => { const c = el('input', { type: 'checkbox', checked: s.tco ? true : null }); c.addEventListener('change', () => { s.tco = c.checked; store.set('el.heat', s); render(); }); return c; })(), ' Over-temperature cut-out'),
+        wireBox, wireNote)),
     el('div', { class: 'tk-col' }, card('Wire diameter options', 'tap a row to use it', table,
       el('p', { class: 'note', text: 'Same voltage, power and temperature for each diameter. Thicker wire needs more length and runs at a lower surface load (cooler and longer-lived). Typical design surface loads depend strongly on the application (open coil in air, embedded, in a tube or in a silicone mat): use the element supplier\'s guidance.' })),
       card('How it is calculated', '', el('p', { class: 'note', text: 'R_hot = V²/P; R_cold = R_hot / (1 + α·(T − 20)); length = R_cold·A/ρ20; surface load = P / (perimeter × length). Resistivity and mean temperature coefficients are typical handbook values for each alloy (real NiCr and FeCrAl curves are not linear): check the supplier\'s resistance-temperature factor table for accurate cold resistance. Carbon tow area assumes 7 µm filaments; tow surface area is approximate.' })))));

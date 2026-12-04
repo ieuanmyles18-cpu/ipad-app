@@ -18,7 +18,7 @@ A **Composite / Mechanical / Electrical** switch at the top changes the tabs. Me
 An **Electrical** mode has:
 
 - **Basics**: Ohm's law and power from any two values, series and parallel networks, voltage divider (with the nearest E-series resistor pair), E6–E96 standard values with the colour code, RC/RL time constants, cut-off, LC resonance and reactance.
-- **Heating elements**: resistive element design from supply voltage and power for NiCr, FeCrAl, Constantan, nickel, stainless, copper, tungsten and carbon-fibre tow: hot and cold resistance, length, surface load, switch-on current, heated-area power density and a wire-diameter table.
+- **Heating elements**: resistive element design from supply voltage and power for NiCr, FeCrAl, Constantan, nickel, stainless, copper, tungsten and carbon-fibre tow: hot and cold resistance, length, surface load, switch-on current, heated-area power density, a wire-diameter table and a wiring diagram (AC or DC; switch, thermostat or SSR + PID; over-temperature cut-out) with first-estimate fuse, cable and SSR ratings.
 - **Wire & cable**: cable size from current rating (BS 7671 Table 4D1A methods A/B/C, ambient and grouping factors) and voltage drop; AWG/mm²/diameter conversion with resistance and Onderdonk fusing current; IPC-2221 PCB trace width.
 - **Power**: single and three-phase P/S/Q, motor full-load and starting current, power factor correction capacitors, energy and running cost.
 
