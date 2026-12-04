@@ -143,12 +143,14 @@ function liftDragCard() {
   const I = { m: num(st.m, { min: 0.01 }), S: num(st.S, { min: 0.001 }), AR: num(st.AR, { min: 1 }), e: num(st.e, { min: 0.3, max: 1, placeholder: 'estimate' }), cd0: num(st.cd0, { min: 0.003 }), v: num(st.v, { min: 0.1 }), u: spdSel(st.u), ...atmInputs(st) };
   const out = el('div'), ch = chartBox();
   function render() {
+    const fk = st.link && window.CMS.wing ? window.CMS.wing.calc().cd0k : 1, cd0 = st.cd0 * fk;
     const A = isa(altM(+st.alt || 0, st.au), +st.dT || 0), W = st.m * G0, e = +st.e || oswald(st.AR), k = 1 / (Math.PI * e * st.AR), V = toMS(st.v, st.u);
-    const at = v => { const q = 0.5 * A.rho * v * v, CL = W / (q * st.S), Di = q * st.S * k * CL * CL, Dp = q * st.S * st.cd0; return { q, CL, Di, Dp, D: Di + Dp }; };
-    const r = at(V), LDmax = 0.5 / Math.sqrt(k * st.cd0), Vmd = Math.sqrt(2 * W / (A.rho * st.S) * Math.sqrt(k / st.cd0)), Vmp = Vmd / 3 ** 0.25;
+    const at = v => { const q = 0.5 * A.rho * v * v, CL = W / (q * st.S), Di = q * st.S * k * CL * CL, Dp = q * st.S * cd0; return { q, CL, Di, Dp, D: Di + Dp }; };
+    const r = at(V), LDmax = 0.5 / Math.sqrt(k * cd0), Vmd = Math.sqrt(2 * W / (A.rho * st.S) * Math.sqrt(k / cd0)), Vmp = Vmd / 3 ** 0.25;
     out.replaceChildren(tiles(tile('Lift coefficient CL', fmt(r.CL, 3), '', 'for level flight at this speed'), tile('Drag', force(r.D), '', `parasite ${force(r.Dp)} · induced ${force(r.Di)}`), tile('L/D', fmt(W / r.D, 1), '', `best ${fmt(LDmax, 1)} at ${sp(Vmd, st.u)}`),
       tile('Power required', pwr(r.D * V), '', 'drag × speed (before propeller losses)'), tile('Min-drag speed', sp(Vmd, st.u), '', 'best glide / best range (jet)'), tile('Min-power speed', sp(Vmp, st.u), '', 'min sink / best endurance (prop)'),
-      tile('Oswald factor e', fmt(e, 2), '', st.link && window.CMS.wing ? 'from my wing' : st.e ? 'your value' : 'Raymer estimate from AR')),
+      tile('Oswald factor e', fmt(e, 2), '', st.link && window.CMS.wing ? `from my wing (${window.CMS.wing.calc().tip.name.toLowerCase()})` : st.e ? 'your value' : 'Raymer estimate from AR'),
+      Math.abs(fk - 1) > 0.001 ? tile('CD0 used', fmt(cd0, 4), '', `${fmt(+st.cd0, 4)} × ${fmt(fk, 3)} for the tail and tips`) : null),
       r.CL > 1.4 ? verdict(`CL ${fmt(r.CL, 2)} is above what most wings reach without flaps: this speed is probably below the stall.`, 'bad') : null);
     const vs = []; for (let v = Math.max(0.45 * Vmd, 0.5); v <= 2.4 * Vmd; v += Vmd / 40) vs.push(v);
     const leg = lineChart(ch.svg, [{ label: 'Total drag', pts: vs.map(v => [fromMS(v, st.u), at(v).D]) }, { label: 'Induced', pts: vs.map(v => [fromMS(v, st.u), at(v).Di]), dash: '5 4' }, { label: 'Parasite', pts: vs.map(v => [fromMS(v, st.u), at(v).Dp]), dash: '2 3' }],
@@ -340,7 +342,7 @@ function stallCard() {
       tile('Take-off ground roll', fmt(sTO, 0), 'm', 'estimate, level dry runway, no wind'), tile('Landing ground roll', fmt(sL, 0), 'm', `braking μ ${st.mub}`)),
       st.T - st.mu * W <= 0 ? verdict('Thrust is less than rolling friction: it will not accelerate.', 'bad') : null);
   }
-  bind('aero.stall', st, I, render); const lk = linkWing('aero.stall', st, I, { S: w => w.S, clc: w => w.CLmax }, render); render();
+  bind('aero.stall', st, I, render); const lk = linkWing('aero.stall', st, I, { S: w => w.S, clc: w => w.CLtrim }, render); render();
   return card('Stall, take-off and landing', 'speeds and ground roll estimates', controls(lk, field('Mass (kg)', I.m), field('Wing area (m²)', I.S), field('CLmax clean', I.clc), field('CLmax take-off', I.clt), field('CLmax landing', I.cll), field('Average thrust (N)', I.T, 'during the take-off run'), field('Rolling μ', I.mu, '0.02 tarmac, 0.05–0.1 grass'), field('Braking μ', I.mub), field('Speed unit', I.u), ...atmFields(I)), out,
     note('Stall Vs = √(2W/(ρ·S·CLmax)), in TAS; IAS ≈ EAS at low speed. Ground rolls: textbook first estimates (s = 1.44W²/(gρS·CLmax·T)); add the air distance to clear an obstacle and use the flight manual for real operations.'));
 }
@@ -388,7 +390,7 @@ function vnCard() {
     const leg = lineChart(ch.svg, [{ label: 'Positive boundary', pts: pos, fill: true }, { label: 'Negative boundary', pts: neg }], { xlab: `Equivalent airspeed (${SPD[st.u][1]})`, ylab: 'Load factor n (g)', unit: 'g', xlo: 0, xhi: fromMS(VD, st.u) * 1.06, marks: [{ x: fromMS(VA, st.u), label: 'VA' }, { x: fromMS(VC, st.u), label: 'VC' }, { x: fromMS(VD, st.u), label: 'VD' }], hlines: [{ y: 1, label: '1 g', color: '#555b64' }], H: 240 });
     ch.node.querySelector('.legend')?.remove(); if (leg) ch.node.append(leg);
   }
-  bind('aero.vn', st, I, render); const lk = linkWing('aero.vn', st, I, { S: w => w.S, clmax: w => w.CLmax }, render); render();
+  bind('aero.vn', st, I, render); const lk = linkWing('aero.vn', st, I, { S: w => w.S, clmax: w => w.CLtrim }, render); render();
   return card('Manoeuvre envelope (V–n diagram)', 'stall limits and limit load factors', controls(lk, field('Mass (kg)', I.m), field('Wing area (m²)', I.S), field('CLmax', I.clmax), field('CLmin (negative)', I.clmin), field('Category', I.cat), field('n limit +', I.np), field('n limit −', I.nn), field('Cruise speed VC (EAS)', I.vc), field('Dive speed VD (EAS)', I.vd), field('Unit', I.u)), ch.node, out,
     note('Manoeuvre envelope only; gust load lines are not drawn. Category load factors from CS-23 / FAR 23; certification needs the full rules.'));
 }
@@ -398,15 +400,16 @@ function climbGlideCard() {
   const I = { m: num(st.m, { min: 0.01 }), S: num(st.S, { min: 0.01 }), cd0: num(st.cd0, { min: 0.003 }), AR: num(st.AR, { min: 1 }), e: num(st.e, { placeholder: 'estimate' }), P: num(st.P, { min: 0 }), eta: num(st.eta, { min: 10, max: 95 }), h: num(st.h, { min: 0 }), u: spdSel(st.u), ...atmInputs(st) };
   const out = el('div'), ch = chartBox();
   function render() {
+    const fk = st.link && window.CMS.wing ? window.CMS.wing.calc().cd0k : 1, cd0 = st.cd0 * fk;
     const A = isa(altM(+st.alt || 0, st.au), +st.dT || 0), W = st.m * G0, e = +st.e || oswald(st.AR), k = 1 / (Math.PI * e * st.AR);
-    const Preq = v => { const q = 0.5 * A.rho * v * v, CL = W / (q * st.S); return q * st.S * (st.cd0 + k * CL * CL) * v; };
-    const LD = 0.5 / Math.sqrt(k * st.cd0), Vmd = Math.sqrt(2 * W / (A.rho * st.S) * Math.sqrt(k / st.cd0)), Vmp = Vmd / 3 ** 0.25, Pav = st.P * 1000 * st.eta / 100;
+    const Preq = v => { const q = 0.5 * A.rho * v * v, CL = W / (q * st.S); return q * st.S * (cd0 + k * CL * CL) * v; };
+    const LD = 0.5 / Math.sqrt(k * cd0), Vmd = Math.sqrt(2 * W / (A.rho * st.S) * Math.sqrt(k / cd0)), Vmp = Vmd / 3 ** 0.25, Pav = st.P * 1000 * st.eta / 100;
     let best = { roc: -1e9, v: Vmp }; for (let v = Vmp * 0.7; v <= Vmd * 2.5; v += Vmd / 200) { const roc = (Pav - Preq(v)) / W; if (roc > best.roc) best = { roc, v }; }
     let vmax = 0; for (let v = Vmd; v <= Vmd * 6; v += Vmd / 400) if (Pav >= Preq(v)) vmax = v;
     const sink = Preq(Vmp) / W, hm = altM(+st.h || 0, st.au);
     out.replaceChildren(tiles(tile('Best glide ratio', fmt(LD, 1), ': 1', `at ${sp(Vmd, st.u)} TAS`), tile('Glide distance', fmt(hm * LD / 1000, 2), 'km', `from ${st.h} ${st.au} in still air`), tile('Minimum sink', fmt(sink, 2), 'm/s', `${fmt(sink * 196.85, 0)} ft/min at ${sp(Vmp, st.u)}`),
       st.P ? tile('Best rate of climb', fmt(best.roc, 2), 'm/s', `${fmt(best.roc * 196.85, 0)} ft/min at ${sp(best.v, st.u)} (Vy)`) : null, st.P ? tile('Max level speed', vmax ? sp(vmax, st.u) : '–', '', 'power available = required') : null,
-      tile('Oswald e', fmt(e, 2), '', st.e ? 'your value' : 'estimate')),
+      tile('Oswald e', fmt(e, 2), '', st.link && window.CMS.wing ? 'from my wing' : st.e ? 'your value' : 'estimate'), Math.abs(fk - 1) > 0.001 ? tile('CD0 used', fmt(cd0, 4), '', `× ${fmt(fk, 3)} for the tail and tips`) : null),
       st.P && best.roc <= 0 ? verdict('Not enough power to climb at this mass and altitude.', 'bad') : null);
     const vs = []; for (let v = Vmp * 0.75; v <= Vmd * 2.6; v += Vmd / 50) vs.push(v);
     lineChart(ch.svg, [{ label: 'Power required', pts: vs.map(v => [fromMS(v, st.u), Preq(v) / 1000]) }], { xlab: `True airspeed (${SPD[st.u][1]})`, ylab: 'Power (kW)', unit: 'kW', ylo: 0,

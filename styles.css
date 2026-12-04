@@ -689,3 +689,4 @@ table.sy-edit input[type=checkbox] { width: 20px; height: 20px; accent-color: va
 .sh-mini svg { max-height: 54px; }
 .sh-mini span { line-height: 1.2; text-align: center; }
 .sh-mini .draw { animation: none !important; stroke-dasharray: none !important; } .sh-mini polygon.draw { fill-opacity: 1 !important; }
+.sh-fudge { margin-top: 6px !important; padding: 6px 8px; border-radius: 8px; background: rgba(251,179,21,.1); color: #ffd98a; font-size: 12px !important; }

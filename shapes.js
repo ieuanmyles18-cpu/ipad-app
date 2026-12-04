@@ -67,15 +67,37 @@ const AF = {
   s1223: { name: 'Selig S1223 (high lift, low Re)', a0: 0.1, z: -8, clmax: 2.1, tc: 12.1 },
   flat: { name: 'Flat plate / foam sheet', a0: 0.09, z: 0, clmax: 0.8, tc: 3 },
 };
-const WDEF = { type: 'taper', b: 10, cr: 1.5, lam: 0.45, sw: 3, dih: 4, pos: 'low', style: 'straight', af: 'naca2412', twist: 2 };
+const WDEF = { type: 'taper', b: 10, cr: 1.5, lam: 0.45, sw: 3, dih: 4, pos: 'low', style: 'straight', af: 'naca2412', twist: 2, tail: 'conv', tip: 'round' };
+// fudge factors (typical first-estimate values): tails change zero-lift drag and the trimmed CLmax (tail download or reflex),
+// tips change the span efficiency (Oswald e) and add a little parasite drag
+const TAILS = {
+  conv: { name: 'Conventional tail', cd0: 1, cl: 0.95, why: 'tail download to trim costs about 5% of CLmax' },
+  t: { name: 'T-tail', cd0: 0.99, cl: 0.96, why: 'cleaner air and fin endplate; check for deep stall' },
+  cross: { name: 'Cruciform tail', cd0: 1, cl: 0.95, why: 'like a conventional tail' },
+  v: { name: 'V-tail', cd0: 0.97, cl: 0.94, why: 'less wetted area; slightly more trim loss' },
+  iv: { name: 'Inverted V-tail', cd0: 0.97, cl: 0.94, why: 'less wetted area; slightly more trim loss' },
+  h: { name: 'H-tail / twin fin', cd0: 1.02, cl: 0.95, why: 'extra fin area and junctions' },
+  canard: { name: 'Canard', cd0: 0.99, cl: 0.97, why: 'foreplane lifts up, but must stall before the wing' },
+  none: { name: 'Tailless', cd0: 0.92, cl: 0.88, why: 'no tail drag, but reflex or elevon trim and no flaps cut CLmax' },
+};
+const TIPS = {
+  square: { name: 'Square tips', e: 0.96, cd0: 1, why: 'stronger tip vortex' },
+  round: { name: 'Rounded tips', e: 1, cd0: 1, why: 'baseline' },
+  raked: { name: 'Raked tips', e: 1.05, cd0: 1, why: 'higher effective span' },
+  winglet: { name: 'Winglets', e: 1.07, cd0: 1.01, why: 'lower induced drag, some extra wetted area' },
+  blended: { name: 'Blended winglets', e: 1.09, cd0: 1.01, why: 'lower induced drag, smooth junction' },
+  fence: { name: 'Tip fences', e: 1.03, cd0: 1.005, why: 'small induced-drag gain' },
+};
 const wing = state('aero.layout', WDEF);
 if (!AF[wing.af]) wing.af = 'naca2412';
+if (!TAILS[wing.tail]) wing.tail = 'conv'; if (!TIPS[wing.tip]) wing.tip = 'round';
 const subs = new Set();
 function wingCalc(w = wing) {
   const p = { b: +w.b, cr: +w.cr, lam: +w.lam, sw: +w.sw }, r = props(w.type, p), e = oswaldFor(w.type, r.AR, r.swLE), af = AF[w.af] || AF.naca2412;
   const kap = af.a0 * 180 / Math.PI / (2 * Math.PI), th = Math.tan(r.sw50 * D2R), a = 2 * Math.PI * r.AR / (2 + Math.sqrt(4 + (r.AR / kap) ** 2 * (1 + th * th))) * D2R;
   const CLmax = 0.9 * af.clmax * Math.cos(r.sw25 * D2R), alpha0 = af.z + 0.4 * (+w.twist || 0);
-  return { ...r, p, e, a, af, CLmax, alpha0, b: p.b, cr: p.cr, ct: p.cr * r.lam };
+  const tail = TAILS[w.tail] || TAILS.conv, tip = TIPS[w.tip] || TIPS.round;
+  return { ...r, p, eWing: e, e: Math.min(0.98, e * tip.e), a, af, CLmax, CLtrim: CLmax * tail.cl, cd0k: tail.cd0 * tip.cd0, tail, tip, alpha0, b: p.b, cr: p.cr, ct: p.cr * r.lam };
 }
 function setWing(patch, from) { Object.assign(wing, patch); window.CMS.store.set('aero.layout', wing); subs.forEach(f => f !== from && f()); }
 const notify = from => { window.CMS.store.set('aero.layout', wing); subs.forEach(f => f !== from && f()); };
@@ -146,12 +168,13 @@ function designerCard() {
     const posAdd = { low: -2.5, mid: 0, high: 1.5, parasol: 2 }[st.pos], sweepAdd = r.swLE / 10, effDih = +st.dih + posAdd + sweepAdd;
     const mcr = 1 / Math.cos(r.sw25 * D2R);
     out.replaceChildren(tiles(tile('Wing area', fmt(r.S, 2), 'm²'), tile('Aspect ratio', fmt(r.AR, 2)), tile('Taper (tip / root)', fmt(r.lam, 2)), tile('Mean aerodynamic chord', fmt(r.mac, 3), 'm', `at ${fmt(r.ymac, 2)} m from centreline`),
-      tile('Sweep', `${fmt(r.swLE, 1)}°`, '', `leading edge · quarter chord ${fmt(r.sw25, 1)}°`), tile('Oswald factor e', fmt(e, 2), '', 'Raymer estimate for this planform'), tile('Lift slope', fmt(a, 3), '/°', 'low speed, DATCOM'), tile('Wing CLmax (clean)', fmt(r.CLmax, 2), '', `${r.af.name.split(' (')[0]} ${fmt(r.af.clmax, 2)} × 0.9 × cos Λ¼`),
+      tile('Sweep', `${fmt(r.swLE, 1)}°`, '', `leading edge · quarter chord ${fmt(r.sw25, 1)}°`), tile('Oswald factor e', fmt(e, 2), '', `Raymer estimate × ${r.tip.name.toLowerCase()}`), tile('Lift slope', fmt(a, 3), '/°', 'low speed, DATCOM'), tile('Wing CLmax (clean)', fmt(r.CLmax, 2), '', `${r.af.name.split(' (')[0]} ${fmt(r.af.clmax, 2)} × 0.9 × cos Λ¼`),
+      tile('Trimmed CLmax', fmt(r.CLtrim, 2), '', `${r.tail.name} ×${r.tail.cl}`), tile('Oswald e with tips', fmt(r.e, 2), '', `${r.tip.name} ×${r.tip.e} · CD0 ×${fmt(r.cd0k, 3)}`),
       tile('Critical Mach gain', '×' + fmt(mcr, 2), '', 'roughly 1/cos(quarter-chord sweep)'), tile('Effective dihedral', fmt(effDih, 1), '°', `geometric ${fmt(+st.dih, 1)}° · wing position ${posAdd >= 0 ? '+' : ''}${posAdd}° · sweep ${sweepAdd >= 0 ? '+' : ''}${fmt(sweepAdd, 1)}°`)),
       effDih < 1 ? verdict('Little effective dihedral: weak roll stability and a tendency to spiral. Add dihedral, raise the wing, or rely on the autopilot.', 'warn') : effDih > 9 ? verdict('A lot of effective dihedral: strong roll stability but likely Dutch roll and sluggish roll response. Swept high wings often use anhedral for this reason.', 'warn') : null,
       st.type === 'fwd' ? verdict('Forward sweep: the tips twist up under load (divergence) unless the wing is very stiff, typically aeroelastically tailored composite skins.', 'warn') : null);
     const firstT = !top.firstChild;
-    top.replaceChildren(topView({ type: st.type, p, W: 600, H: 260, fuselage: st.type !== 'flying', tail: !['flying', 'delta', 'ogive', 'cranked'].includes(st.type),
+    top.replaceChildren(topView({ type: st.type, p, W: 600, H: 260, fuselage: st.type !== 'flying', tail: st.tail !== 'none' && !['flying', 'delta', 'ogive', 'cranked'].includes(st.type),
       extra: ({ P }) => { const lx = r.xmac, mac = r.mac; return [sv('line', { x1: +P(r.ymac, lx).split(',')[0], y1: +P(r.ymac, lx).split(',')[1], x2: +P(r.ymac, lx + mac).split(',')[0], y2: +P(r.ymac, lx + mac).split(',')[1], stroke: '#5fd38d', 'stroke-width': 3, 'stroke-linecap': 'round' }),
         sv('circle', { cx: +P(r.ymac, lx + mac / 4).split(',')[0], cy: +P(r.ymac, lx + mac / 4).split(',')[1], r: 4.5, fill: '#5fd38d', stroke: 'var(--surface-1)', 'stroke-width': 2 })]; } }));
     if (firstT) top.classList.add('animate');
@@ -241,22 +264,22 @@ const GALLERY = {
     ['Parasol', F({ pos: 'parasol', dih: 2 }), 'Wing raised above the fuselage on struts.', 'Very stable, good visibility, clears a propeller or fan', 'Strut drag', 'Light sport aircraft, amphibians, models', { pos: 'parasol', dih: 2, style: 'straight' }],
   ] },
   tail: { name: 'Tails', items: [
-    ['Conventional', rear('conv'), 'Horizontal tail on the fuselage, fin above.', 'Light, simple, well understood', 'Tailplane can sit in the wing wake', 'Most aircraft'],
-    ['T-tail', rear('t'), 'Tailplane on top of the fin.', 'Clean air for the tailplane, endplate effect makes the fin more effective', 'Heavier fin; deep-stall risk when the wing wake blankets the tail', 'Gliders, regional jets, rear-engine jets'],
-    ['Cruciform', rear('cross'), 'Tailplane part way up the fin.', 'Keeps the tail out of the jet or propeller wash', 'Fin carries bending from the tailplane', 'Some business jets and turboprops'],
-    ['V-tail', rear('v'), 'Two surfaces do pitch and yaw (ruddervators).', 'Less wetted area and drag, fewer parts', 'Mixed controls; less effective per area', 'UAVs, light aircraft, gliders'],
-    ['Inverted V', rear('iv'), 'V pointing down, often with a small fin.', 'Favourable roll with yaw; ground clearance for a propeller', 'Tips close to the ground', 'UAVs'],
-    ['H-tail / twin fin', rear('h'), 'Fins at the ends of the tailplane.', 'Short fins, endplate effect, fins out of the propeller wash', 'Heavier tailplane', 'Transports, flying boats'],
-    ['Canard', T('swept', { extra: ({ P }) => [sv('polygon', { points: [P(0, -1.8), P(1.3, -1.1), P(1.3, -0.8), P(-1.3, -0.8), P(-1.3, -1.1)].join(' '), fill: 'rgba(251,179,21,.35)', stroke: '#fbb315', 'stroke-width': 1.4 })], tail: false }), 'Foreplane ahead of the wing.', 'Both surfaces lift upwards; canard stalls first, protecting the wing', 'Wing CLmax limited; downwash on the wing', 'Fighters, homebuilts, business aircraft'],
-    ['Tailless', T('flying'), 'No horizontal tail; pitch from wing sweep, twist and reflexed sections.', 'Least drag and weight', 'Narrow CG range; weak yaw damping', 'Flying wings, deltas'],
+    ['Conventional', rear('conv'), 'Horizontal tail on the fuselage, fin above.', 'Light, simple, well understood', 'Tailplane can sit in the wing wake', 'Most aircraft', { tail: 'conv' }],
+    ['T-tail', rear('t'), 'Tailplane on top of the fin.', 'Clean air for the tailplane, endplate effect makes the fin more effective', 'Heavier fin; deep-stall risk when the wing wake blankets the tail', 'Gliders, regional jets, rear-engine jets', { tail: 't' }],
+    ['Cruciform', rear('cross'), 'Tailplane part way up the fin.', 'Keeps the tail out of the jet or propeller wash', 'Fin carries bending from the tailplane', 'Some business jets and turboprops', { tail: 'cross' }],
+    ['V-tail', rear('v'), 'Two surfaces do pitch and yaw (ruddervators).', 'Less wetted area and drag, fewer parts', 'Mixed controls; less effective per area', 'UAVs, light aircraft, gliders', { tail: 'v' }],
+    ['Inverted V', rear('iv'), 'V pointing down, often with a small fin.', 'Favourable roll with yaw; ground clearance for a propeller', 'Tips close to the ground', 'UAVs', { tail: 'iv' }],
+    ['H-tail / twin fin', rear('h'), 'Fins at the ends of the tailplane.', 'Short fins, endplate effect, fins out of the propeller wash', 'Heavier tailplane', 'Transports, flying boats', { tail: 'h' }],
+    ['Canard', T('swept', { extra: ({ P }) => [sv('polygon', { points: [P(0, -1.8), P(1.3, -1.1), P(1.3, -0.8), P(-1.3, -0.8), P(-1.3, -1.1)].join(' '), fill: 'rgba(251,179,21,.35)', stroke: '#fbb315', 'stroke-width': 1.4 })], tail: false }), 'Foreplane ahead of the wing.', 'Both surfaces lift upwards; canard stalls first, protecting the wing', 'Wing CLmax limited; downwash on the wing', 'Fighters, homebuilts, business aircraft', { tail: 'canard' }],
+    ['Tailless', T('flying'), 'No horizontal tail; pitch from wing sweep, twist and reflexed sections.', 'Least drag and weight', 'Narrow CG range; weak yaw damping', 'Flying wings, deltas', { tail: 'none' }],
   ] },
   tip: { name: 'Wing tips', items: [
-    ['Square', tip('square'), 'Cut off square.', 'Simple', 'Slightly more tip vortex drag', 'Models, simple UAVs'],
-    ['Rounded', tip('round'), 'Rounded in plan and section.', 'Smooth flow, low drag at low speed', 'More work to make', 'Light aircraft'],
-    ['Raked', tip('raked'), 'Tip swept back more than the wing.', 'Effective span increase, lower induced drag; less weight than a winglet', 'Adds span (hangar and gate limits)', 'Long-range transports'],
-    ['Winglet', tip('winglet'), 'Near-vertical surface at the tip.', 'Lower induced drag without more span; 3–6% fuel saving on long flights', 'Weight, wing bending, flutter checks', 'Airliners, business jets, gliders'],
-    ['Blended winglet', tip('blended'), 'Smooth curve from wing into winglet.', 'Less interference drag at the junction', 'Complex shape', 'Airliners, business jets'],
-    ['Tip fence', tip('fence'), 'Small surfaces above and below the tip.', 'Some induced drag benefit in a small size', 'Smaller gain than winglets', 'Some airliners'],
+    ['Square', tip('square'), 'Cut off square.', 'Simple', 'Slightly more tip vortex drag', 'Models, simple UAVs', { tip: 'square' }],
+    ['Rounded', tip('round'), 'Rounded in plan and section.', 'Smooth flow, low drag at low speed', 'More work to make', 'Light aircraft', { tip: 'round' }],
+    ['Raked', tip('raked'), 'Tip swept back more than the wing.', 'Effective span increase, lower induced drag; less weight than a winglet', 'Adds span (hangar and gate limits)', 'Long-range transports', { tip: 'raked' }],
+    ['Winglet', tip('winglet'), 'Near-vertical surface at the tip.', 'Lower induced drag without more span; 3–6% fuel saving on long flights', 'Weight, wing bending, flutter checks', 'Airliners, business jets, gliders', { tip: 'winglet' }],
+    ['Blended winglet', tip('blended'), 'Smooth curve from wing into winglet.', 'Less interference drag at the junction', 'Complex shape', 'Airliners, business jets', { tip: 'blended' }],
+    ['Tip fence', tip('fence'), 'Small surfaces above and below the tip.', 'Some induced drag benefit in a small size', 'Smaller gain than winglets', 'Some airliners', { tip: 'fence' }],
   ] },
   stealth: { name: 'Stealth shaping', items: [
     ['Planform alignment', stealth('align'), 'All major edges are kept to a few directions, so radar reflections concentrate into a few narrow spikes instead of spreading in all directions.', 'Large reduction across most viewing angles', 'Limits the choice of wing and tail shapes', 'Low-observable aircraft and drones'],
@@ -269,7 +292,7 @@ const GALLERY = {
   ] },
 };
 // a gallery item that sets the wing: {type} picks the planform (taper, sweep and root chord reset to its typical proportions), the rest copies over
-const pickWing = set => { if (!set.type) return setWing({ ...set }); const t = TYPES[set.type], b = +wing.b || t.b; setWing({ type: set.type, lam: t.lam, sw: t.sw, cr: +(b * t.cr / t.b).toPrecision(3) }); }; // keeps your span, root chord in the shape's proportions
+const pickWing = set => { if (!set.type) return setWing({ ...set }); const t = TYPES[set.type], b = +wing.b || t.b; setWing({ type: set.type, lam: t.lam, sw: t.sw, cr: +(b * t.cr / t.b).toPrecision(3), ...(set.type === 'flying' ? { tail: 'none' } : wing.type === 'flying' && wing.tail === 'none' ? { tail: 'conv' } : {}) }); }; // keeps your span, root chord in the shape's proportions
 const inUse = set => !!set && (set.type ? wing.type === set.type : Object.entries(set).every(([k, v]) => k === 'dih' || wing[k] === v));
 function galleryCard() {
   const st = state('aero.gal', { cat: 'planform', i: 0 });
@@ -283,6 +306,8 @@ function galleryCard() {
     const big = el('div', { class: 'chart-wrap aero-wrap animate sh-detail-fig' }, f());
     detail.replaceChildren(big, el('div', { class: 'sh-detail-text' }, el('h3', { text: n }), el('p', { text: d }),
       el('div', { class: 'sh-pc' }, el('div', {}, el('h4', { text: 'Good at' }), el('p', { text: pro })), el('div', {}, el('h4', { text: 'Watch out for' }), el('p', { text: con }))), el('p', { class: 'meta', text: 'Typical use: ' + use }),
+      set?.tail ? el('p', { class: 'sh-fudge', text: `In the results: CD0 ×${TAILS[set.tail].cd0} · trimmed CLmax ×${TAILS[set.tail].cl} (${TAILS[set.tail].why})` }) : null,
+      set?.tip ? el('p', { class: 'sh-fudge', text: `In the results: Oswald e ×${TIPS[set.tip].e}${TIPS[set.tip].cd0 !== 1 ? ` · CD0 ×${TIPS[set.tip].cd0}` : ''} (${TIPS[set.tip].why})` }) : null,
       set ? el('p', { class: 'sh-applied' }, inUse(set) ? '✓ This is your wing now. ' : '', el('button', { class: 'link', type: 'button', text: inUse(set) ? 'Adjust span, chord and sweep ↓' : 'Use this for my wing', onclick: () => { if (!inUse(set)) show(i, true); else $('#view-shapes .sh-designer')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } })) : null));
     detail.classList.remove('in'); void detail.offsetWidth; detail.classList.add('in'); marks();
   }
@@ -294,8 +319,8 @@ function galleryCard() {
   }
   let was = ''; subs.add(() => { const key = GALLERY[st.cat].items.map(it => inUse(it[6]) ? 1 : 0).join(''); if (key === was) return; was = key; marks(); if (GALLERY[st.cat].items[st.i]?.[6]) show(st.i); });
   draw();
-  return card('Shapes gallery', 'tap a planform or wing position to use it for your wing', chips(st, 'cat', Object.entries(GALLERY).map(([k, g]) => [k, g.name]), () => { st.i = 0; draw(); }), grid, detail,
-    note('Planforms and Dihedral & wing position set your wing (the same wing as the Wings tab); tails, tips and stealth shaping are for reference. Generic drawings to show the idea, not any particular aircraft. Stealth shaping is described at the level found in public textbooks.'));
+  return card('Shapes gallery', 'tap a shape to use it for your wing', chips(st, 'cat', Object.entries(GALLERY).map(([k, g]) => [k, g.name]), () => { st.i = 0; draw(); }), grid, detail,
+    note('Planforms, dihedral & wing position, tails and wing tips all set your wing (the same wing as the Wings tab). Tails and tips add correction factors: tails scale CD0 and the trimmed CLmax, tips scale the Oswald factor e. Stealth shaping is for reference. Generic drawings to show the idea, not any particular aircraft. Stealth shaping is described at the level found in public textbooks.'));
 }
 // compact row of planform tiles for the Wings tab, in place of a drop-down
 function planformStrip() {
@@ -343,8 +368,8 @@ function wingCard() {
     const r = wingCalc(), ft2 = r.S * 10.7639;
     out.replaceChildren(tiles(tile('Wing area', fmt(r.S, r.S < 10 ? 3 : 2), 'm²', `${fmt(ft2, 2)} ft²`), tile('Aspect ratio', fmt(r.AR, 2), '', 'b²/S'), tile('Taper (tip / root)', fmt(r.lam, 2), '', `tip chord ${fmt(r.ct * 1000, 0)} mm`),
       tile('Mean aerodynamic chord', fmt(r.mac * 1000, 0), 'mm', `at ${fmt(r.ymac * 1000, 0)} mm from the centreline`), tile('MAC leading edge', fmt(r.xmac * 1000, 0), 'mm', 'aft of the root leading edge'),
-      tile('Sweep', `${fmt(r.swLE, 1)}°`, '', `leading edge · quarter chord ${fmt(r.sw25, 1)}°`), tile('Oswald factor e', fmt(r.e, 2), '', 'Raymer estimate for this planform'),
-      tile('Lift slope', fmt(r.a, 4), '/°', `aerofoil ${fmt(r.af.a0, 3)}/°`), tile('Wing CLmax (clean)', fmt(r.CLmax, 2), '', `aerofoil ${fmt(r.af.clmax, 2)} × 0.9 × cos Λ¼`), tile('Zero-lift angle', fmt(r.alpha0, 1), '°', `aerofoil ${fmt(r.af.z, 1)}° + 0.4 × washout`),
+      tile('Sweep', `${fmt(r.swLE, 1)}°`, '', `leading edge · quarter chord ${fmt(r.sw25, 1)}°`), tile('Oswald factor e', fmt(r.e, 2), '', `Raymer ${fmt(r.eWing, 2)} × ${r.tip.name.toLowerCase()} ${r.tip.e}`),
+      tile('Lift slope', fmt(r.a, 4), '/°', `aerofoil ${fmt(r.af.a0, 3)}/°`), tile('Wing CLmax (clean)', fmt(r.CLmax, 2), '', `aerofoil ${fmt(r.af.clmax, 2)} × 0.9 × cos Λ¼`), tile('Trimmed CLmax', fmt(r.CLtrim, 2), '', `${r.tail.name} ×${r.tail.cl}: used for stall and V–n`), tile('CD0 factor', '×' + fmt(r.cd0k, 3), '', `${r.tail.name} × ${r.tip.name.toLowerCase()}: applied to your CD0`), tile('Zero-lift angle', fmt(r.alpha0, 1), '°', `aerofoil ${fmt(r.af.z, 1)}° + 0.4 × washout`),
       tile('Thickness', fmt(r.af.tc, 1), '% chord', `${fmt(r.cr * r.af.tc * 10, 0)} mm at the root`)));
     const first = !fig.firstChild;
     const hq = half(wing.type, r.p), ext = Math.max(...hq.te.map(v => v[1])) - Math.min(...hq.le.map(v => v[1])), FH = Math.round(Math.min(240, Math.max(110, 580 / r.p.b * ext + 40)));

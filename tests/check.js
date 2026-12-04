@@ -42,8 +42,9 @@ const ROOT = path.resolve(__dirname, '..');
   ok('ISA 5000 m temperature (K)', await isa(5000, 'T'), 255.65); ok('ISA 5000 m pressure (Pa)', await isa(5000, 'p'), 54019.9, 1e-4); ok('ISA 5000 m density', await isa(5000, 'rho'), 0.73612, 1e-4);
   ok('ISA 11000 m pressure (Pa)', await isa(11000, 'p'), 22632.1, 1e-4); ok('ISA 20000 m pressure (Pa)', await isa(20000, 'p'), 5474.89, 1e-4);
   await p.click('.modes [data-mode=aero]'); await p.locator('button[data-view=perf]').click();
-  const wg = await p.evaluate(() => { const w = window.CMS.wing.calc(); return { S: w.S, CL: w.CLmax }; });
-  ok('Stall 750 kg on my wing (kt)', await tileVal('perf', 'Stall, clean'), Math.sqrt(2 * 750 * 9.80665 / (1.225 * wg.S * wg.CL)) / 0.514444, 3e-3);
+  const wg = await p.evaluate(() => { const w = window.CMS.wing.calc(); return { S: w.S, CL: w.CLmax, CLt: w.CLtrim }; });
+  ok('Stall 750 kg on my wing (kt)', await tileVal('perf', 'Stall, clean'), Math.sqrt(2 * 750 * 9.80665 / (1.225 * wg.S * wg.CLt)) / 0.514444, 3e-3);
+  ok('Trimmed CLmax = wing CLmax × 0.95 (conventional tail)', wg.CLt, wg.CL * 0.95, 1e-6);
   ok('Linked wing CLmax = 0.9 × 1.6 × cos Λ¼', wg.CL, 0.9 * 1.6 * Math.cos(Math.atan(Math.tan(3 * Math.PI / 180) - (1 - 0.45) / (9.195 * (1 + 0.45))) ), 1e-2);
   // unlink, change area: stall follows the typed value
   const stallCard = p.locator('#view-perf .card', { hasText: 'Stall, take-off' });
@@ -51,6 +52,9 @@ const ROOT = path.resolve(__dirname, '..');
   await stallCard.locator('label.field', { hasText: 'CLmax clean' }).locator('input').fill('1.4');
   ok('Stall 750 kg, 11 m², CLmax 1.4 (kt)', await tileVal('perf', 'Stall, clean'), 54.29, 2e-3);
   ok('Turn radius 100 kt, 30° (m)', await tileVal('perf', 'Turn radius'), 467.1, 2e-3);
+  // tail and tip fudge factors through the shared wing: winglets raise e by 7%, a V-tail scales CD0 by 0.97 (with winglets ×1.01)
+  { const r = await p.evaluate(() => { const W = window.CMS.wing, w0 = W.calc(); W.set({ tail: 'v', tip: 'winglet' }); const w1 = W.calc(); W.set({ tail: 'conv', tip: 'round' }); return { e0: w0.e, e1: w1.e, k: w1.cd0k, cl: w1.CLtrim / w1.CLmax }; });
+    ok('Winglets: Oswald e × 1.07', r.e1 / r.e0, 1.07, 1e-6); ok('V-tail + winglets: CD0 × 0.9797', r.k, 0.97 * 1.01, 1e-6); ok('V-tail: trimmed CLmax × 0.94', r.cl, 0.94, 1e-6); }
   await p.locator('button[data-view=thrust]').click();
   ok('Hover induced velocity 1.6 kg quad 10 in (m/s)', await tileVal('thrust', 'Induced velocity'), 5.6, 1e-2);
   // 70 mm EDF, hub 0.4, exit 90% FSA, 1200 W × 0.85 × 0.70 → Ve = (2P/ρAe)^⅓ = 73.7 m/s, T = ρ·Ae·Ve² = 19.4 N
