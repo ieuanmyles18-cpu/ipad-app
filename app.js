@@ -61,7 +61,7 @@ document.addEventListener('scroll', hideTip, { passive: true });
 
 // ---------- tabs ----------
 const tabs = document.querySelectorAll('.tabs button');
-const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling'], mechanical: ['fasteners', 'materials', 'toolkit'], electrical: ['ebasics', 'heaters', 'cables', 'power'] };
+const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'units'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams'] };
 let mode = MODES[store.get('mode')] ? store.get('mode') : 'composite';
 function setView(v) {
   tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
@@ -895,8 +895,9 @@ Promise.all([fetch('data/adhesives.json').then(r => r.json()), fetch('data/prepr
   renderAngleButtons(); renderLoads(); renderPly();
   renderCatalog();
   // Start page: the app always opens on Composite → Tooling fits; other tabs still remember their last view.
-  store.set('view.composite', 'tooling');
-  setMode('composite');
+  const boot = store.get('boot'); // set when a saved job is opened
+  if (boot && MODES[boot.mode]) { store.set('boot', null); store.set('view.' + boot.mode, boot.view); setMode(boot.mode); }
+  else { store.set('view.composite', 'tooling'); setMode('composite'); }
 }).catch(err => {
   document.querySelector('main').prepend(el('div', { class: 'card', text: 'Could not load the material data: ' + err.message }));
 });

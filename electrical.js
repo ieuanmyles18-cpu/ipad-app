@@ -478,6 +478,196 @@ function powerView(root) {
       card('Energy and running cost', '', el('div', { class: 'tk-controls' }, field('Rated power (kW)', ekw), field('Hours per day', eh), field('Duty (%)', ed), field('Days', edays), field('Tariff (per kWh)', ec)), eOut))));
 }
 
+// =====================================================================
+// Sensors & DC: thermocouples, RTDs, battery packs
+// =====================================================================
+// EMF (mV) at 100 °C steps, reference junction 0 °C (from NIST ITS-90 tables)
+const TC = {
+  K: { col: ['green', 'white'], ansi: ['yellow', 'red'], pts: [[-200, -5.891], [-100, -3.554], [0, 0], [100, 4.096], [200, 8.138], [300, 12.209], [400, 16.397], [500, 20.644], [600, 24.905], [700, 29.129], [800, 33.275], [900, 37.326], [1000, 41.276], [1100, 45.119], [1200, 48.838], [1300, 52.410]] },
+  J: { col: ['black', 'white'], ansi: ['white', 'red'], pts: [[-200, -7.890], [-100, -4.633], [0, 0], [100, 5.269], [200, 10.779], [300, 16.327], [400, 21.848], [500, 27.393], [600, 33.102], [700, 39.132], [800, 45.494], [900, 51.877], [1000, 57.953], [1100, 63.792], [1200, 69.553]] },
+  T: { col: ['brown', 'white'], ansi: ['blue', 'red'], pts: [[-200, -5.603], [-100, -3.379], [0, 0], [100, 4.279], [200, 9.288], [300, 14.862], [400, 20.872]] },
+  N: { col: ['pink', 'white'], ansi: ['orange', 'red'], pts: [[-200, -3.990], [-100, -2.407], [0, 0], [100, 2.774], [200, 5.913], [300, 9.341], [400, 12.974], [500, 16.748], [600, 20.613], [700, 24.527], [800, 28.455], [900, 32.371], [1000, 36.256], [1100, 40.087], [1200, 43.846], [1300, 47.513]] },
+  E: { col: ['violet', 'white'], ansi: ['purple', 'red'], pts: [[-200, -8.825], [-100, -5.237], [0, 0], [100, 6.319], [200, 13.421], [300, 21.036], [400, 28.946], [500, 36.999], [600, 45.093], [700, 53.112], [800, 61.017], [900, 68.787], [1000, 76.373]] },
+};
+const CSS_COL = { green: '#2f9e44', white: '#eee', black: '#111', brown: '#7a4a1f', pink: '#f08ab8', violet: '#8e4ad6', purple: '#8e4ad6', yellow: '#ecd42b', red: '#d23c3c', blue: '#2f6fd6', orange: '#ef8a2a' };
+function mono(pts) { // monotone cubic (Fritsch–Carlson) through pts
+  const n = pts.length, x = pts.map(p => p[0]), y = pts.map(p => p[1]), d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((y[i + 1] - y[i]) / (x[i + 1] - x[i]));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 3 * (d[i - 1] + d[i]) / ((2 * d[i] + d[i - 1]) / d[i - 1] + (d[i] + 2 * d[i - 1]) / d[i]);
+  return t => {
+    let i = Math.max(0, Math.min(n - 2, x.findIndex((xx, j) => j < n - 1 && t <= x[j + 1])));
+    if (i < 0) i = n - 2;
+    const h = x[i + 1] - x[i], s = (t - x[i]) / h, s2 = s * s, s3 = s2 * s;
+    return (2 * s3 - 3 * s2 + 1) * y[i] + (s3 - 2 * s2 + s) * h * m[i] + (-2 * s3 + 3 * s2) * y[i + 1] + (s3 - s2) * h * m[i + 1];
+  };
+}
+const invert = (f, lo, hi, v) => { for (let k = 0; k < 60; k++) { const mid = (lo + hi) / 2; if (f(mid) < v) lo = mid; else hi = mid; } return (lo + hi) / 2; };
+const CVD = { A: 3.9083e-3, B: -5.775e-7, C: -4.183e-12 };
+const rtdR = (t, R0) => t >= 0 ? R0 * (1 + CVD.A * t + CVD.B * t * t) : R0 * (1 + CVD.A * t + CVD.B * t * t + CVD.C * (t - 100) * t ** 3);
+
+function sensorsView(root) {
+  const U = window.CMS.ui;
+  // thermocouple
+  const s = U.state('el.tc', { type: 'K', dir: 'T', T: 120, mV: 4.9, cj: 20 });
+  const type = U.sel(s.type, Object.keys(TC).map(k => [k, `Type ${k}`])), T = U.num(s.T), mV = U.num(s.mV), cj = U.num(s.cj), out = el('div');
+  const dirChips = U.chips(s, 'dir', [['T', 'Temperature → mV'], ['mV', 'mV → temperature']], () => { store.set('el.tc', s); tc(); });
+  const inBox = el('div');
+  function tc() {
+    const t = TC[s.type], f = mono(t.pts), lo = t.pts[0][0], hi = t.pts[t.pts.length - 1][0], ecj = f(+s.cj);
+    inBox.replaceChildren(s.dir === 'T' ? field('Hot junction (°C)', T) : field('Measured (mV)', mV, 'at the instrument terminals'));
+    let rows;
+    if (s.dir === 'T') { const e = f(+s.T); rows = [tile('EMF (0 °C reference)', fmt(e, 3), 'mV'), tile('At the terminals', fmt(e - ecj, 3), 'mV', `cold junction at ${s.cj} °C (−${fmt(ecj, 3)} mV)`), tile('Sensitivity', fmt((f(+s.T + 1) - f(+s.T - 1)) / 2 * 1000, 1), 'µV/°C')]; }
+    else { const Th = invert(f, lo, hi, +s.mV + ecj); rows = [tile('Hot junction', fmt(Th, 1), '°C', `with ${s.cj} °C cold-junction compensation (+${fmt(ecj, 3)} mV)`), tile('Without compensation', fmt(invert(f, lo, hi, +s.mV), 1), '°C', 'if the instrument assumes 0 °C')]; }
+    const sw = c => el('span', { class: 'wire', style: `background:${CSS_COL[c]}`, title: c });
+    out.replaceChildren(U.tiles(rows, tile('Range in this table', `${lo} to ${hi}`, '°C')),
+      el('div', { class: 'wires' }, el('span', {}, 'IEC 60584-3: ', sw(t.col[0]), ` + ${t.col[0]}, `, sw(t.col[1]), ' − white'), el('span', {}, 'ANSI (US): ', sw(t.ansi[0]), ` + ${t.ansi[0]}, `, sw(t.ansi[1]), ' − red')));
+  }
+  U.bind('el.tc', s, { type, T, mV, cj }, tc); tc();
+  // RTD
+  const r = U.state('el.rtd', { R0: 100, dir: 'T', T: 120, R: 146, lead: 0.5, wires: '2' });
+  const R0 = U.sel(r.R0, [[100, 'Pt100'], [1000, 'Pt1000']]), rT = U.num(r.T), rR = U.num(r.R, { min: 1 }), lead = U.num(r.lead, { min: 0 }), wires = U.sel(r.wires, [['2', '2-wire'], ['3', '3-wire'], ['4', '4-wire']]), rOut = el('div'), rIn = el('div');
+  const rChips = U.chips(r, 'dir', [['T', 'Temperature → Ω'], ['R', 'Ω → temperature']], () => { store.set('el.rtd', r); rtd(); });
+  function rtd() {
+    const R0v = +r.R0;
+    rIn.replaceChildren(r.dir === 'T' ? field('Temperature (°C)', rT) : field('Measured resistance (Ω)', rR));
+    const t = r.dir === 'T' ? +r.T : invert(x => rtdR(x, R0v), -200, 850, +r.R), R = rtdR(t, R0v), slope = (rtdR(t + 0.5, R0v) - rtdR(t - 0.5, R0v));
+    const leadErr = (r.wires === '2' ? 2 * r.lead : r.wires === '3' ? 0 : 0) / slope;
+    rOut.replaceChildren(U.tiles(r.dir === 'T' ? tile('Resistance', fmt(R, 3), 'Ω') : tile('Temperature', fmt(t, 2), '°C'), tile('Sensitivity', fmt(slope, 4), 'Ω/°C'),
+      tile('Class A tolerance', `±${fmt(0.15 + 0.002 * Math.abs(t), 2)}`, '°C'), tile('Class B tolerance', `±${fmt(0.3 + 0.005 * Math.abs(t), 2)}`, '°C'),
+      tile('Lead-wire error', fmt(leadErr, 2), '°C', r.wires === '2' ? `2 × ${r.lead} Ω read as sensor resistance` : `${r.wires}-wire connection cancels lead resistance`)));
+  }
+  U.bind('el.rtd', r, { R0, T: rT, R: rR, lead, wires }, rtd); rtd();
+  // battery
+  const b = U.state('el.batt', { cellV: 3.6, cellAh: 3, S: 4, P: 2, load: 50, dod: 80, eff: 90, crate: 0.5 });
+  const B = { cellV: U.num(b.cellV, { min: 0.1 }), cellAh: U.num(b.cellAh, { min: 0.01 }), S: U.num(b.S, { min: 1, step: 1 }), P: U.num(b.P, { min: 1, step: 1 }), load: U.num(b.load, { min: 0 }), dod: U.num(b.dod, { min: 1, max: 100 }), eff: U.num(b.eff, { min: 10, max: 100 }), crate: U.num(b.crate, { min: 0.01 }) };
+  const bOut = el('div');
+  function batt() {
+    const V = b.cellV * b.S, Ah = b.cellAh * b.P, Wh = V * Ah, use = Wh * b.dod / 100 * b.eff / 100, I = b.load / V, rt = use / b.load, Ic = Ah * b.crate;
+    bOut.replaceChildren(U.tiles(tile('Pack', `${b.S}S${b.P}P`, '', `${b.S * b.P} cells`), tile('Pack voltage', fmt(V, 1), 'V', 'nominal'), tile('Capacity', fmt(Ah, 2), 'Ah', `${fmt(Wh, 0)} Wh`),
+      tile('Runtime', rt >= 1 ? fmt(rt, 1) : fmt(rt * 60, 0), rt >= 1 ? 'h' : 'min', `${fmt(b.load)} W at ${b.dod}% depth, ${b.eff}% efficiency`), tile('Load current', fmt(I, 2), 'A', `${fmt(I / Ah, 2)} C`),
+      tile('Charge', fmt(Ic, 2), 'A', `about ${fmt(1 / b.crate * 1.15, 1)} h at ${b.crate} C (CC-CV)`)),
+      Wh > 100 ? U.verdict(`${fmt(Wh, 0)} Wh is above 100 Wh: airline and shipping limits apply (UN 38.3, IATA).`, '') : null);
+  }
+  U.bind('el.batt', b, B, batt); batt();
+  root.replaceChildren(el('div', { class: 'tk-grid' },
+    el('div', { class: 'tk-col' },
+      U.card('Thermocouple', 'EMF and cold-junction compensation', el('div', { class: 'field', style: 'margin-bottom:8px' }, dirChips), U.controls(field('Type', type), inBox, field('Cold junction (°C)', cj, 'instrument terminal temperature')), out,
+        U.note('Interpolated (monotone cubic) from the NIST ITS-90 reference table at 100 °C steps: within about ±0.5 °C. Use the full table or the instrument\'s linearisation for calibration work. Standard-grade tolerance of type K, class 2: ±2.5 °C or ±0.75%.')),
+      U.card('Platinum RTD', 'IEC 60751', el('div', { class: 'field', style: 'margin-bottom:8px' }, rChips), U.controls(field('Sensor', R0), rIn, field('Connection', wires), field('Lead resistance per wire (Ω)', lead)), rOut,
+        U.note('Callendar–Van Dusen equation with the IEC 60751 coefficients (A = 3.9083e-3, B = −5.775e-7, C = −4.183e-12 below 0 °C).'))),
+    el('div', { class: 'tk-col' }, U.card('Battery pack and runtime', 'series / parallel cells',
+      U.controls(field('Cell voltage (V)', B.cellV, 'Li-ion 3.6, LiFePO4 3.2, NiMH 1.2'), field('Cell capacity (Ah)', B.cellAh), field('Cells in series', B.S), field('Strings in parallel', B.P), field('Load (W)', B.load), field('Usable depth (%)', B.dod), field('Converter efficiency (%)', B.eff), field('Charge rate (C)', B.crate)), bOut,
+      U.note('Runtime from nominal energy; real capacity falls at high discharge rates and low temperature. Fit a BMS with cell balancing and protection for lithium packs.')))));
+}
+
+// =====================================================================
+// Diagrams: 3-phase heater bank, DOL motor starter, fault loop check
+// =====================================================================
+const C3 = { L1: '#a5642a', L2: '#cfcfcf', L3: '#8a8a8a' }; // brown, black (drawn light for contrast), grey
+function rzig(x1, y1, x2, y2) { // resistor along any line
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux, a = 0.25, b = 0.75, n = 8, pts = [[x1, y1], [x1 + dx * a, y1 + dy * a]];
+  for (let i = 0; i < n; i++) { const t = a + (b - a) * (i + 0.5) / n, s = i % 2 ? -8 : 8; pts.push([x1 + dx * t + nx * s, y1 + dy * t + ny * s]); }
+  pts.push([x1 + dx * b, y1 + dy * b], [x2, y2]);
+  return wl(pts, INK, { w: 2 });
+}
+function threePhaseCard() {
+  const U = window.CMS.ui, s = U.state('el.3ph', { VL: 400, P: 9000, conn: 'star', n: 1 });
+  const VL = U.num(s.VL, { min: 1 }), P = U.num(s.P, { min: 1 }), n = U.num(s.n, { min: 1, step: 1 }), out = el('div'), box = el('div', { class: 'chart-wrap' });
+  const conn = U.chips(s, 'conn', [['star', 'Star (Y)'], ['delta', 'Delta (Δ)']], () => { store.set('el.3ph', s); draw(); });
+  function draw() {
+    const star = s.conn === 'star', Ve = star ? s.VL / Math.sqrt(3) : s.VL, N = Math.max(1, Math.round(s.n)), Pe = s.P / 3 / N, R = Ve * Ve / Pe, IL = s.P / (Math.sqrt(3) * s.VL), Ie = Pe / Ve;
+    const fuse = FUSES.find(f => f >= IL * 1.25) || FUSES[FUSES.length - 1];
+    const svg = sv('svg', { viewBox: '0 0 680 330', role: 'img', 'aria-label': 'Three-phase heater wiring' }), k = [];
+    const ys = { L1: 60, L2: 100, L3: 140 }, xA = 500, yA = 60, B = [440, 175], Cc = [560, 175];
+    k.push(wt(28, 26, `${s.VL} V three-phase, ${star ? 'star' : 'delta'}`, { a: 'start', fw: 600 }));
+    for (const [ph, y] of Object.entries(ys)) {
+      k.push(term(40, y), wt(20, y + 4, ph, { fw: 700, fs: 11 }), wl([[45, y], [90, y]], C3[ph]), sv('rect', { x: 90, y: y - 8, width: 40, height: 16, rx: 3, fill: 'none', stroke: INK, 'stroke-width': 1.6 }), wl([[86, y], [134, y]], INK, { w: 1.2 }),
+        wl([[130, y], [180, y]], C3[ph]), dot(180, y, INK), wl([[180, y], [214, y - 12]], INK, { w: 2 }), dot(222, y, INK), wl([[222, y], [300, y]], C3[ph]));
+    }
+    k.push(wt(110, 40, `${fuse} A ×3`, { fs: 11, fw: 600 }), sv('rect', { x: 168, y: 36, width: 66, height: 120, rx: 6, fill: 'none', stroke: DIM, 'stroke-dasharray': '5 4' }), wt(201, 172, 'contactor K1', { fs: 11, c: DIM }),
+      wt(201, 186, `AC-1 ≥ ${fmt(Math.ceil(IL * 1.1), 0)} A`, { fs: 10, c: DIM }));
+    // routes to the corners: L1 → A, L2 → B, L3 → C (below the bank)
+    k.push(wl([[300, 60], [xA, 60]], C3.L1), wl([[300, 100], [410, 100], [410, B[1]], B], C3.L2), wl([[300, 140], [330, 140], [330, 235], [600, 235], [600, Cc[1]], Cc], C3.L3));
+    k.push(dot(xA, yA, INK), dot(...B, INK), dot(...Cc, INK));
+    if (star) {
+      const S = [500, 135];
+      k.push(rzig(xA, yA, ...S), rzig(...B, ...S), rzig(...Cc, ...S), dot(...S, INK), wt(S[0] + 10, S[1] + 4, 'star point', { a: 'start', fs: 10, c: DIM }),
+        term(40, 270), wt(20, 274, 'N', { fw: 700, fs: 11 }), wl([[45, 270], [640, 270], [640, 135], [S[0] + 60, 135]], W.N, { dash: '6 5' }), wt(560, 262, 'N optional: balanced load', { fs: 10, c: DIM }));
+    } else k.push(rzig(xA, yA, ...B), rzig(...B, ...Cc), rzig(...Cc, xA, yA));
+    k.push(term(40, 305), wt(20, 309, 'E', { fw: 700, fs: 11 }), wl([[45, 305], [660, 305], [660, 205]], W.E, { w: 2.6 }), wl([[45, 305], [660, 305], [660, 205]], W.Ey, { w: 2.6, dash: '8 8' }),
+      sv('rect', { x: 395, y: 40, width: 270, height: 165, rx: 6, fill: 'none', stroke: DIM, 'stroke-dasharray': '6 4' }), wt(655, 220, 'earth', { a: 'end', fs: 10, c: DIM }),
+      wt(530, 34, `${N > 1 ? `${N} parallel × ` : ''}${eng(R, 'Ω')} per ${N > 1 ? 'element' : 'arm'} · ${fmt(Pe, 0)} W at ${fmt(Ve, 0)} V`, { fs: 11, fw: 600 }));
+    svg.append(...k); box.replaceChildren(svg);
+    out.replaceChildren(U.tiles(tile('Line current', fmt(IL, 2), 'A'), tile(star ? 'Element voltage' : 'Element voltage (line)', fmt(Ve, 0), 'V', star ? 'VL ÷ √3' : ''), tile('Element resistance', eng(R, '').trim(), 'Ω', `${fmt(Pe, 0)} W each, ${fmt(Ie, 2)} A`),
+      tile('Fuses / MCB', String(fuse), 'A', '≥ 1.25 × line current'), tile('If wired the other way', star ? fmt(s.P * 3, 0) : fmt(s.P / 3, 0), 'W', star ? 'delta: 3× power (overload!)' : 'star: ⅓ power')));
+  }
+  U.bind('el.3ph', s, { VL, P, n }, draw); draw();
+  return U.card('Three-phase heater bank', 'star or delta', U.controls(field('Line voltage (V)', VL), field('Total power (W)', P), field('Elements in parallel per arm', n)), el('div', { class: 'field', style: 'margin-bottom:8px' }, conn), box, out);
+}
+function vContact(x, y, nc, label, o = {}) { // vertical contact from y to y+40
+  const k = [wl([[x, y], [x, y + 12]], o.c || INK), dot(x, y + 12, INK), dot(x, y + 32, INK), wl([[x, y + 32], [x, y + 40]], o.c || INK)];
+  k.push(nc ? wl([[x, y + 12], [x + 14, y + 34]], INK, { w: 2 }) : wl([[x, y + 12], [x - 13, y + 30]], INK, { w: 2 }));
+  if (nc) k.push(wl([[x, y + 32], [x + 16, y + 32]], INK, { w: 1.4 }));
+  if (o.mush) k.push(sv('path', { d: `M${x - 30} ${y + 14} a8 8 0 0 1 16 0 z`, fill: '#d23c3c' }), wl([[x - 22, y + 14], [x - 8, y + 22]], DIM, { w: 1.2, dash: '3 2' }));
+  if (label) k.push(wt(x + (o.left ? -18 : 22), y + 26, label, { a: o.left ? 'end' : 'start', fs: 11 }));
+  return k;
+}
+function dolCard() {
+  const U = window.CMS.ui, s = U.state('el.dol', { kw: 5.5, V: 400, pf: 0.85, eff: 88 });
+  const kw = U.num(s.kw, { min: 0.1 }), V = U.num(s.V, { min: 1 }), pf = U.num(s.pf, { min: 0.1, max: 1 }), eff = U.num(s.eff, { min: 10, max: 100 }), out = el('div'), box = el('div', { class: 'chart-wrap' });
+  function draw() {
+    const FLC = s.kw * 1000 / (s.eff / 100) / (Math.sqrt(3) * s.V * s.pf), fuse = FUSES.find(f => f >= FLC * 1.6) || FUSES[FUSES.length - 1];
+    const svg = sv('svg', { viewBox: '0 0 680 400', role: 'img', 'aria-label': 'DOL starter schematic' }), k = [], xs = [70, 100, 130], ph = ['L1', 'L2', 'L3'];
+    k.push(wt(30, 22, 'Power circuit', { a: 'start', fw: 600 }), wt(380, 22, 'Control circuit (230 V)', { a: 'start', fw: 600 }));
+    xs.forEach((x, i) => {
+      const c = C3[ph[i]];
+      k.push(wt(x, 42, ph[i], { fs: 11, fw: 700 }), wl([[x, 48], [x, 70]], c), ...vContact(x, 70, false, null, { c }).slice(0, 6), wl([[x, 110], [x, 122]], c),
+        sv('rect', { x: x - 7, y: 122, width: 14, height: 28, rx: 2, fill: 'none', stroke: INK, 'stroke-width': 1.6 }), wl([[x, 118], [x, 154]], INK, { w: 1.2 }), wl([[x, 150], [x, 172]], c),
+        ...vContact(x, 172, false, null, { c }).slice(0, 6), wl([[x, 212], [x, 232]], c), wl([[x, 262], [x, 296]], c));
+    });
+    k.push(wl([[60, 85], [140, 85]], DIM, { w: 1, dash: '3 3' }), wt(150, 92, 'Q1 isolator', { a: 'start', fs: 11 }), wt(150, 140, `F1 fuses ${fuse} A aM / MCB D`, { a: 'start', fs: 11 }),
+      wl([[60, 190], [140, 190]], DIM, { w: 1, dash: '3 3' }), wt(150, 196, 'K1 main contacts', { a: 'start', fs: 11 }),
+      sv('rect', { x: 58, y: 232, width: 84, height: 30, rx: 3, fill: 'none', stroke: INK, 'stroke-width': 1.6 }), wt(100, 251, '⌇ ⌇ ⌇', { fs: 12 }), wt(150, 251, `F2 overload, set ${fmt(FLC, 1)} A`, { a: 'start', fs: 11 }),
+      sv('circle', { cx: 100, cy: 324, r: 30, fill: 'none', stroke: INK, 'stroke-width': 2 }), wt(100, 322, 'M', { fw: 700, fs: 15 }), wt(100, 338, '3~', { fs: 11 }), wt(140, 328, `${s.kw} kW, FLC ${fmt(FLC, 1)} A`, { a: 'start', fs: 11 }),
+      wl([[100, 354], [100, 380], [60, 380]], W.E, { w: 2.6 }), wl([[100, 354], [100, 380], [60, 380]], W.Ey, { w: 2.6, dash: '6 6' }), wt(54, 384, 'E', { a: 'end', fs: 11, fw: 700 }));
+    // control circuit
+    const x = 420, xb = 500;
+    k.push(wt(x, 42, 'L1 (F3 2 A)', { fs: 11 }), wl([[x, 48], [x, 60]], C3.L1), ...vContact(x, 60, true, 'S0 emergency stop', { mush: true }), ...vContact(x, 100, true, 'S1 stop'),
+      wl([[x, 140], [x, 150]], INK), dot(x, 150, INK), ...vContact(x, 150, false, 'S2 start', { left: true }), wl([[x, 150], [xb, 150]], INK), ...vContact(xb, 150, false, 'K1 hold-in'),
+      wl([[xb, 190], [x, 190]], INK), dot(x, 190, INK), wl([[x, 190], [x, 205]], INK), ...vContact(x, 205, true, 'F2 overload trip'),
+      wl([[x, 245], [x, 262]], INK), sv('rect', { x: x - 18, y: 262, width: 36, height: 26, rx: 2, fill: 'none', stroke: INK, 'stroke-width': 1.8 }), wt(x, 280, 'K1', { fs: 11, fw: 700 }), wt(x + 26, 280, 'contactor coil', { a: 'start', fs: 11 }),
+      wl([[x, 288], [x, 320]], W.N), wt(x, 336, 'N', { fs: 11, fw: 700 }));
+    svg.append(...k); box.replaceChildren(svg);
+    out.replaceChildren(U.tiles(tile('Full-load current', fmt(FLC, 1), 'A', 'set the overload here'), tile('Contactor', `AC-3 ≥ ${fmt(Math.ceil(FLC), 0)}`, 'A'), tile('Starting current', `${fmt(FLC * 6, 0)}–${fmt(FLC * 8, 0)}`, 'A', '6–8× FLC direct on line'),
+      tile('Short-circuit device', String(fuse), 'A', 'first estimate: check the starter coordination table')),
+      U.note('The emergency stop is a latching, positive-break NC contact that drops the contactor; the hold-in contact keeps K1 energised after Start is released, so the motor does not restart by itself after a power cut. Check the required safety category for the machine (ISO 13849): it may need a safety relay and dual-channel stop.'));
+  }
+  U.bind('el.dol', s, { kw, V, pf, eff }, draw); draw();
+  return U.card('Direct-on-line motor starter', 'with emergency stop', U.controls(field('Motor (kW)', kw), field('Line voltage (V)', V), field('Power factor', pf), field('Efficiency (%)', eff)), box, out);
+}
+function faultCard() {
+  const U = window.CMS.ui, s = U.state('el.zs', { U0: 230, Ze: 0.35, A1: 2.5, A2: 1.5, L: 30, type: 'B', In: 20 });
+  const I = { U0: U.num(s.U0, { min: 1 }), Ze: U.num(s.Ze, { min: 0 }), A1: U.sel(s.A1, SIZES.map(a => [a, `${a} mm²`])), A2: U.sel(s.A2, SIZES.map(a => [a, `${a} mm²`])), L: U.num(s.L, { min: 0 }), type: U.sel(s.type, [['B', 'Type B (5 × In)'], ['C', 'Type C (10 × In)'], ['D', 'Type D (20 × In)']]), In: U.sel(s.In, FUSES.filter(f => f >= 6 && f <= 63).map(f => [f, `${f} A`])) };
+  const out = el('div');
+  function calc() {
+    const r = COND.cu.rho * 1000, R12 = (r / +s.A1 + r / +s.A2) * s.L / 1000 * 1.2, Zs = +s.Ze + R12, k = { B: 5, C: 10, D: 20 }[s.type], Zmax = 0.95 * s.U0 / (k * +s.In), Ipf = s.U0 / Zs;
+    out.replaceChildren(U.tiles(tile('R1 + R2', fmt(R12, 3), 'Ω', `${s.L} m, ×1.20 for 70 °C`), tile('Earth fault loop Zs', fmt(Zs, 3), 'Ω', `Ze ${s.Ze} + R1+R2`), tile(`Max Zs, ${s.type}${s.In}`, fmt(Zmax, 2), 'Ω', '0.4 s disconnection, Cmin 0.95'),
+      tile('Prospective fault current', fmt(Ipf, 0), 'A', `needs ${fmt(k * +s.In, 0)} A to trip instantly`), tile('Max length', fmt(Math.max(0, (Zmax - s.Ze) / ((r / +s.A1 + r / +s.A2) / 1000 * 1.2)), 0), 'm', 'for this cable and device')),
+      Zs <= Zmax ? U.verdict(`Zs ${fmt(Zs, 3)} Ω ≤ ${fmt(Zmax, 2)} Ω: the device disconnects in time.`, 'good') : U.verdict(`Zs ${fmt(Zs, 3)} Ω > ${fmt(Zmax, 2)} Ω: use a larger CPC, a shorter run, a lower-rated or type B device, or RCD protection.`, 'bad'));
+  }
+  U.bind('el.zs', s, I, calc); calc();
+  return U.card('Earth fault loop check', 'BS 7671 TN systems', U.controls(field('U0 (V)', I.U0), field('Ze (Ω)', I.Ze, 'TN-C-S 0.35, TN-S 0.8 typical max'), field('Line conductor', I.A1), field('Protective conductor (CPC)', I.A2), field('Length (m)', I.L), field('Device', I.type), field('Rating', I.In)), out,
+    U.note('Copper conductors, resistance at 20 °C × 1.20 for operating temperature, MCB instantaneous trip current. Measured Zs at the circuit end is the real test.'));
+}
+function diagramsView(root) {
+  root.replaceChildren(el('div', { class: 'tk-grid' }, el('div', { class: 'tk-col' }, threePhaseCard(), faultCard()), el('div', { class: 'tk-col' }, dolCard())));
+}
+
+window.CMS.reheat = () => heaterView($('#view-heaters'));
+sensorsView($('#view-sensors'));
+diagramsView($('#view-diagrams'));
+
 basicsView($('#view-ebasics'));
 heaterView($('#view-heaters'));
 cableView($('#view-cables'));

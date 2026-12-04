@@ -32,13 +32,19 @@
       <button role="tab" data-view="plies" data-mode="composite" aria-selected="false">Ply builder</button>
       <button role="tab" data-view="catalog" data-mode="composite" aria-selected="false">Prepregs &amp; resins</button>
       <button role="tab" data-view="tooling" data-mode="composite" aria-selected="false">Tooling fits</button>
+      <button role="tab" data-view="process" data-mode="composite" aria-selected="false">Cure &amp; heat</button>
+      <button role="tab" data-view="laminate" data-mode="composite" aria-selected="false">Laminate</button>
       <button role="tab" data-view="fasteners" data-mode="mechanical" aria-selected="false" hidden>Fasteners</button>
       <button role="tab" data-view="materials" data-mode="mechanical" aria-selected="false" hidden>Materials</button>
       <button role="tab" data-view="toolkit" data-mode="mechanical" aria-selected="false" hidden>Toolkit</button>
+      <button role="tab" data-view="struct" data-mode="mechanical" aria-selected="false" hidden>Beams &amp; joints</button>
+      <button role="tab" data-view="units" data-mode="mechanical" aria-selected="false" hidden>Units</button>
       <button role="tab" data-view="ebasics" data-mode="electrical" aria-selected="false" hidden>Basics</button>
       <button role="tab" data-view="heaters" data-mode="electrical" aria-selected="false" hidden>Heating elements</button>
       <button role="tab" data-view="cables" data-mode="electrical" aria-selected="false" hidden>Wire &amp; cable</button>
       <button role="tab" data-view="power" data-mode="electrical" aria-selected="false" hidden>Power</button>
+      <button role="tab" data-view="sensors" data-mode="electrical" aria-selected="false" hidden>Sensors &amp; DC</button>
+      <button role="tab" data-view="diagrams" data-mode="electrical" aria-selected="false" hidden>Diagrams</button>
     </nav>
   </div>
 </header>
@@ -183,13 +189,23 @@
   <section id="view-heaters" class="view tool" data-view="heaters" hidden></section>
   <section id="view-cables" class="view tool" data-view="cables" hidden></section>
   <section id="view-power" class="view tool" data-view="power" hidden></section>
+  <section id="view-process" class="view tool" data-view="process" hidden></section>
+  <section id="view-laminate" class="view tool" data-view="laminate" hidden></section>
+  <section id="view-struct" class="view tool" data-view="struct" hidden></section>
+  <section id="view-units" class="view tool" data-view="units" hidden></section>
+  <section id="view-sensors" class="view tool" data-view="sensors" hidden></section>
+  <section id="view-diagrams" class="view tool" data-view="diagrams" hidden></section>
 </main>
 
 <dialog id="sheet"><div class="sheet-body"><button class="close" id="sheet-close" aria-label="Close">✕</button><div id="sheet-content"></div></div></dialog>
 <div id="tip" class="tip" role="status" hidden></div>
 <script src="app.js"></script>
+<script src="kit.js"></script>
 <script src="mech.js"></script>
 <script src="thermal.js"></script>
 <script src="electrical.js"></script>
+<script src="process.js"></script>
+<script src="struct.js"></script>
+<script src="shell.js"></script>
 </body>
 </html>

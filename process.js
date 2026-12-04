@@ -1,0 +1,256 @@
+/* Composite process tools: cure cycle planner, heater blanket designer (Cure & heat tab) and laminate thickness,
+   ply drops, bagging consumables and spring-in (Laminate tab). Thermal properties are typical handbook values;
+   the cure and heat-up models are lumped first estimates. */
+(() => {
+'use strict';
+const { el, sv, fmt, store } = window.CMS;
+const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox } = U;
+const $ = s => document.querySelector(s);
+const INK = 'var(--text-primary)', DIM = 'var(--text-secondary)';
+
+// tool thermal properties: density g/cm³, specific heat J/kg·K, max °C (typical)
+const TOOLS = [
+  { id: 'cfrp', name: 'CFRP tool (epoxy)', rho: 1.55, cp: 1000, tmax: 180 },
+  { id: 'gfrp', name: 'GFRP tool (epoxy)', rho: 1.9, cp: 900, tmax: 120 },
+  { id: 'al', name: 'Aluminium 6082 / 5083', rho: 2.7, cp: 900, tmax: 200 },
+  { id: 'steel', name: 'Tool steel P20', rho: 7.85, cp: 460, tmax: 400 },
+  { id: 'invar', name: 'Invar 36', rho: 8.1, cp: 515, tmax: 300 },
+  { id: 'ni', name: 'Electroformed nickel', rho: 8.9, cp: 445, tmax: 300 },
+  { id: 'board', name: 'Epoxy tooling board (BE769 type)', rho: 0.75, cp: 1100, tmax: 180, est: true },
+  { id: 'pu', name: 'PU modelling board', rho: 0.5, cp: 1500, tmax: 80, est: true },
+  { id: 'graphite', name: 'Monolithic graphite', rho: 1.8, cp: 710, tmax: 400 },
+];
+const LAM = { rho: 1.55, cp: 1000 }; // cured carbon/epoxy laminate, typical
+const H = { oven: 15, autoclave: 80, press: 400 }; // W/m²·K surface heat-transfer coefficient, typical
+
+let PLIES = [], RESINS = [];
+const ready = fetch('data/prepregs.json').then(r => r.json()).then(d => { PLIES = d.plies; RESINS = d.resinSystems; });
+const topT = s => { const m = String(s || '').match(/\d+(\.\d+)?/g); return m ? +m[m.length - 1] : null; };
+
+// =====================================================================
+// Cure cycle planner
+// =====================================================================
+function cureCard() {
+  const st = state('pr.cure', { preset: '', T0: 20, r1: 2, d1T: 0, d1t: 30, r2: 2, dT: 120, dt: 60, cool: 3, demould: 60, proc: 'oven', tool: 'cfrp', tt: 6, lt: 4, area: 1, tariff: 0.25 });
+  const presets = RESINS.map((r, i) => [String(i), `${r.supplier} ${r.resin} · ${r.cureTemp_C || '?'} °C · ${r.process}`]).filter((_, i) => topT(RESINS[i].cureTemp_C));
+  const ps = sel(st.preset, [['', 'Choose a resin system to preset the cure temperature…'], ...presets]);
+  const I = { T0: num(st.T0), r1: num(st.r1, { min: 0.1 }), d1T: num(st.d1T, { min: 0 }), d1t: num(st.d1t, { min: 0 }), r2: num(st.r2, { min: 0.1 }), dT: num(st.dT), dt: num(st.dt, { min: 0 }),
+    cool: num(st.cool, { min: 0.1 }), demould: num(st.demould), proc: sel(st.proc, [['oven', 'Oven (air)'], ['autoclave', 'Autoclave'], ['press', 'Heated press (contact)']]),
+    tool: sel(st.tool, TOOLS.map(t => [t.id, t.name])), tt: num(st.tt, { min: 0.5 }), lt: num(st.lt, { min: 0.1 }), area: num(st.area, { min: 0.01 }), tariff: num(st.tariff, { min: 0 }) };
+  const out = el('div'), ch = chartBox(), leg = el('div');
+  ps.addEventListener('change', () => { const r = RESINS[+ps.value]; st.preset = ps.value; if (r) { st.dT = topT(r.cureTemp_C); I.dT.value = st.dT; } store.set('pr.cure', st); render(); });
+  function render() {
+    const tool = TOOLS.find(t => t.id === st.tool), h = H[st.proc];
+    const tauT = tool.rho * 1000 * tool.cp * (st.tt / 1000) / (st.proc === 'press' ? h : 2 * h) / 60; // min, heated both faces (press: contact one face)
+    const tauP = LAM.rho * 1000 * LAM.cp * (st.lt / 1000) / (h + 40) / 60;
+    // programmed air profile
+    const seg = []; let t = 0, T = st.T0;
+    const ramp = (to, rate) => { const d = Math.abs(to - T) / rate; seg.push([t, T, t + d, to]); t += d; T = to; };
+    const hold = d => { seg.push([t, T, t + d, T]); t += d; };
+    if (st.d1T > st.T0) { ramp(st.d1T, st.r1); hold(st.d1t); }
+    ramp(st.dT, st.d1T > st.T0 ? st.r2 : st.r1); const dwellStart = t; hold(st.dt); const dwellEnd = t;
+    ramp(st.demould, st.cool);
+    const air = x => { for (const [a, Ta, b, Tb] of seg) if (x <= b) return b === a ? Tb : Ta + (Tb - Ta) * (x - a) / (b - a); return st.demould; };
+    // integrate tool and part (lumped first-order)
+    const dt = Math.max(0.05, t / 1500), A = [], Tl = [], P = []; let Tt = st.T0, Tp = st.T0, atCure = 0, peakLag = 0, partReach = null, tEnd = t;
+    for (let x = 0; x <= t * 1.6; x += dt) {
+      const Ta = air(x);
+      A.push([x, Ta]); Tl.push([x, Tt]); P.push([x, Tp]);
+      if (x <= dwellEnd) peakLag = Math.max(peakLag, Ta - Tp);
+      if (Tp >= st.dT - 5) { atCure += dt; if (partReach == null) partReach = x; }
+      if (x > t && Tp <= st.demould + 1) { tEnd = x; break; }
+      Tt += (Ta - Tt) / tauT * dt; Tp += ((Ta + Tt) / 2 - Tp) / tauP * dt;
+    }
+    const legend = lineChart(ch.svg, [{ pts: A, label: 'Programmed air / platen' }, { pts: Tl, label: 'Tool (estimate)', dash: '6 4' }, { pts: P, label: 'Part (estimate)' }],
+      { xlab: 'Time (min)', ylab: 'Temperature (°C)', unit: '°C', marks: [{ x: dwellStart, label: 'dwell starts' }], hlines: tool.tmax < st.dT + 10 ? [{ y: tool.tmax, label: `tool max ${tool.tmax} °C` }] : [] });
+    leg.replaceChildren(legend || '');
+    const mTool = tool.rho * 1000 * st.area * st.tt / 1000, mLam = LAM.rho * 1000 * st.area * st.lt / 1000;
+    const kwh = (mTool * tool.cp + mLam * LAM.cp) * (st.dT - st.T0) / 3.6e6;
+    const short = st.dt - atCure;
+    const v = [];
+    if (tool.tmax < st.dT) v.push(verdict(`${tool.name} is typically limited to ${tool.tmax} °C: below the ${st.dT} °C cure.`, 'bad'));
+    if (short > 2) v.push(verdict(`The part spends about ${fmt(atCure, 0)} min within 5 °C of ${st.dT} °C, ${fmt(short, 0)} min less than the programmed dwell. Extend the dwell, or control from a part thermocouple.`, 'bad'));
+    else v.push(verdict(`The part reaches ${st.dT - 5} °C ${fmt(partReach - dwellStart, 0)} min after the air does and gets the full dwell.`, 'good'));
+    if (st.lt > 25 || (st.lt > 10 && (st.r1 > 1 || st.r2 > 1) && !(st.d1T > st.T0))) v.push(verdict(`A ${fmt(st.lt)} mm laminate is thick enough to risk an exotherm: use a slow ramp with an intermediate dwell and follow the resin data sheet's guidance for thick sections.`, 'bad'));
+    out.replaceChildren(tiles(tile('Cycle time', fmt(tEnd / 60, 1), 'h', `${fmt(tEnd, 0)} min to ${st.demould} °C demould`), tile('Programmed dwell', fmt(st.dt, 0), 'min', `at ${st.dT} °C`),
+      tile('Tool lag', fmt(tauT * Math.max(st.r1, st.r2), 1), '°C', `time constant ${fmt(tauT, 0)} min`), tile('Largest air–part gap', fmt(peakLag, 0), '°C', 'during heat-up'),
+      tile('Heat into tool + part', fmt(kwh, 2), 'kWh', `≈ ${fmt(kwh * st.tariff, 2)} at ${fmt(st.tariff, 2)}/kWh, not counting oven losses`), tile('Tool mass', fmt(mTool, 1), 'kg', `${fmt(st.area)} m² × ${fmt(st.tt)} mm`)), ...v);
+  }
+  bind('pr.cure', st, I, render);
+  ready.then(() => { ps.replaceChildren(...sel(st.preset, [['', 'Choose a resin system to preset the cure temperature…'], ...RESINS.map((r, i) => [String(i), `${r.supplier} ${r.resin} · ${r.cureTemp_C || '?'} °C · ${r.process}`]).filter((_, i) => topT(RESINS[i].cureTemp_C))]).children); render(); });
+  render();
+  return card('Cure cycle planner', 'air, tool and part temperature', field('Resin system preset', ps),
+    controls(field('Start (°C)', I.T0), field('Ramp 1 (°C/min)', I.r1), field('Intermediate dwell (°C)', I.d1T, '0 = none'), field('for (min)', I.d1t), field('Ramp 2 (°C/min)', I.r2),
+      field('Cure dwell (°C)', I.dT), field('for (min)', I.dt), field('Cool rate (°C/min)', I.cool), field('Demould at (°C)', I.demould)),
+    controls(field('Process', I.proc), field('Tool material', I.tool), field('Tool face thickness (mm)', I.tt), field('Laminate thickness (mm)', I.lt), field('Tool area (m²)', I.area), field('Tariff (per kWh)', I.tariff)),
+    ch.node, leg, out,
+    note('Tool and part follow the air with first-order lags from the tool\'s thermal mass and a typical heat-transfer coefficient for the process (oven 15, autoclave 80, press 400 W/m²·K). It is a planning estimate: real lag depends on airflow, tool backing structure and position in the oven. Use part thermocouples to control the cure, and take the cure cycle from the resin data sheet.'));
+}
+
+// =====================================================================
+// Heater blanket designer
+// =====================================================================
+const ELEM = { nicr: { name: 'NiCr 80/20', rho: 1.09, a: 0.00006 }, cuni: { name: 'CuNi44 (Constantan)', rho: 0.49, a: 0.00002 }, fecral: { name: 'FeCrAl', rho: 1.45, a: 0.00004 } };
+function blanketCard() {
+  const st = state('pr.blanket', { L: 1.2, W: 0.8, tool: 'cfrp', tt: 8, T: 120, Ta: 20, heat: 90, ins: 25, V: 230, Imax: 13, elem: 'nicr', d: 0.4, margin: 20 });
+  const I = { L: num(st.L, { min: 0.05 }), W: num(st.W, { min: 0.05 }), tool: sel(st.tool, TOOLS.map(t => [t.id, t.name])), tt: num(st.tt, { min: 0.5 }), T: num(st.T), Ta: num(st.Ta), heat: num(st.heat, { min: 5 }),
+    ins: num(st.ins, { min: 0 }), V: num(st.V, { min: 1 }), Imax: num(st.Imax, { min: 1 }), elem: sel(st.elem, Object.entries(ELEM).map(([k, e]) => [k, e.name])), d: num(st.d, { min: 0.05 }), margin: num(st.margin, { min: 0 }) };
+  const out = el('div');
+  let last = null;
+  function render() {
+    const tool = TOOLS.find(t => t.id === st.tool), A = st.L * st.W, dT = st.T - st.Ta, m = tool.rho * 1000 * A * st.tt / 1000;
+    const qF = 10 * dT, qB = dT / (st.ins / 1000 / 0.04 + 1 / 10); // W/m²: bagged face to air, insulated back
+    const hold = A * (qF + qB) * 1.1; // +10% edges
+    const heat = m * tool.cp * dT / (st.heat * 60) + hold / 2;
+    const P = Math.max(heat, hold) * (1 + st.margin / 100);
+    const zones = Math.max(1, Math.ceil(P / (st.V * st.Imax))), Pz = P / zones, Iz = Pz / st.V;
+    const e = ELEM[st.elem], Rz = st.V ** 2 / Pz / (1 + e.a * (st.T + 30 - 20)); // cold resistance, wire ~30 °C above tool
+    const a = Math.PI / 4 * st.d ** 2, len = Rz / (e.rho / a), pitch = A / zones / len * 1000; // mm between runs
+    const dens = P / A / 1e4;
+    last = { V: st.V, P: Math.round(P), n: zones, area: A, T: st.T + 30, d: st.d, mat: st.elem === 'nicr' ? 'nicr8020' : st.elem === 'cuni' ? 'cuni44' : 'fecral-a1' };
+    const v = [];
+    if (dens > 0.8) v.push(verdict(`${fmt(dens, 2)} W/cm² is high for a silicone blanket (often 0.15–0.8 W/cm²): allow longer heat-up or check the blanket supplier's limit.`, 'bad'));
+    if (pitch < 3 * st.d + 2) v.push(verdict(`Runs only ${fmt(pitch, 1)} mm apart: use a thinner wire or a higher-resistivity alloy.`, 'bad'));
+    else if (pitch > 40) v.push(verdict(`Runs ${fmt(pitch, 0)} mm apart will heat unevenly: use a thicker wire or a lower-resistivity alloy (Constantan) to lengthen the element.`, 'bad'));
+    if (tool.tmax < st.T) v.push(verdict(`${tool.name} is typically limited to ${tool.tmax} °C.`, 'bad'));
+    out.replaceChildren(tiles(
+      tile('Design power', fmt(P / 1000, 2), 'kW', `heat-up ${fmt(heat / 1000, 2)} kW · hold ${fmt(hold / 1000, 2)} kW · +${st.margin}%`),
+      tile('Power density', fmt(dens, 3), 'W/cm²', `${fmt(P / A, 0)} W/m² over ${fmt(A, 2)} m²`),
+      tile('Zones', String(zones), '', `${fmt(Pz, 0)} W, ${fmt(Iz, 2)} A each at ${st.V} V`),
+      tile('Element per zone', fmt(len, 1), 'm', `${e.name} Ø${st.d} mm, ${fmt(Rz, 1)} Ω cold`),
+      tile('Run spacing', fmt(pitch, 1), 'mm', 'serpentine pitch for even coverage'),
+      tile('Hold power', fmt(hold / A, 0), 'W/m²', `${fmt(qF, 0)} bagged face + ${fmt(qB, 0)} insulated back`),
+      tile('Tool mass', fmt(m, 1), 'kg', `${fmt(tool.cp)} J/kg·K`)), ...v,
+      el('button', { class: 'chip', type: 'button', style: 'margin-top:10px', text: 'Open in Heating elements with wiring diagram →', onclick: () => {
+        const h = Object.assign(store.get('el.heat', {}), { mat: last.mat, V: last.V, P: last.P, T: last.T, shape: 'round', d: last.d, n: last.n, area: +last.area.toFixed(3) });
+        store.set('el.heat', h); store.set('view.electrical', 'heaters');
+        document.querySelector('.modes [data-mode=electrical]').click(); if (window.CMS.reheat) window.CMS.reheat();
+      } }));
+  }
+  bind('pr.blanket', st, I, render); render();
+  return card('Heater blanket designer', 'tool heat-up and element layout',
+    controls(field('Tool length (m)', I.L), field('Tool width (m)', I.W), field('Tool material', I.tool), field('Face thickness (mm)', I.tt), field('Tool temperature (°C)', I.T), field('Ambient (°C)', I.Ta),
+      field('Heat-up time (min)', I.heat), field('Back insulation (mm)', I.ins, 'k = 0.04 W/m·K'), field('Supply (V)', I.V), field('Max current per zone (A)', I.Imax), field('Element alloy', I.elem), field('Wire Ø (mm)', I.d), field('Power margin (%)', I.margin)),
+    out, note('Heat-up power = tool heat capacity × temperature rise ÷ heat-up time, plus half the steady loss. Losses: 10 W/m²·K from the bagged face, back face through the insulation. Laminate, frame and backing structure add mass: increase the face thickness or margin to allow for them. Element wire is assumed to run about 30 °C above the tool.'));
+}
+
+// =====================================================================
+// Laminate: thickness, ply drops, consumables, spring-in
+// =====================================================================
+function plyProps(st) {
+  if (st.ply === 'custom' || !PLIES.length) {
+    const Wf = 1 - st.rc / 100, Vf = (Wf / st.rf) / (Wf / st.rf + (st.rc / 100) / st.rr);
+    return { name: 'Custom ply', faw: st.faw, rc: st.rc, Vf, cpt: st.faw / st.rf / Vf / 1000, src: 'calculated' };
+  }
+  const p = PLIES.find(x => x.id === st.ply) || PLIES[0], rc = p.resinContent_wt_pct || 40, rf = p.reinforcement.fibreDensity_gcc || 1.78, rr = p.resinDensity_gcc || 1.2;
+  const Wf = 1 - rc / 100, Vf = p.fibreVolume_pct?.value ? p.fibreVolume_pct.value / 100 : (Wf / rf) / (Wf / rf + (rc / 100) / rr);
+  const cpt = p.curedPlyThickness_mm || p.reinforcement.faw_gsm / rf / Vf / 1000;
+  return { name: `${p.supplier} ${p.resinSystem} ${p.reinforcement.fibre} ${p.reinforcement.form}`, faw: p.reinforcement.faw_gsm, rc, Vf, cpt, src: p.curedPlyThickness_mm ? 'data sheet' : 'calculated from FAW and Vf' };
+}
+function plySelector(st, render) {
+  const s = sel(st.ply, [['custom', 'Custom (FAW, resin content)']]);
+  const fill = () => { s.replaceChildren(...PLIES.map(p => U.opt(p.id, `${p.supplier} ${p.resinSystem} · ${p.reinforcement.fibre} ${p.reinforcement.form} ${p.reinforcement.faw_gsm} gsm`, p.id === st.ply)), U.opt('custom', 'Custom (FAW, resin content)', st.ply === 'custom')); };
+  ready.then(() => { fill(); render(); });
+  return s;
+}
+function thicknessCard() {
+  const st = state('pr.lam', { ply: '', faw: 200, rc: 40, rf: 1.78, rr: 1.2, target: 4, t1: 4, t2: 2, ratio: 20, minStag: 6 });
+  const I = { ply: null, faw: num(st.faw), rc: num(st.rc), rf: num(st.rf), rr: num(st.rr), target: num(st.target, { min: 0.05 }), t1: num(st.t1, { min: 0.05 }), t2: num(st.t2, { min: 0 }), ratio: num(st.ratio, { min: 2 }), minStag: num(st.minStag, { min: 0 }) };
+  const out = el('div'), custom = controls(field('FAW (g/m²)', I.faw), field('Resin content (wt%)', I.rc), field('Fibre density (g/cm³)', I.rf), field('Resin density (g/cm³)', I.rr));
+  const drop = el('div'), svg = sv('svg', { role: 'img', 'aria-label': 'Ply drop section' });
+  function render() {
+    if (!st.ply && PLIES.length) st.ply = PLIES[0].id;
+    custom.hidden = st.ply !== 'custom';
+    const p = plyProps(st), n = Math.max(1, Math.round(st.target / p.cpt)), h = n * p.cpt, mass = n * p.faw / (1 - p.rc / 100) / 1000;
+    out.replaceChildren(tiles(tile('Cured ply thickness', fmt(p.cpt, 3), 'mm', p.src), tile('Plies for target', String(n), '', `${fmt(h, 2)} mm (${fmt((h / st.target - 1) * 100, 1)}%)`),
+      tile('Fibre volume', fmt(p.Vf * 100, 1), '%', `${p.rc}% resin by weight`), tile('Laminate areal mass', fmt(mass, 2), 'kg/m²', 'prepreg as supplied, no bleed'),
+      tile('Plies ±1', `${fmt((n - 1) * p.cpt, 2)} / ${fmt((n + 1) * p.cpt, 2)}`, 'mm', 'thickness one ply either side')));
+    // ply drops
+    const n1 = Math.round(st.t1 / p.cpt), n2 = Math.round(st.t2 / p.cpt), k = Math.max(0, n1 - n2), ramp = (n1 - n2) * p.cpt * st.ratio, stag = k ? ramp / k : 0, minS = Math.max(st.minStag, 10 * p.cpt);
+    drop.replaceChildren(tiles(tile('Plies dropped', String(k), '', `${n1} → ${n2} plies`), tile('Ramp length', fmt(ramp, 1), 'mm', `1:${st.ratio} taper`), tile('Drop stagger', fmt(stag, 1), 'mm', `minimum ${fmt(minS, 1)} mm`)),
+      k && stag < minS ? verdict(`Stagger ${fmt(stag, 1)} mm is below ${fmt(minS, 1)} mm: lengthen the ramp to ${fmt(minS * k, 0)} mm (1:${fmt(minS * k / ((n1 - n2) * p.cpt), 0)}).`, 'bad') : k ? verdict('Stagger meets the guideline. Keep at least one continuous ply over the drops on each face and drop no more than one or two plies at a station.', 'good') : null);
+    // section drawing
+    const W = 600, Hh = 170, x0 = 40, x1 = 560, scale = Math.min(110 / (n1 * p.cpt || 1), 20), rampPx = Math.min(360, Math.max(80, ramp * 2)), xr0 = (x0 + x1) / 2 - rampPx / 2, base = 140;
+    svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
+    const g = [sv('line', { x1: x0, x2: x1, y1: base, y2: base, stroke: DIM, 'stroke-width': 1.5 })];
+    const shown = Math.min(n1, 24), plyH = n1 * p.cpt * scale / shown;
+    for (let i = 0; i < shown; i++) {
+      const y = base - (i + 0.5) * plyH, idx = Math.floor(i * n1 / shown), dropped = idx >= n2;
+      const end = dropped ? xr0 + (idx - n2 + 0.5) / Math.max(1, k) * rampPx : x1;
+      g.push(sv('line', { x1: x0, x2: end, y1: y, y2: y, stroke: dropped ? 'var(--series-2)' : 'var(--series-1)', 'stroke-width': Math.max(1, plyH * 0.7) }));
+    }
+    g.push(sv('text', { x: x0, y: 16, fill: DIM, 'font-size': 11, text: `${n1} plies · ${fmt(n1 * p.cpt, 2)} mm` }), sv('text', { x: x1, y: 16, 'text-anchor': 'end', fill: DIM, 'font-size': 11, text: `${n2} plies · ${fmt(n2 * p.cpt, 2)} mm` }),
+      sv('text', { x: (x0 + x1) / 2, y: base + 22, 'text-anchor': 'middle', fill: DIM, 'font-size': 11, text: `ramp ${fmt(ramp, 0)} mm, drops every ${fmt(stag, 1)} mm (thickness exaggerated)` }));
+    svg.replaceChildren(...g);
+  }
+  I.ply = plySelector(st, render);
+  bind('pr.lam', st, I, render); render();
+  return card('Laminate thickness and ply drops', 'cured ply thickness from the prepreg',
+    controls(field('Prepreg', I.ply), field('Target thickness (mm)', I.target)), custom, out,
+    el('h3', { class: 'th-sub', text: 'Ply drop-off' }), controls(field('Thick end (mm)', I.t1), field('Thin end (mm)', I.t2), field('Taper 1 : n', I.ratio, '20 typical, 10 minimum'), field('Minimum stagger (mm)', I.minStag)),
+    drop, el('div', { class: 'chart-wrap', style: 'margin-top:10px' }, svg),
+    note('Cured ply thickness = FAW ÷ (fibre density × Vf), or the data-sheet value where given. Drop-off guidelines vary by company: common practice is a taper of 1:20 (not steeper than 1:10) and a stagger of at least 10 dropped-ply thicknesses.'));
+}
+
+function consumablesCard() {
+  const st = state('pr.cons', { L: 1, W: 0.6, n: 8, roll: 1000, nest: 75, margin: 150, pleat: 30, pp: 45, ppeel: 4, prel: 3, pbr: 2.5, pbag: 2, ptape: 0.6, ply: '' });
+  const I = { L: num(st.L, { min: 0.01 }), W: num(st.W, { min: 0.01 }), n: num(st.n, { min: 1, step: 1 }), roll: num(st.roll, { min: 100 }), nest: num(st.nest, { min: 10, max: 100 }), margin: num(st.margin, { min: 0 }), pleat: num(st.pleat, { min: 0 }),
+    pp: num(st.pp, { min: 0 }), ppeel: num(st.ppeel, { min: 0 }), prel: num(st.prel, { min: 0 }), pbr: num(st.pbr, { min: 0 }), pbag: num(st.pbag, { min: 0 }), ptape: num(st.ptape, { min: 0 }), ply: null };
+  const out = el('div');
+  function render() {
+    if (!st.ply && PLIES.length) st.ply = PLIES[0].id;
+    const p = plyProps(Object.assign({ faw: 200, rc: 40, rf: 1.78, rr: 1.2 }, st));
+    const A = st.L * st.W, m = st.margin / 1000, pre = A * st.n / (st.nest / 100), linear = pre / (st.roll / 1000);
+    const peel = (st.L + 0.05) * (st.W + 0.05), rel = (st.L + 0.1) * (st.W + 0.1), br = (st.L + 2 * m) * (st.W + 2 * m), bag = (st.L + 2 * m + 0.1) * (st.W + 2 * m + 0.1) * (1 + st.pleat / 100), tape = 2 * (st.L + st.W + 4 * m + 0.2) * 1.1;
+    const rows = [['Prepreg', pre, 'm²', st.pp, `${fmt(linear, 1)} m of ${st.roll} mm roll · ${fmt(pre * p.faw / (1 - p.rc / 100) / 1000, 2)} kg`], ['Peel ply', peel, 'm²', st.ppeel, ''], ['Release film', rel, 'm²', st.prel, ''],
+      ['Breather', br, 'm²', st.pbr, `${st.margin} mm past the part`], ['Bagging film', bag, 'm²', st.pbag, `+${st.pleat}% for pleats`], ['Sealant tape', tape, 'm', st.ptape, 'perimeter + 10%']];
+    const total = rows.reduce((s, r) => s + r[1] * r[3], 0);
+    out.replaceChildren(el('div', { class: 'table-wrap' }, el('table', { class: 'data' }, el('thead', {}, el('tr', {}, ['Item', 'Quantity', 'Cost', 'Notes'].map(h => el('th', { text: h })))),
+      el('tbody', {}, rows.map(([n, q, u, c, d]) => el('tr', {}, el('td', { text: n }), el('td', { class: 'num', text: `${fmt(q, 2)} ${u}` }), el('td', { class: 'num', text: fmt(q * c, 2) }), el('td', { class: 'cond', text: d })))),
+      el('tfoot', {}, el('tr', {}, el('th', { text: 'Total' }), el('td', {}), el('td', { class: 'num best', text: fmt(total, 2) }), el('td', { class: 'cond', text: `${fmt(total / A, 2)} per m² of part` }))))));
+  }
+  I.ply = plySelector(st, render);
+  bind('pr.cons', st, I, render); render();
+  return card('Materials and consumables', 'for one vacuum-bagged part',
+    controls(field('Part length (m)', I.L), field('Part width (m)', I.W), field('Plies', I.n), field('Prepreg', I.ply), field('Roll width (mm)', I.roll), field('Nesting efficiency (%)', I.nest, '70–85% typical'), field('Bag margin (mm)', I.margin), field('Pleat allowance (%)', I.pleat)),
+    el('details', { class: 'th-press' }, el('summary', { text: 'Prices (per m² or per m)' }), controls(field('Prepreg', I.pp), field('Peel ply', I.ppeel), field('Release film', I.prel), field('Breather', I.pbr), field('Bagging film', I.pbag), field('Sealant tape (per m)', I.ptape))),
+    out);
+}
+
+function springCard() {
+  const st = state('pr.spring', { theta: 90, al: 3, at: 32, phi: 0.6, Tc: 120, Tr: 20, flange: 100, useLayup: false });
+  const I = { theta: num(st.theta, { min: 1, max: 179 }), al: num(st.al), at: num(st.at), phi: num(st.phi, { min: 0 }), Tc: num(st.Tc), Tr: num(st.Tr), flange: num(st.flange, { min: 1 }), useLayup: el('input', { type: 'checkbox', checked: st.useLayup ? true : null }) };
+  const out = el('div'), svg = sv('svg', { role: 'img', 'aria-label': 'Spring-in sketch', viewBox: '0 0 600 175' });
+  function render() {
+    let al = st.al, src = 'entered';
+    if (st.useLayup) { const L = window.CMS.laminate(); if (L) { al = (L.ax + L.ay) / 2; src = L.label; I.al.value = fmt(al, 2); } }
+    const th = st.theta * Math.PI / 180, dTh = th * ((st.at - al) * 1e-6 * (st.Tc - st.Tr) + st.phi / 100), deg = dTh * 180 / Math.PI;
+    const thermal = th * (st.at - al) * 1e-6 * (st.Tc - st.Tr) * 180 / Math.PI;
+    out.replaceChildren(tiles(tile('Spring-in', fmt(deg, 2), '°', `${fmt(thermal, 2)}° thermal + ${fmt(deg - thermal, 2)}° cure shrinkage`), tile('Tool angle', fmt(st.theta + deg, 2), '°', `opens the ${st.theta}° corner to compensate`),
+      tile('Flange tip movement', fmt(st.flange * Math.tan(dTh), 2), 'mm', `on a ${st.flange} mm flange`), tile('In-plane CTE used', fmt(al, 2), 'µm/m·K', src)));
+    // sketch: L section, nominal dashed and sprung solid (angle change exaggerated ×10)
+    const ox = 230, oy = 150, Lf = 120, ex = 10, a0 = th, a1 = th - dTh * ex;
+    const pt = a => [ox + Lf * Math.cos(a), oy - Lf * Math.sin(a)];
+    const [nx, ny] = pt(a0), [sx, sy] = pt(a1);
+    svg.replaceChildren(sv('polyline', { points: `${ox + 220},${oy} ${ox},${oy} ${nx},${ny}`, fill: 'none', stroke: DIM, 'stroke-width': 2, 'stroke-dasharray': '6 4' }),
+      sv('polyline', { points: `${ox + 220},${oy} ${ox},${oy} ${sx},${sy}`, fill: 'none', stroke: 'var(--series-1)', 'stroke-width': 4, 'stroke-linejoin': 'round' }),
+      sv('text', { x: nx - 10, y: ny + 4, 'text-anchor': 'end', fill: DIM, 'font-size': 11, text: `tool ${st.theta}°` }), sv('text', { x: sx + 10, y: sy + 4, fill: INK, 'font-size': 11, text: `part ${fmt(st.theta - deg, 2)}°` }),
+      sv('text', { x: 590, y: 168, 'text-anchor': 'end', fill: DIM, 'font-size': 10, text: 'angle change drawn ×10' }));
+  }
+  bind('pr.spring', st, I, render); render();
+  return card('Spring-in of a corner', 'angle change after cure',
+    controls(field('Corner angle (°)', I.theta, 'enclosed angle as moulded'), field('In-plane CTE (µm/m·K)', I.al), field('Through-thickness CTE (µm/m·K)', I.at, 'carbon/epoxy ≈ 30–35'), field('Through-thickness cure shrinkage (%)', I.phi, 'estimate, 0.3–1%'),
+      field('Cure temperature (°C)', I.Tc), field('Room temperature (°C)', I.Tr), field('Flange length (mm)', I.flange)),
+    el('label', { class: 'toggle' }, I.useLayup, ' Use the Ply builder layup for in-plane CTE'), out, el('div', { class: 'chart-wrap', style: 'margin-top:10px' }, svg),
+    note('Δθ = θ × [(α_through − α_in-plane)·ΔT + (shrinkage_through − shrinkage_in-plane)] (Radford). Tool–part interaction, corner radius and thickness gradients add to this: measured spring-in on carbon/epoxy is often 0.5–2°. Calibrate against a trial part before cutting a production tool.'));
+}
+
+function processView(root) {
+  root.replaceChildren(el('div', { class: 'tk-grid' }, el('div', { class: 'tk-col' }, cureCard()), el('div', { class: 'tk-col' }, blanketCard())));
+}
+function laminateView(root) {
+  root.replaceChildren(el('div', { class: 'tk-grid' }, el('div', { class: 'tk-col' }, thicknessCard(), springCard()), el('div', { class: 'tk-col' }, consumablesCard())));
+}
+processView($('#view-process'));
+laminateView($('#view-laminate'));
+})();
