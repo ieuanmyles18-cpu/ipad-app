@@ -25,6 +25,11 @@ const widthBtns = WIDTHS.map(([w, n]) => el('button', { class: 'sk-width', type:
 const gridSel = el('select', { class: 'sk-sel', 'aria-label': 'Paper' }, ...[['grid', 'Grid'], ['dots', 'Dots'], ['iso', 'Isometric'], ['none', 'Plain']].map(([v, t]) => el('option', { value: v, text: t, selected: v === grid })));
 gridSel.addEventListener('change', () => { grid = gridSel.value; store.set('sketch.grid', grid); draw(); });
 const btn = (t, title, f, cls = '') => el('button', { class: 'sk-btn ' + cls, type: 'button', title, text: t, onclick: f });
+const zoomB = btn('100%', 'Fit the page to the screen', () => { resetView(); draw(); }, 'sk-zoom');
+let fingerPans = store.get('sketch.finger', false);
+const fingerB = btn('', 'What one finger does', () => setFinger(!fingerPans), 'sk-finger');
+function setFinger(v) { fingerPans = v; store.set('sketch.finger', v); fingerB.textContent = v ? '✋ Finger pans' : '☝︎ Finger draws'; fingerB.setAttribute('aria-pressed', String(v)); }
+setFinger(fingerPans);
 const undoB = btn('↶', 'Undo', () => step(undo, redo)), redoB = btn('↷', 'Redo', () => step(redo, undo));
 const dlg = el('dialog', { id: 'sketchpad', class: 'sk-dialog' },
   el('div', { class: 'sk-top' },
@@ -32,8 +37,9 @@ const dlg = el('dialog', { id: 'sketchpad', class: 'sk-dialog' },
     el('div', { class: 'sk-spacer' }),
     undoB, redoB, btn('Clear', 'Clear the page', () => { if (doc.items.length && confirm('Clear this sketch?')) { doc.items = []; sel = null; commit(); } }),
     btn('PNG', 'Save as an image', exportPng), btn('Done', 'Save and close', () => close(), 'primary')),
-  el('div', { class: 'sk-bar' }, el('div', { class: 'sk-group' }, ...toolBtns), el('div', { class: 'sk-group' }, ...colorBtns), el('div', { class: 'sk-group' }, ...widthBtns), gridSel),
-  stage,
+  el('div', { class: 'sk-main' },
+    el('div', { class: 'sk-bar no-swipe' }, el('div', { class: 'sk-group' }, ...toolBtns), el('div', { class: 'sk-group' }, ...colorBtns), el('div', { class: 'sk-group' }, ...widthBtns), gridSel, zoomB, fingerB),
+    stage),
   el('div', { class: 'sk-list', hidden: true }));
 document.body.append(dlg);
 dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });
@@ -56,7 +62,7 @@ function open(id) {
   if (!dlg.open) dlg.showModal();
   dlg.querySelector('.sk-list').hidden = true; stage.hidden = false; dlg.classList.remove('listing');
   if (id !== undefined || !doc) load(id); snapshot = JSON.stringify(doc.items);
-  requestAnimationFrame(fit);
+  zoom = 1; requestAnimationFrame(fit);
 }
 function close() { persist(); dlg.close(); }
 
@@ -74,15 +80,21 @@ function showList() {
 }
 
 // ---------- geometry and drawing ----------
-let scale = 1;
+// view: the canvas fills the stage; the paper is drawn at base scale × zoom, offset by (ox, oy) CSS px
+let scale = 1, base = 1, zoom = 1, ox = 0, oy = 0, cw = 0, ch = 0;
+function resetView() { zoom = 1; scale = base; ox = (cw - PW * base) / 2; oy = (ch - PH * base) / 2; zoomB.textContent = '100%'; }
+function setZoom(z, mx, my) { // keep the paper point under (mx, my) still
+  z = Math.min(8, Math.max(0.4, z)); const k = z / zoom; ox = mx - (mx - ox) * k; oy = my - (my - oy) * k; zoom = z; scale = base * z; zoomB.textContent = `${Math.round(z * 100)}%`;
+}
 function fit() {
-  const r = stage.getBoundingClientRect(), s = Math.min(r.width / PW, r.height / PH), dpr = devicePixelRatio || 1;
-  scale = s; canvas.style.width = PW * s + 'px'; canvas.style.height = PH * s + 'px';
-  canvas.width = Math.round(PW * s * dpr); canvas.height = Math.round(PH * s * dpr);
+  const r = { width: stage.clientWidth, height: stage.clientHeight }, dpr = devicePixelRatio || 1, first = !cw; // client size ignores the opening scale animation
+  const old = { base, cw, ch }; cw = r.width; ch = r.height; base = Math.min(cw / PW, ch / PH) * 0.97;
+  canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px'; canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+  if (first || zoom === 1) resetView(); else { const k = base / old.base; ox = (ox - old.cw / 2) * k + cw / 2; oy = (oy - old.ch / 2) * k + ch / 2; scale = base * zoom; }
   draw();
 }
 new ResizeObserver(() => { if (dlg.open && !stage.hidden) fit(); }).observe(stage);
-const P = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale, e.pressure && e.pointerType === 'pen' ? e.pressure : 0.5]; };
+const P = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left - ox) / scale, (e.clientY - r.top - oy) / scale, e.pressure && e.pointerType === 'pen' ? e.pressure : 0.5]; };
 
 function paper(c, w, h) {
   c.fillStyle = '#14171c'; c.fillRect(0, 0, w, h);
@@ -119,9 +131,12 @@ function bounds(it) {
 }
 function draw(c = ctx, forExport = false) {
   const dpr = forExport ? 1 : devicePixelRatio || 1, s = forExport ? 1 : scale;
-  c.setTransform(dpr * s, 0, 0, dpr * s, 0, 0); paper(c, PW, PH);
+  if (!forExport) { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#0d0f13'; c.fillRect(0, 0, cw, ch); c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 24; c.fillStyle = '#14171c'; c.fillRect(ox, oy, PW * s, PH * s); c.restore(); }
+  c.setTransform(dpr * s, 0, 0, dpr * s, forExport ? 0 : dpr * ox, forExport ? 0 : dpr * oy);
+  c.save(); c.beginPath(); c.rect(0, 0, PW, PH); c.clip(); paper(c, PW, PH);
   for (const it of doc?.items || []) drawItem(c, it);
   if (live) drawItem(c, live);
+  c.restore();
   if (sel && !forExport) { const [x, y, w, h] = bounds(sel); c.save(); c.strokeStyle = '#5aa0ff'; c.setLineDash([6, 4]); c.lineWidth = 1.5; c.strokeRect(x - 6, y - 6, w + 12, h + 12); c.setLineDash([]); c.fillStyle = '#5aa0ff'; c.beginPath(); c.arc(x + w + 6, y + h + 6, 9, 0, 7); c.fill(); c.restore(); }
 }
 function thumb() { const t = el('canvas', { width: 280, height: 200 }), c = t.getContext('2d'); c.scale(280 / PW, 200 / PH); paper(c, PW, PH); for (const it of doc.items) drawItem(c, it); return t.toDataURL('image/jpeg', 0.7); }
@@ -131,32 +146,60 @@ function exportPng() {
 }
 
 // ---------- pointer input ----------
-let live = null, drag = null, penSeen = false, pointers = new Set();
+let live = null, drag = null, drawId = null, gest = null;
+const pts = new Map(); // active pointers: id → {x, y, type}
 const near = (it, x, y, r) => { if (it.t === 'stroke') return it.pts.some(p => Math.hypot(p[0] - x, p[1] - y) < r + it.w); const [bx, by, bw, bh] = bounds(it); return x > bx - r && x < bx + bw + r && y > by - r && y < by + bh + r; };
+const touches = () => [...pts.values()].filter(p => p.type === 'touch');
+function startGesture() { // one finger pans; two fingers pan and pinch-zoom
+  const T = touches(), r = canvas.getBoundingClientRect(); if (!T.length) { gest = null; return; }
+  const m = T.length > 1 ? [(T[0].x + T[1].x) / 2 - r.left, (T[0].y + T[1].y) / 2 - r.top] : [T[0].x - r.left, T[0].y - r.top];
+  gest = { n: Math.min(2, T.length), m, d: T.length > 1 ? Math.hypot(T[0].x - T[1].x, T[0].y - T[1].y) : 0, z: zoom, ox, oy };
+}
+function cancelLive() { // a second finger turns a stroke that just started into a gesture
+  if (live) live = null;
+  if (drag) { if (drag.orig && sel) Object.assign(sel, drag.orig); if (drag.hit) commit(); drag = null; }
+  drawId = null;
+}
 canvas.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'pen') penSeen = true;
-  if (penSeen && e.pointerType === 'touch' && tool !== 'move') return; // palm rejection once a Pencil is used
+  if (e.pointerType === 'pen' && !store.get('sketch.penSeen')) { store.set('sketch.penSeen', true); setFinger(true); } // Pencil draws, fingers move the page
   const typing = stage.querySelector('.sk-text'); if (typing) { typing.blur(); e.preventDefault(); return; }
-  pointers.add(e.pointerId); if (pointers.size > 1) { live = null; drag = null; draw(); return; }
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
   canvas.setPointerCapture(e.pointerId); e.preventDefault();
+  if (e.pointerType === 'touch' && (touches().length > 1 || (fingerPans && tool !== 'move'))) {
+    if (drawId != null && pts.get(drawId)?.type === 'touch') cancelLive();
+    if (drawId == null) { startGesture(); draw(); return; }
+  }
+  if (e.pointerType === 'pen') { gest = null; if (drawId != null && pts.get(drawId)?.type !== 'pen') cancelLive(); } // the Pencil wins over a resting palm
+  if (drawId != null || gest) return;
+  drawId = e.pointerId;
   const [x, y, pr] = P(e);
   if (tool === 'pen' || tool === 'hl') live = { t: 'stroke', c: color, w: tool === 'hl' ? width * 4 : width, hl: tool === 'hl', pts: [[x, y, pr]] };
   else if (['line', 'arrow', 'rect', 'ellipse'].includes(tool)) live = { t: tool, c: color, w: width, a: [x, y], b: [x, y] };
   else if (tool === 'erase') { drag = { erase: true }; erase(x, y); }
-  else if (tool === 'text') { textAt(x, y); return; }
+  else if (tool === 'text') { drawId = null; textAt(x, y); return; }
   else if (tool === 'move') {
-    if (sel) { const [bx, by, bw, bh] = bounds(sel); if (Math.hypot(x - (bx + bw + 6), y - (by + bh + 6)) < 22) { drag = { resize: true, x, y, b: [bx, by, bw, bh], orig: JSON.parse(JSON.stringify(sel)) }; return; } }
-    sel = [...doc.items].reverse().find(it => near(it, x, y, 10)) || null;
+    if (sel) { const [bx, by, bw, bh] = bounds(sel); if (Math.hypot(x - (bx + bw + 6), y - (by + bh + 6)) < 22 / zoom) { drag = { resize: true, x, y, b: [bx, by, bw, bh], orig: JSON.parse(JSON.stringify(sel)) }; return; } }
+    sel = [...doc.items].reverse().find(it => near(it, x, y, 10 / zoom)) || null;
     if (sel) drag = { x, y, orig: JSON.parse(JSON.stringify(sel)) };
   }
   draw();
 });
 canvas.addEventListener('pointermove', e => {
-  if (!pointers.has(e.pointerId) || pointers.size > 1) return;
+  const pp = pts.get(e.pointerId); if (!pp) return;
+  pp.x = e.clientX; pp.y = e.clientY;
+  if (gest && e.pointerType === 'touch') {
+    const T = touches(), r = canvas.getBoundingClientRect(); if (Math.min(2, T.length) !== gest.n) startGesture();
+    const m = T.length > 1 ? [(T[0].x + T[1].x) / 2 - r.left, (T[0].y + T[1].y) / 2 - r.top] : [T[0].x - r.left, T[0].y - r.top];
+    zoom = gest.z; ox = gest.ox; oy = gest.oy; scale = base * zoom;
+    if (T.length > 1 && gest.d > 10) setZoom(gest.z * Math.hypot(T[0].x - T[1].x, T[0].y - T[1].y) / gest.d, gest.m[0], gest.m[1]);
+    ox += m[0] - gest.m[0]; oy += m[1] - gest.m[1];
+    draw(); return;
+  }
+  if (e.pointerId !== drawId) return;
   const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   for (const ev of evs) {
     const [x, y, pr] = P(ev);
-    if (live?.t === 'stroke') { const l = live.pts[live.pts.length - 1]; if (Math.hypot(x - l[0], y - l[1]) > 1.2) live.pts.push([x, y, pr]); }
+    if (live?.t === 'stroke') { const l = live.pts[live.pts.length - 1]; if (Math.hypot(x - l[0], y - l[1]) > 1.2 / zoom) live.pts.push([x, y, pr]); }
     else if (live) live.b = [x, y];
     else if (drag?.erase) erase(x, y);
     else if (drag && sel) {
@@ -168,13 +211,19 @@ canvas.addEventListener('pointermove', e => {
   draw();
 });
 const end = e => {
-  pointers.delete(e.pointerId);
+  const p = pts.get(e.pointerId); pts.delete(e.pointerId); if (!p) return;
+  if (gest && p.type === 'touch') { startGesture(); return; }
+  if (e.pointerId !== drawId) return;
+  drawId = null;
   if (live) { if (live.t !== 'stroke' && Math.hypot(live.b[0] - live.a[0], live.b[1] - live.a[1]) < 3) live = null; else { doc.items.push(live); live = null; commit(); } }
   else if (drag) { const changed = drag.erase ? drag.hit : true; drag = null; if (changed) commit(); }
   draw();
 };
 canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
-function erase(x, y) { const n = doc.items.length; doc.items = doc.items.filter(it => !near(it, x, y, 8)); if (doc.items.length !== n) { drag && (drag.hit = true); draw(); } }
+// trackpad / mouse: wheel pans, pinch (ctrl + wheel) zooms
+canvas.addEventListener('wheel', e => { e.preventDefault(); const r = canvas.getBoundingClientRect(); if (e.ctrlKey) setZoom(zoom * Math.exp(-e.deltaY / 200), e.clientX - r.left, e.clientY - r.top); else { ox -= e.deltaX; oy -= e.deltaY; } draw(); }, { passive: false });
+canvas.addEventListener('dblclick', e => { if (tool === 'move') return; resetView(); draw(); });
+function erase(x, y) { const n = doc.items.length; doc.items = doc.items.filter(it => !near(it, x, y, 8 / zoom)); if (doc.items.length !== n) { drag && (drag.hit = true); draw(); } }
 function moveItem(it, o, dx, dy) {
   if (it.t === 'stroke') it.pts = o.pts.map(p => [p[0] + dx, p[1] + dy, p[2]]);
   else if (it.a) { it.a = [o.a[0] + dx, o.a[1] + dy]; it.b = [o.b[0] + dx, o.b[1] + dy]; }
@@ -189,7 +238,7 @@ function scaleItem(it, o, x0, y0, k) {
 }
 function textAt(x, y, init = '') {
   const r = canvas.getBoundingClientRect(), sr = stage.getBoundingClientRect();
-  const ta = el('textarea', { class: 'sk-text', rows: 1, placeholder: 'Type, then tap outside', style: `left:${r.left - sr.left + x * scale}px;top:${r.top - sr.top + y * scale}px;color:${color};font-size:${Math.max(12, 22 * scale)}px` });
+  const ta = el('textarea', { class: 'sk-text', rows: 1, placeholder: 'Type, then tap outside', style: `left:${r.left - sr.left + ox + x * scale}px;top:${r.top - sr.top + oy + y * scale}px;color:${color};font-size:${Math.max(12, 22 * scale)}px` });
   ta.value = init; stage.append(ta); setTimeout(() => ta.focus(), 0);
   const done = () => { const v = ta.value.trim(); ta.remove(); if (v) { doc.items.push({ t: 'text', c: color, x, y, s: 22 + width * 2, text: v }); commit(); } };
   ta.addEventListener('blur', done); ta.addEventListener('keydown', e => { if (e.key === 'Escape') { ta.value = ''; ta.blur(); } });

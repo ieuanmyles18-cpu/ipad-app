@@ -84,7 +84,8 @@ const SHORT = { adhesives: 'Adhesive', plies: 'Plies', catalog: 'Prepregs', tool
   atmos: 'Air', wing: 'Wing', shapes: 'Shapes', thrust: 'Thrust', perf: 'Perf.', refa: 'Ref', gla: 'Glossary',
   batt: 'Battery', motors: 'Motor', fuel: 'Fuel', hybrid: 'Hybrid', ebudget: 'Power', mass: 'Mass', mission: 'Mission', refs: 'Ref', gls: 'Glossary' };
 tabs.forEach(b => { b.title = b.textContent; if (SHORT[b.dataset.view] && SHORT[b.dataset.view] !== b.textContent) b.dataset.short = SHORT[b.dataset.view]; b.addEventListener('click', () => { const was = store.get('view.' + mode); setView(b.dataset.view); if (was !== b.dataset.view) fadeView(b.dataset.view); }); });
-document.querySelectorAll('.modes button').forEach(b => { b.title = b.textContent; });
+const MSHORT = { composite: 'Comp.', mechanical: 'Mech.', electrical: 'Elec.', aero: 'Aero', systems: 'Sys.' };
+document.querySelectorAll('.modes button').forEach(b => { b.title = b.textContent; b.dataset.short = MSHORT[b.dataset.mode]; });
 const fadeView = v => { const s = $('#view-' + v); if (!s) return; s.classList.remove('fade-in', 'swipe-l', 'swipe-r'); void s.offsetWidth; s.classList.add('fade-in'); };
 // sliding highlight under the selected tab / mode, and short names when the full ones do not fit
 const tabBar = $('.tabs'), modeBar = $('.modes');
@@ -96,9 +97,13 @@ function layoutTabs() {
   const b0 = tabBar.querySelector('button:not([hidden])'); if (b0) tabBar.style.setProperty('--tab-fs', getComputedStyle(b0).fontSize);
   if (tabBar.scrollWidth > tabBar.clientWidth) tabBar.classList.add('compact');
   if (tabBar.scrollWidth > tabBar.clientWidth) tabBar.classList.add('scrolls');
+  modeBar.classList.remove('compact', 'scrolls'); const m0 = modeBar.querySelector('button'); if (m0) modeBar.style.setProperty('--tab-fs', getComputedStyle(m0).fontSize);
+  if (modeBar.scrollWidth > modeBar.clientWidth) modeBar.classList.add('compact');
+  if (modeBar.scrollWidth > modeBar.clientWidth) modeBar.classList.add('scrolls');
   const place = (bar, ind, b) => { if (!b) return; if (firstLayout) ind.classList.add('no-anim'); ind.style.width = b.offsetWidth + 'px'; ind.style.transform = `translateX(${b.offsetLeft}px)`; if (firstLayout) requestAnimationFrame(() => ind.classList.remove('no-anim')); };
   const sel = tabBar.querySelector('button[aria-selected="true"]:not([hidden])');
   place(tabBar, indT, sel); place(modeBar, indM, modeBar.querySelector('button[aria-pressed="true"]'));
+  const msel = modeBar.querySelector('button[aria-pressed="true"]'); if (msel && modeBar.classList.contains('scrolls')) modeBar.scrollTo({ left: Math.max(0, msel.offsetLeft - (modeBar.clientWidth - msel.offsetWidth) / 2) });
   if (sel && tabBar.classList.contains('scrolls')) { const l = sel.offsetLeft - (tabBar.clientWidth - sel.offsetWidth) / 2; tabBar.scrollTo({ left: Math.max(0, l) }); }
   firstLayout = false;
 }
