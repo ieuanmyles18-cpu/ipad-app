@@ -25,6 +25,7 @@ function buildIndex() {
   }
   const T = window.THERM;
   if (T) for (const m of T.mats()) idx.push({ t: m.name, sub: `${m.group} · CTE ${fmt(m.cte, 1)} µm/m·K`, view: m.group === 'Tooling board' || /tool|bush|invar|cfrp|gfrp|graphite|nickel/i.test(m.id) ? 'tooling' : 'materials' });
+  idx.push({ t: 'Data checks', sub: 'How each data set has been verified', open: openChecks });
   if (T) for (const a of T.adhesives()) idx.push({ t: `${a.brand} ${a.product}${a.variant ? ' ' + a.variant : ''}`, sub: `Adhesive · ${a.chemistry || ''}`, view: 'adhesives' });
   for (const r of $$('#cat-resins tbody tr')) { const c = r.children; if (c.length > 1) idx.push({ t: `${c[0].textContent} ${c[1].textContent}`, sub: 'Resin system', view: 'catalog' }); }
   return idx;
@@ -34,7 +35,7 @@ function openSearch() {
   const render = () => {
     const q = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const hits = (q.length ? idx.filter(i => q.every(w => (i.t + ' ' + i.sub).toLowerCase().includes(w))) : idx.filter(i => !i.node && /tab$/.test(i.sub))).slice(0, 60);
-    list.replaceChildren(...hits.map(i => el('li', { class: 'item search-hit', onclick: () => go(i.view, i.node) }, el('div', {}, el('div', { class: 'name', text: i.t }), el('div', { class: 'meta', text: i.sub })))),
+    list.replaceChildren(...hits.map(i => el('li', { class: 'item search-hit', onclick: () => i.open ? i.open() : go(i.view, i.node) }, el('div', {}, el('div', { class: 'name', text: i.t }), el('div', { class: 'meta', text: i.sub })))),
       hits.length ? '' : el('li', { class: 'hint', text: 'No matches' }));
   };
   input.addEventListener('input', render); render();
@@ -116,11 +117,47 @@ const tick = () => { if (queued) return; queued = true; requestAnimationFrame(()
 new MutationObserver(tick).observe($('main'), { childList: true, subtree: true });
 document.addEventListener('input', tick);
 
+
+// ---------- data checks register ----------
+const CHECKS = [
+  ['verified', 'Adhesive cure-speed and tensile curves', 'Every value found in the data-sheet text by scripts/check_curves.py.'],
+  ['verified', 'Unit conversion factors', 'Compared with exact definitions (inch 25.4 mm, lb 0.45359237 kg, g 9.80665 m/s²) by tests/check.js.'],
+  ['verified', 'Pt100 / Pt1000 equation', 'IEC 60751 Callendar–Van Dusen; 146.07 Ω at 120 °C matches the standard table.'],
+  ['verified', 'Calculator hand checks', 'Beam second moment, fits, bolt preload change, element length and voltage drop match hand calculations (tests/check.js and earlier checks).'],
+  ['sourced', 'Adhesive, prepreg and resin properties', 'Transcribed from the manufacturer data sheets linked in each info sheet, with conditions; estimates are marked ≈.'],
+  ['sourced', 'Mechanical materials and fasteners', 'From the standard named; values tagged RS match RS Components documents.'],
+  ['partial', 'Loctite strength build-up curves (EA 9461, 9466, 9497, 9483, 3430, E-120HP)', 'Traced from the data-sheet graphs by scripts/digitise_cure.py and overlaid on the originals to check the trace. Approximate: a few % in strength, about ±10% in time.'],
+  ['partial', 'Tooling boards (Base, Sika)', 'Values quoted from the supplier data sheets as found in search results: the supplier sites were not reachable to read the sheets directly.'],
+  ['partial', 'Thermocouple tables (K, J, T, N, E)', 'Entered at 100 °C steps without access to the NIST tables (the site is blocked here). Spot check: type K at 120 °C is 0.32 °C from NIST. Within about ±0.5 °C; not for calibration.'],
+  ['unverified', 'BS 7671 cable ratings (Table 4D1A)', 'Entered from the standard\'s table without the document to hand. Check against your current edition before relying on them.'],
+  ['unverified', 'Hardness conversion table', 'Approximate ISO 18265 / ASTM E140 values for steels, entered without the standard to hand.'],
+  ['guide', 'CNC cutting data', 'Typical starting values for good carbide tooling from general handbook ranges: the tool maker\'s data take precedence.'],
+  ['guide', 'Heater element alloys, tool thermal properties', 'Typical handbook values; supplier resistance–temperature tables are more accurate.'],
+  ['model', 'Cure lag, blanket power, spring-in, PID, hot laminate properties', 'Simplified engineering models for planning. Each card states its assumptions.'],
+];
+const CHECK_LABEL = { verified: 'Verified', sourced: 'Sourced', partial: 'Partly verified', unverified: 'Not verified', guide: 'Typical values', model: 'Model / estimate' };
+function openChecks() {
+  openSheet(el('h3', { text: 'Data checks' }), el('p', { class: 'meta', text: 'How each data set and calculation in the app has been checked. Data sheets older than three years are flagged in the info sheets.' }),
+    el('div', { class: 'table-wrap' }, el('table', { class: 'data checks' }, el('tbody', {}, CHECKS.map(([k, t, d]) => el('tr', {}, el('td', {}, el('span', { class: `chk chk-${k}`, text: CHECK_LABEL[k] })), el('th', { text: t }), el('td', { class: 'cond', text: d })))))));
+}
+
 // ---------- header buttons ----------
 const impBtn = el('button', { class: 'icon-btn', 'aria-pressed': String(imperial), title: 'Show imperial equivalents', text: 'in', onclick: () => { imperial = !imperial; store.set('imperial', imperial); impBtn.setAttribute('aria-pressed', String(imperial)); annotate(); } });
 $('.topbar').append(el('div', { class: 'actions' },
   (() => { const b = el('button', { class: 'icon-btn', title: 'Search (⌘K)', 'aria-label': 'Search', onclick: openSearch }); b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'; return b; })(),
-  el('button', { class: 'icon-btn', title: 'Saved jobs, export and print', text: 'Jobs', onclick: openJobs }), impBtn));
+  el('button', { class: 'icon-btn', title: 'Saved jobs, export and print', text: 'Jobs', onclick: openJobs }),
+  el('button', { class: 'icon-btn', title: 'How the data has been checked', text: 'Data', onclick: openChecks }), impBtn));
 document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); openSearch(); } });
 tick();
+
+// ---------- problems banner: shows script errors and tabs that failed to draw, instead of a blank page ----------
+const errs = window.__errs || [];
+function banner() {
+  let b = $('#problem'); if (!b) { b = el('div', { id: 'problem', class: 'problem', role: 'alert' }); document.body.prepend(b); }
+  b.replaceChildren(el('b', { text: 'Something did not load. ' }), errs.slice(-3).join(' · '), ' ', el('button', { class: 'chip', text: 'Reload', onclick: () => location.reload() }));
+}
+window.addEventListener('error', () => banner()); // the inline script in <head> records the message
+window.addEventListener('unhandledrejection', e => { errs.push(String(e.reason?.message || e.reason)); banner(); });
+if (errs.length) banner();
+setTimeout(() => { const empty = $$('.view.tool').filter(v => !v.children.length).map(v => $(`.tabs button[data-view="${v.dataset.view}"]`)?.textContent); if (empty.length) { errs.push(`Empty tabs: ${empty.join(', ')}. Reload; if it stays, note the version (${$('.ver')?.textContent}).`); banner(); } }, 4000);
 })();

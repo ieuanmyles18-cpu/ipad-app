@@ -1,25 +1,250 @@
 {
-  "_about": "Curves for the adhesive info sheets, transcribed from the manufacturers' data sheets named in adhesives.json sources. cure: time (minutes) to reach the stated lap-shear strength at each cure temperature ('Typical times to minimum shear strength' tables). tensile: bulk tensile properties (strength and modulus MPa, elongation %), optional yield point.",
-  "cure": {
-    "huntsman-2011": { "source": "h-2011-tds", "temps": [10, 15, 23, 40, 60, 100], "t1": [1440, 720, 420, 120, 30, 6], "t10": [2160, 1080, 600, 180, 45, 7] },
-    "huntsman-2012": { "source": "h-2012-tds", "temps": [10, 15, 23, 40, 60, 100], "t1": [35, 20, 20, 5, 2, 1], "t10": [120, 70, 60, 25, 10, 2], "note": "At 100 °C the data sheet gives under 1 minute to 1 MPa." },
-    "huntsman-2014-2": { "source": "h-2014-2-tds", "temps": [10, 15, 23, 40, 60, 100], "t1": [780, 600, 300, 90, 20, 5], "t10": [1500, 900, 480, 120, 30, 6] },
-    "huntsman-2021-1": { "source": "h-2021-1-tds", "temps": [10, 15, 23, 40], "t1": [20, 13, 9, 2], "t10": [30, 19, 13, 6] },
-    "huntsman-2031-1": { "source": "h-2031-1-tds", "temps": [10, 15, 23, 40, 60, 100], "t1": [720, 420, 180, 90, 15, 3], "t10": [4320, 1920, 900, 180, 45, 5] }
+ "_about": "Curves for the adhesive info sheets, transcribed from the manufacturers' data sheets named in adhesives.json sources. cure: time (minutes) to reach the stated lap-shear strength at each cure temperature ('Typical times to minimum shear strength' tables). tensile: bulk tensile properties (strength and modulus MPa, elongation %), optional yield point. build: strength build-up curves (% of full lap-shear strength against cure time, per cure temperature), digitised by scripts/digitise_cure.py from the 'cure speed vs time/temperature' graphs: approximate, read from the plotted lines.",
+ "cure": {
+  "huntsman-2011": {
+   "source": "h-2011-tds",
+   "temps": [10, 15, 23, 40, 60, 100],
+   "t1": [1440, 720, 420, 120, 30, 6],
+   "t10": [2160, 1080, 600, 180, 45, 7]
   },
-  "tensile": {
-    "huntsman-2014-2": { "source": "h-2014-2-tds", "su": 30, "E": 3100, "eu": 0.9, "cond": "ISO 527, cured 16 h at 40 °C, tested at 23 °C" },
-    "huntsman-2015-1": { "source": "h-2015-1-tds", "su": 31, "E": 1600, "eu": 4.2, "cond": "ISO 527" },
-    "huntsman-2021-1": { "source": "h-2021-1-tds", "su": 42, "E": 1800, "eu": 10, "euMore": true, "cond": "ISO 527, cured 16 h at 40 °C, tested at 23 °C; elongation given as > 10%" },
-    "huntsman-2031-1": { "source": "h-2031-1-tds", "su": 23, "E": 1000, "eu": 12, "cond": "ISO 527" },
-    "loctite-aah8000": { "source": "l-aah8000", "su": 15, "E": 1080, "eu": 13, "sy": 15, "ey": 12, "cond": "ISO 527-2" },
-    "loctite-aah8500": { "source": "l-aah8500", "su": 17, "E": 1112, "eu": 28, "sy": 15, "ey": 3, "cond": "ISO 527-2" },
-    "loctite-ea3430": { "source": "l-ea3430", "su": 36, "E": 3210, "eu": 2, "cond": "ISO 527-3" },
-    "loctite-ea9461": { "source": "l-ea9461", "su": 30, "E": 2757, "eu": 3.5, "cond": "ISO 527-2" },
-    "loctite-ea9466": { "source": "l-ea9466", "su": 32, "E": 1718, "eu": 2, "cond": "Strength ASTM D882, modulus and elongation ISO 527-3 (modulus converted from 249,110 psi)" },
-    "loctite-ea9492": { "source": "l-ea9492", "su": 31, "E": 6700, "eu": 0.8, "cond": "ISO 527" },
-    "loctite-ea9483": { "source": "l-ea9483", "su": 47, "E": 2100, "eu": 3.2, "cond": "ISO 527-3, 1.2 mm samples cured 7 days at 22 °C" },
-    "loctite-ea9497": { "source": "l-ea9497", "su": 52.6, "E": 2420, "eu": 2.9, "cond": "ISO 37" },
-    "3m-dp8010-blue": { "source": "3m-dp8010-tds", "su": 8.96, "E": 531, "eu": 90, "cond": "ASTM D638 at 22 °C (1,300 psi, modulus 77,000 psi)" }
+  "huntsman-2012": {
+   "source": "h-2012-tds",
+   "temps": [10, 15, 23, 40, 60, 100],
+   "t1": [35, 20, 20, 5, 2, 1],
+   "t10": [120, 70, 60, 25, 10, 2],
+   "note": "At 100 °C the data sheet gives under 1 minute to 1 MPa."
+  },
+  "huntsman-2014-2": {
+   "source": "h-2014-2-tds",
+   "temps": [10, 15, 23, 40, 60, 100],
+   "t1": [780, 600, 300, 90, 20, 5],
+   "t10": [1500, 900, 480, 120, 30, 6]
+  },
+  "huntsman-2021-1": {
+   "source": "h-2021-1-tds",
+   "temps": [10, 15, 23, 40],
+   "t1": [20, 13, 9, 2],
+   "t10": [30, 19, 13, 6]
+  },
+  "huntsman-2031-1": {
+   "source": "h-2031-1-tds",
+   "temps": [10, 15, 23, 40, 60, 100],
+   "t1": [720, 420, 180, 90, 15, 3],
+   "t10": [4320, 1920, 900, 180, 45, 5]
   }
+ },
+ "tensile": {
+  "huntsman-2014-2": {
+   "source": "h-2014-2-tds",
+   "su": 30,
+   "E": 3100,
+   "eu": 0.9,
+   "cond": "ISO 527, cured 16 h at 40 °C, tested at 23 °C"
+  },
+  "huntsman-2015-1": {
+   "source": "h-2015-1-tds",
+   "su": 31,
+   "E": 1600,
+   "eu": 4.2,
+   "cond": "ISO 527"
+  },
+  "huntsman-2021-1": {
+   "source": "h-2021-1-tds",
+   "su": 42,
+   "E": 1800,
+   "eu": 10,
+   "euMore": true,
+   "cond": "ISO 527, cured 16 h at 40 °C, tested at 23 °C; elongation given as > 10%"
+  },
+  "huntsman-2031-1": {
+   "source": "h-2031-1-tds",
+   "su": 23,
+   "E": 1000,
+   "eu": 12,
+   "cond": "ISO 527"
+  },
+  "loctite-aah8000": {
+   "source": "l-aah8000",
+   "su": 15,
+   "E": 1080,
+   "eu": 13,
+   "sy": 15,
+   "ey": 12,
+   "cond": "ISO 527-2"
+  },
+  "loctite-aah8500": {
+   "source": "l-aah8500",
+   "su": 17,
+   "E": 1112,
+   "eu": 28,
+   "sy": 15,
+   "ey": 3,
+   "cond": "ISO 527-2"
+  },
+  "loctite-ea3430": {
+   "source": "l-ea3430",
+   "su": 36,
+   "E": 3210,
+   "eu": 2,
+   "cond": "ISO 527-3"
+  },
+  "loctite-ea9461": {
+   "source": "l-ea9461",
+   "su": 30,
+   "E": 2757,
+   "eu": 3.5,
+   "cond": "ISO 527-2"
+  },
+  "loctite-ea9466": {
+   "source": "l-ea9466",
+   "su": 32,
+   "E": 1718,
+   "eu": 2,
+   "cond": "Strength ASTM D882, modulus and elongation ISO 527-3 (modulus converted from 249,110 psi)"
+  },
+  "loctite-ea9492": {
+   "source": "l-ea9492",
+   "su": 31,
+   "E": 6700,
+   "eu": 0.8,
+   "cond": "ISO 527"
+  },
+  "loctite-ea9483": {
+   "source": "l-ea9483",
+   "su": 47,
+   "E": 2100,
+   "eu": 3.2,
+   "cond": "ISO 527-3, 1.2 mm samples cured 7 days at 22 °C"
+  },
+  "loctite-ea9497": {
+   "source": "l-ea9497",
+   "su": 52.6,
+   "E": 2420,
+   "eu": 2.9,
+   "cond": "ISO 37"
+  },
+  "3m-dp8010-blue": {
+   "source": "3m-dp8010-tds",
+   "su": 8.96,
+   "E": 531,
+   "eu": 90,
+   "cond": "ASTM D638 at 22 °C (1,300 psi, modulus 77,000 psi)"
+  }
+ },
+ "build": {
+  "loctite-ea9461": {
+   "source": "l-ea9461",
+   "basis": "grit-blasted steel, ISO 4587",
+   "ymax": 125,
+   "curves": [
+    {
+     "T": 150,
+     "pts": [[1.2, 8], [2, 31], [3, 62], [5, 111], [7, 121], [10, 123], [20.0, 123]]
+    },
+    {
+     "T": 120,
+     "pts": [[1.3, 2], [2, 12], [3, 34], [5, 79], [7, 102], [10, 113], [15, 119], [20, 121], [30, 122], [74.0, 122]]
+    },
+    {
+     "T": 80,
+     "pts": [[5.2, 9], [7, 15], [10, 26], [15, 49], [20, 71], [30, 101], [45, 115], [60, 119], [90, 121], [120, 121], [180, 122], [240, 122], [279.0, 123]]
+    },
+    {
+     "T": 60,
+     "pts": [[17.0, 5], [20, 8], [30, 19], [45, 45], [60, 71], [90, 95], [120, 109], [180, 117], [240, 120], [360, 122], [1229.0, 122]]
+    },
+    {
+     "T": 22,
+     "pts": [[255.0, 6], [360, 12], [480, 19], [720, 34], [1080, 58], [1440, 74], [2160, 88], [2880, 94], [4320, 99], [7200, 101], [9721.0, 101]]
+    }
+   ]
+  },
+  "loctite-ea9466": {
+   "source": "l-ea9466",
+   "basis": "grit-blasted steel, ISO 4587",
+   "ymax": 125,
+   "curves": [
+    {
+     "T": "80–100",
+     "pts": [[5.1, 0], [7, 7], [10, 28], [15, 79], [20, 98], [30, 108], [45, 110], [80.0, 110]]
+    },
+    {
+     "T": 40,
+     "pts": [[31.0, 1], [45, 10], [60, 46], [90, 88], [120, 96], [180, 100], [240, 101], [335.0, 101]]
+    },
+    {
+     "T": 22,
+     "pts": [[178.0, 0], [180, 1], [240, 8], [360, 26], [480, 45], [720, 75], [1080, 94], [1440, 100], [2160, 101], [4320.0, 101]]
+    }
+   ]
+  },
+  "loctite-ea9497": {
+   "source": "l-ea9497",
+   "basis": "grit-blasted steel, ISO 4587",
+   "ymax": 100,
+   "curves": [
+    {
+     "T": 120,
+     "pts": [[5.1, 15], [7, 44], [10, 66], [15, 81], [20, 87], [30, 91], [45, 93], [60, 94], [90, 95], [120, 95], [180, 96], [240, 97], [360, 97], [480, 98], [559.0, 98]]
+    },
+    {
+     "T": 80,
+     "pts": [[13.0, 8], [15, 36], [20, 74], [30, 90], [45, 95], [60, 96], [90, 98], [120, 99], [967.0, 99]]
+    },
+    {
+     "T": 40,
+     "pts": [[107.0, 1], [120, 7], [180, 66], [240, 90], [360, 94], [480, 96], [720, 97], [1080, 98], [1440, 99], [1459.0, 99]]
+    },
+    {
+     "T": 22,
+     "pts": [[380.0, 4], [480, 22], [720, 54], [1080, 83], [1440, 93], [2160, 96], [2880, 97], [4320, 98], [7200, 99], [9954.0, 100]]
+    }
+   ]
+  },
+  "loctite-ea9483": {
+   "source": "l-ea9483",
+   "basis": "grit-blasted steel, ISO 4587",
+   "ymax": 125,
+   "curves": [
+    {
+     "T": "80–100",
+     "pts": [[2.0, 1], [2, 1], [3, 10], [5, 27], [7, 50], [10, 91], [15, 109], [20, 114], [30, 117], [45, 119], [60, 119], [90, 120], [138.0, 120]]
+    },
+    {
+     "T": 40,
+     "pts": [[23.0, 2], [30, 7], [45, 22], [60, 43], [90, 79], [120, 93], [180, 103], [240, 105], [360, 107], [671.0, 107]]
+    },
+    {
+     "T": 22,
+     "pts": [[190.0, 1], [240, 5], [360, 25], [480, 56], [720, 91], [1080, 98], [1440, 100], [2882.0, 100]]
+    }
+   ]
+  },
+  "loctite-ea3430": {
+   "source": "l-ea3430",
+   "basis": "grit-blasted steel, ISO 4587",
+   "ymax": 125,
+   "curves": [
+    {
+     "T": 40,
+     "pts": [[27.0, 8], [30, 9], [45, 21], [60, 38], [90, 63], [120, 88], [180, 116], [240, 122], [360, 124], [480, 124], [720, 125], [19166.0, 125]]
+    },
+    {
+     "T": 22,
+     "pts": [[149.0, 22], [180, 24], [240, 29], [360, 48], [480, 69], [720, 88], [1080, 96], [1440, 99], [2160, 100], [2880, 100], [4320, 101], [10468.0, 101]]
+    }
+   ]
+  },
+  "loctite-eae120hp": {
+   "source": "l-eae120hp",
+   "basis": "abraded, acid-etched aluminium, ISO 4587",
+   "ymax": 100,
+   "curves": [
+    {
+     "T": 22,
+     "pts": [[352.0, 9], [360, 16], [480, 55], [720, 84], [1080, 97], [1440, 100], [4261.0, 100]]
+    }
+   ]
+  }
+ }
 }

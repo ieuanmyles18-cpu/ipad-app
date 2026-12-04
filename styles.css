@@ -11,6 +11,8 @@
   --series-1: #338ced;
   --series-2: #e76624;
   --series-3: #00a888;
+  /* ordered heat ramp (cool → hot), one hue, each step ≥ 3.7:1 on --surface-1 */
+  --heat-1: #b85a22; --heat-2: #d86c2a; --heat-3: #f28c4c; --heat-4: #ffb380; --heat-5: #ffd4b3;
   --good: #0aac23;
   --warning: #fbb315;
   --critical: #dc3c3d;
@@ -319,7 +321,8 @@ table.data tfoot th, table.data tfoot td { border-top: 1px solid var(--text-seco
 
 /* print: current view only, light paper */
 @media print {
-  :root { --bg: #fff; --panel: #fff; --surface-1: #fff; --border: #bbb; --text-primary: #111; --text-secondary: #555; --grid: #ddd; }
+  :root { --bg: #fff; --panel: #fff; --surface-1: #fff; --border: #bbb; --text-primary: #111; --text-secondary: #555; --grid: #ddd;
+    --heat-1: #f0a070; --heat-2: #e07a3a; --heat-3: #c05a1c; --heat-4: #8f3f10; --heat-5: #5a2608; }
   .topbar, .actions, #tip, dialog { display: none !important; }
   body, main { background: #fff; padding: 0; }
   .card { break-inside: avoid; border-color: #bbb; }
@@ -337,3 +340,19 @@ table.data tfoot th, table.data tfoot td { border-top: 1px solid var(--text-seco
 .sheet-graphs { display: grid; gap: 14px; margin: 12px 0; }
 .sheet-graph h4 { margin: 4px 0 6px; font-size: 14px; }
 .sheet-graph .chart-wrap svg { max-height: 300px; }
+.ver { opacity: .7; }
+.problem { position: sticky; top: 0; z-index: 30; background: #4a1d1f; color: #ffd9d9; padding: 8px 14px; font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.age-flag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 6px; font-size: 11px; background: rgba(251,179,21,.16); color: #ffd98a; }
+.age-ok { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 6px; font-size: 11px; background: rgba(10,172,35,.12); color: #a6eab0; }
+.chk { display: inline-block; white-space: nowrap; padding: 1px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+.chk-verified { background: rgba(10,172,35,.16); color: #a6eab0; }
+.chk-sourced { background: rgba(51,140,237,.16); color: #a9cdf7; }
+.chk-partial, .chk-guide { background: rgba(251,179,21,.16); color: #ffd98a; }
+.chk-unverified { background: rgba(220,60,61,.18); color: #ffb3b3; }
+.chk-model { background: #262a31; color: var(--text-secondary); }
+.ply-temp-in { grid-column: 1 / -1; }
+/* data checks register: fixed columns so the explanation wraps instead of running off the sheet */
+table.checks { table-layout: fixed; width: 100%; }
+table.checks td:first-child { width: 112px; }
+table.checks th { width: 34%; white-space: normal; }
+table.checks td.cond { white-space: normal; overflow-wrap: anywhere; }

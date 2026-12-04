@@ -506,6 +506,53 @@ const invert = (f, lo, hi, v) => { for (let k = 0; k < 60; k++) { const mid = (l
 const CVD = { A: 3.9083e-3, B: -5.775e-7, C: -4.183e-12 };
 const rtdR = (t, R0) => t >= 0 ? R0 * (1 + CVD.A * t + CVD.B * t * t) : R0 * (1 + CVD.A * t + CVD.B * t * t + CVD.C * (t - 100) * t ** 3);
 
+// ---------- PID tuning suggestion (first-order-plus-dead-time model) ----------
+function pidCard() {
+  const U = window.CMS.ui;
+  const s = U.state('el.pid', { src: 'heater', K: 1.15, tau: 960, L: 60, P: 1440, m: 12, cp: 1000, hold: 1250, dT: 100, Ls: 60, rule: 'simc', tc: 1, Ta: 20, SP: 120 });
+  const I = { K: U.num(s.K, { min: 0.0001 }), tau: U.num(s.tau, { min: 0.1 }), L: U.num(s.L, { min: 0.1 }), P: U.num(s.P, { min: 1 }), m: U.num(s.m, { min: 0.01 }), cp: U.num(s.cp, { min: 1 }), hold: U.num(s.hold, { min: 0.1 }), dT: U.num(s.dT, { min: 1 }), Ls: U.num(s.Ls, { min: 0.1 }),
+    tc: U.num(s.tc, { min: 0.2, max: 5 }), Ta: U.num(s.Ta), SP: U.num(s.SP) };
+  const srcChips = U.chips(s, 'src', [['heater', 'From heater and tool'], ['step', 'From a step test']], () => { store.set('el.pid', s); render(); });
+  const ruleChips = U.chips(s, 'rule', [['simc', 'SIMC (smooth, recommended)'], ['zn', 'Ziegler–Nichols (fast)'], ['cc', 'Cohen–Coon']], () => { store.set('el.pid', s); render(); });
+  const inBox = el('div'), out = el('div'), ch = U.chartBox(), leg = el('div');
+  function render() {
+    let K, tau, L;
+    if (s.src === 'heater') { const UA = s.hold / s.dT; K = s.P / 100 / UA; tau = s.m * s.cp / UA; L = s.Ls; }
+    else { K = s.K; tau = s.tau; L = s.L; }
+    inBox.replaceChildren(s.src === 'heater'
+      ? U.controls(field('Heater power (W)', I.P), field('Thermal mass (kg)', I.m, 'tool + heated part'), field('Specific heat (J/kg·K)', I.cp, 'CFRP 1000, steel 460, Al 900'), field('Hold power (W)', I.hold, 'power to stay hot'), field('at a rise of (°C)', I.dT), field('Dead time (s)', I.Ls, 'heater → sensor delay, 20–120 s typical'))
+      : U.controls(field('Process gain K (°C per % output)', I.K, 'final rise ÷ output step'), field('Time constant τ (s)', I.tau, 'time to 63% of the rise, after the dead time'), field('Dead time L (s)', I.L, 'from the output step to the first movement')));
+    let Kp, Ti, Td = 0, name;
+    if (s.rule === 'simc') { const tc = s.tc * L; Kp = tau / (K * (tc + L)); Ti = Math.min(tau, 4 * (tc + L)); Td = 0; name = 'PI (SIMC, τc = ' + fmt(s.tc, 1) + ' × L)'; }
+    else if (s.rule === 'zn') { Kp = 1.2 * tau / (K * L); Ti = 2 * L; Td = 0.5 * L; name = 'PID (Ziegler–Nichols reaction curve)'; }
+    else { const r = L / tau; Kp = (1 / K) * (tau / L) * (4 / 3 + r / 4); Ti = L * (32 + 6 * r) / (13 + 8 * r); Td = L * 4 / (11 + 2 * r); name = 'PID (Cohen–Coon)'; }
+    // simulate: FOPDT plant, PID with output 0–100 %, anti-windup by clamping, start at ambient
+    const dt = Math.max(0.2, (tau + L) / 600), N = Math.ceil(6 * (tau + L) / dt), delay = Math.round(L / dt), buf = new Array(delay + 1).fill(0);
+    let y = 0, iTerm = 0, prevE = s.SP - s.Ta, peak = 0, settle = null; const T = [], O = [];
+    for (let k = 0; k <= N; k++) {
+      const pv = s.Ta + y, e = s.SP - pv; let d = Td ? (e - prevE) / dt : 0; prevE = e;
+      let u = Kp * (e + iTerm / Ti + Td * d); const uc = Math.max(0, Math.min(100, u));
+      if (u === uc || Math.sign(e) !== Math.sign(u - uc)) iTerm += e * dt; // integrate only when not saturated the same way
+      buf.push(uc); const ud = buf.shift();
+      y += (K * ud - y) / tau * dt;
+      if (k % 3 === 0) { T.push([k * dt / 60, pv]); O.push([k * dt / 60, uc]); }
+      peak = Math.max(peak, pv);
+      if (Math.abs(e) > 0.02 * (s.SP - s.Ta)) settle = null; else if (settle == null) settle = k * dt;
+    }
+    const maxRise = K * 100, reach = maxRise + s.Ta;
+    leg.replaceChildren(U.lineChart(ch.svg, [{ pts: T, label: 'Temperature' }, { pts: O.map(([t, u]) => [t, s.Ta + u / 100 * (s.SP - s.Ta)]), label: 'Heater output (start line = 0%, set-point line = 100%)', dash: '4 4', color: 'var(--series-2)' }],
+      { xlab: 'Time (min)', ylab: 'Temperature (°C)', unit: '°C', H: 220, hlines: [{ y: s.SP, label: `set point ${s.SP} °C`, color: 'var(--text-secondary)' }] }) || '');
+    out.replaceChildren(U.tiles(tile('Proportional gain Kp', fmt(Kp, 2), '%/°C'), tile('Proportional band', fmt(100 / Kp, 1), '°C', 'for controllers set in PB'), tile('Integral time Ti', fmt(Ti, 0), 's', `reset ${fmt(60 / Ti, 3)} repeats/min`), tile('Derivative time Td', fmt(Td, 0), 's', Td ? '' : 'off (PI)'),
+      tile('Model', `K ${fmt(K, 2)}`, '°C/%', `τ ${fmt(tau, 0)} s, L ${fmt(L, 0)} s`), tile('Overshoot (simulated)', fmt(Math.max(0, peak - s.SP), 1), '°C', settle ? `settles in ${fmt(settle / 60, 1)} min` : 'not settled'), tile('Max reachable', fmt(reach, 0), '°C', 'at 100% output, steady')),
+      reach < s.SP ? U.verdict(`The heater cannot reach ${s.SP} °C: steady state at full power is about ${fmt(reach, 0)} °C. Add power or insulation.`, 'bad') : null,
+      U.verdict(name + '. Enter these as starting values, then run an autotune if the controller has one and compare.', ''));
+  }
+  U.bind('el.pid', s, I, render); render();
+  return U.card('PID tuning suggestion', 'heated tool or oven', el('div', { class: 'field', style: 'margin-bottom:8px' }, srcChips), inBox, el('div', { class: 'field', style: 'margin:4px 0 8px' }, 'Tuning rule', ruleChips),
+    U.controls(field('Aggressiveness τc/L', I.tc, 'SIMC: 1 = tight, 3 = gentle'), field('Start temperature (°C)', I.Ta), field('Set point (°C)', I.SP)), out, ch.node, leg,
+    U.note('The process is modelled as first order plus dead time: gain K, time constant τ, dead time L. From the heater and tool: K = (power/100) ÷ loss coefficient, τ = thermal mass × specific heat ÷ loss coefficient, loss coefficient = hold power ÷ temperature rise. Step test: with the controller in manual, step the output (say 0 → 30%), record the temperature, and read L, τ and K off the curve. Heating-only processes cool slowly, so keep derivative small and avoid overshoot near the resin\'s cure or the tool\'s limit.'));
+}
+
 function sensorsView(root) {
   const U = window.CMS.ui;
   // thermocouple
@@ -556,7 +603,7 @@ function sensorsView(root) {
         U.note('Interpolated (monotone cubic) from the NIST ITS-90 reference table at 100 °C steps: within about ±0.5 °C. Use the full table or the instrument\'s linearisation for calibration work. Standard-grade tolerance of type K, class 2: ±2.5 °C or ±0.75%.')),
       U.card('Platinum RTD', 'IEC 60751', el('div', { class: 'field', style: 'margin-bottom:8px' }, rChips), U.controls(field('Sensor', R0), rIn, field('Connection', wires), field('Lead resistance per wire (Ω)', lead)), rOut,
         U.note('Callendar–Van Dusen equation with the IEC 60751 coefficients (A = 3.9083e-3, B = −5.775e-7, C = −4.183e-12 below 0 °C).'))),
-    el('div', { class: 'tk-col' }, U.card('Battery pack and runtime', 'series / parallel cells',
+    el('div', { class: 'tk-col' }, pidCard(), U.card('Battery pack and runtime', 'series / parallel cells',
       U.controls(field('Cell voltage (V)', B.cellV, 'Li-ion 3.6, LiFePO4 3.2, NiMH 1.2'), field('Cell capacity (Ah)', B.cellAh), field('Cells in series', B.S), field('Strings in parallel', B.P), field('Load (W)', B.load), field('Usable depth (%)', B.dod), field('Converter efficiency (%)', B.eff), field('Charge rate (C)', B.crate)), bOut,
       U.note('Runtime from nominal energy; real capacity falls at high discharge rates and low temperature. Fit a BMS with cell balancing and protection for lithium packs.')))));
 }

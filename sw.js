@@ -1,6 +1,6 @@
 // Offline cache. Bump VERSION when files change so iPads pick up the new data.
-const VERSION = 'cms-v16';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'mech.js', 'thermal.js', 'electrical.js', 'kit.js', 'process.js', 'struct.js', 'shell.js', 'manifest.webmanifest',
+const VERSION = 'cms-v21';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'mech.js', 'thermal.js', 'electrical.js', 'kit.js', 'process.js', 'struct.js', 'cnc.js', 'shell.js', 'manifest.webmanifest',
   'data/adhesives.json', 'data/prepregs.json', 'data/fasteners.json', 'data/materials.json', 'data/tooling.json', 'data/adhesive_curves.json', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
@@ -9,9 +9,11 @@ self.addEventListener('activate', e => {
 // Network first (fresh data when online), cache fallback (works offline).
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(res => {
+  // cache: 'no-cache' revalidates with the server every time, so the browser's HTTP cache can never serve a stale file
+  e.respondWith(fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
+    if (!res.ok) return res;
     const copy = res.clone();
     caches.open(VERSION).then(c => c.put(e.request, copy));
     return res;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+  }).catch(() => caches.match(e.request).then(r => r || caches.match(e.request, { ignoreSearch: true }))));
 });

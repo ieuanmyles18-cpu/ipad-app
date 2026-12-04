@@ -44,19 +44,21 @@ function lineChart(svg, series, o = {}) {
   const W = 600, H = o.H || 250, L = 52, R = 14, Tp = 16, B = 34;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const xs = series.flatMap(s => s.pts.map(p => p[0])), ys = series.flatMap(s => s.pts.map(p => p[1])).concat((o.hlines || []).map(h => h.y));
-  const xlo = o.xlo ?? Math.min(...xs), xhi = o.xhi ?? Math.max(...xs);
+  const TX = o.logx ? v => Math.log10(Math.max(v, 1e-9)) : v => v, UX = o.logx ? t => 10 ** t : t => t;
+  const xlo = TX(o.xlo ?? Math.min(...xs)), xhi = TX(o.xhi ?? Math.max(...xs));
   const ys2 = ys.concat((o.points || []).map(p => p.y));
   let lo = o.ylo ?? Math.min(o.y0 ?? Infinity, ...ys2), hi = o.yhi ?? Math.max(...ys2);
   const T = o.logy ? v => Math.log10(Math.max(v, 1e-9)) : v => v;
   let tlo = T(lo), thi = T(hi);
   if (o.logy) { tlo = Math.floor(tlo); thi = Math.ceil(thi); } else { const pad = (thi - tlo) * 0.08 || 1; if (o.ylo == null) tlo -= pad; thi += pad; }
-  const X = x => L + (x - xlo) / (xhi - xlo || 1) * (W - L - R), Y = v => Tp + (thi - T(v)) / (thi - tlo || 1) * (H - Tp - B);
+  const X = x => L + (TX(x) - xlo) / (xhi - xlo || 1) * (W - L - R), Y = v => Tp + (thi - T(v)) / (thi - tlo || 1) * (H - Tp - B);
   const ys_ = niceStep((thi - tlo) / 5), xs_ = niceStep((xhi - xlo) / 6), g = [];
   const dp = s => s < 1 ? Math.min(3, Math.ceil(-Math.log10(s))) : 0;
   const yt = o.logy ? (o.yticks ? o.yticks.filter(v => T(v) >= tlo - 1e-9 && T(v) <= thi + 1e-9) : Array.from({ length: thi - tlo + 1 }, (_, i) => 10 ** (tlo + i))) : (() => { const a = []; for (let v = Math.ceil(tlo / ys_) * ys_; v <= thi + 1e-9; v += ys_) a.push(v); return a; })();
   for (const v of yt) g.push(sv('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#2a2e35', 'stroke-width': 1 }),
     sv('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11, text: o.yfmt ? o.yfmt(v) : fmt(v, dp(ys_)) }));
-  for (let x = Math.ceil(xlo / xs_) * xs_; x <= xhi + 1e-9; x += xs_) g.push(sv('text', { x: X(x), y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: fmt(x, dp(xs_)) }));
+  if (o.logx) for (const x of (o.xticks || []).filter(v => TX(v) >= xlo - 1e-9 && TX(v) <= xhi + 1e-9)) g.push(sv('line', { x1: X(x), x2: X(x), y1: Tp, y2: H - B, stroke: '#2a2e35', 'stroke-width': 1 }), sv('text', { x: X(x), y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xfmt ? o.xfmt(x) : fmt(x) }));
+  else for (let x = Math.ceil(xlo / xs_) * xs_; x <= xhi + 1e-9; x += xs_) g.push(sv('text', { x: X(x), y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xfmt ? o.xfmt(x) : fmt(x, dp(xs_)) }));
   g.push(sv('text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xlab || '' }),
     sv('text', { x: 12, y: (Tp + H - B) / 2, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, transform: `rotate(-90 12 ${(Tp + H - B) / 2})`, text: o.ylab || '' }),
     sv('line', { x1: L, x2: L, y1: Tp, y2: H - B, stroke: '#3a3f47' }), sv('line', { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: '#3a3f47' }));
@@ -73,10 +75,12 @@ function lineChart(svg, series, o = {}) {
   const cross = sv('line', { y1: Tp, y2: H - B, stroke: 'var(--text-primary)', 'stroke-width': 1, opacity: 0 });
   const hit = sv('rect', { x: L, y: Tp, width: W - L - R, height: H - Tp - B, fill: 'transparent' });
   const move = e => {
-    const r = svg.getBoundingClientRect(), x = xlo + ((e.clientX - r.left) / r.width * W - L) / (W - L - R) * (xhi - xlo);
-    if (x < xlo || x > xhi) return;
+    const r = svg.getBoundingClientRect(), tx = xlo + ((e.clientX - r.left) / r.width * W - L) / (W - L - R) * (xhi - xlo);
+    if (tx < xlo || tx > xhi) return;
+    const x = UX(tx), on = s => !o.logx || (x >= s.pts[0][0] && x <= s.pts[s.pts.length - 1][0]);
+    const yAt = s => o.logx ? interp(s.pts.map(p => [TX(p[0]), p[1]]), tx) : interp(s.pts, x);
     cross.setAttribute('x1', X(x)); cross.setAttribute('x2', X(x)); cross.setAttribute('opacity', 0.6);
-    showTip(e, [el('div', { class: 'tl', text: `${o.xlab || 'x'}: ${fmt(x, dp(xs_ / 10))}` }), ...series.map((s, i) => el('div', { class: 'tv' }, el('span', { class: 'swatch', style: `border-color:${s.color || SERIES[i % SERIES.length]}` }), `${s.label}: ${o.yfmt ? o.yfmt(interp(s.pts, x)) : fmt(interp(s.pts, x), 3) + (o.unit ? ' ' + o.unit : '')}`))]);
+    showTip(e, [el('div', { class: 'tl', text: `${o.xlab || 'x'}: ${o.xfmt ? o.xfmt(x) : fmt(x, dp(xs_ / 10))}` }), ...series.filter(on).map(s => el('div', { class: 'tv' }, el('span', { class: 'swatch', style: `border-color:${s.color || SERIES[series.indexOf(s) % SERIES.length]}` }), `${s.label}: ${o.yfmt ? o.yfmt(yAt(s)) : fmt(yAt(s), 3) + (o.unit ? ' ' + o.unit : '')}`))]);
   };
   hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move);
   hit.addEventListener('pointerleave', () => { cross.setAttribute('opacity', 0); hideTip(); });

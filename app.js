@@ -61,7 +61,7 @@ document.addEventListener('scroll', hideTip, { passive: true });
 
 // ---------- tabs ----------
 const tabs = document.querySelectorAll('.tabs button');
-const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'units'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams'] };
+const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'units', 'cnc'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams'] };
 let mode = MODES[store.get('mode')] ? store.get('mode') : 'composite';
 function setView(v) {
   tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
@@ -291,9 +291,15 @@ function renderAdhTable() {
   t.replaceChildren(el('thead', {}, head), el('tbody', {}, rows));
 }
 
+// Data age: data sheets older than 3 years get a flag to check for a newer revision.
+function dataAge(rev) {
+  const y = String(rev || '').match(/(19|20)\d\d/g); if (!y) return null;
+  const year = Math.max(...y.map(Number)), age = new Date().getFullYear() - year;
+  return age > 3 ? el('span', { class: 'age-flag', title: 'Check the manufacturer for a newer revision', text: `${age} years old: check for a newer revision` }) : el('span', { class: 'age-ok', text: `${year}` });
+}
 function srcLine(s) {
   if (!s) return null;
-  return el('div', { class: 'meta' }, `${s.title} (${s.revision}) · ${s.host}`, s.url ? el('span', {}, ' · ', el('a', { href: s.url, target: '_blank', rel: 'noopener', text: 'open PDF' })) : null);
+  return el('div', { class: 'meta' }, `${s.title} (${s.revision}) · ${s.host} `, dataAge(s.revision), s.url ? el('span', {}, ' · ', el('a', { href: s.url, target: '_blank', rel: 'noopener', text: 'open PDF' })) : null);
 }
 
 // ---------- info-sheet graphs: cure speed against temperature, strength against test temperature, stress–strain ----------
@@ -318,7 +324,20 @@ function adhGraphs(a) {
         { xlab: 'Cure temperature (°C)', ylab: 'Time (log scale)', logy: true, yfmt: fmtMin, yticks: [1, 10, 60, 600, 1440, 10080], H: 230 });
       g.add(leg, el('p', { class: 'note', text: `Data sheet table "typical times to minimum shear strength". ${cure.note || ''} Time to full properties is longer: follow the data sheet's recommended cure.` }), srcLine(SOURCES_A[cure.source]));
       kids.push(g.wrap);
-    } else if (hp && !hp.estimate && !ca) {
+    }
+    const bld = (C.build || {})[a.id];
+    if (bld) {
+      const g = graphBlock('Strength build-up with time at each cure temperature');
+      // colour follows temperature: one hue, darker = cooler (5-step ramp, spread evenly over the curves shown)
+      const n = bld.curves.length, ser = bld.curves.map((c, i) => ({ pts: c.pts, label: `${c.T} °C`, color: `var(--heat-${n === 1 ? 3 : 5 - Math.round(i * 4 / (n - 1))})` }));
+      const leg = U.lineChart(g.svg, ser, { xlab: 'Cure time (log scale)', ylab: '% of full strength', unit: '%', logx: true, xlo: 1, xhi: Math.max(...bld.curves.map(c => c.pts[c.pts.length - 1][0])) > 10080 ? 43200 : 10080,
+        xticks: [1, 5, 10, 30, 60, 180, 360, 1440, 4320, 10080, 43200], xfmt: m => ({ 1: '1 min', 5: '5 min', 10: '10 min', 30: '30 min', 60: '1h', 180: '3h', 360: '6h', 1440: '24h', 4320: '3d', 10080: '1wk', 43200: '1mth' })[m] || fmtMin(m), yfmt: v => `${fmt(v, 0)}%`,
+        ylo: 0, yhi: bld.ymax, H: 240, hlines: [{ y: 100, label: 'full room-temperature strength', color: 'var(--text-secondary)' }] });
+      g.add(leg || el('div', { class: 'legend th-legend' }, el('span', {}, el('i', { class: 'swatch', style: `border-color:${ser[0].color}` }), ser[0].label)),
+        el('p', { class: 'note', text: `Read from the data sheet's "cure speed vs time/temperature" graph by tracing the plotted lines (scripts/digitise_cure.py): approximate, good to a few % and about ±10% in time. Lap shears on ${bld.basis}. Over 100% means the heat cure ends stronger than the room-temperature reference.` }),
+        srcLine(SOURCES_A[bld.source]));
+      kids.push(g.wrap);
+    } else if (!cure && hp && !hp.estimate && !ca) {
       const T0 = tempOf(hp.conditions) ?? 23, t0 = hp.value * 60, temps = [10, 15, 23, 30, 40, 50, 60, 70, 80].filter(T => T >= 10);
       const g = graphBlock('Cure speed against temperature (estimate)');
       const leg = U.lineChart(g.svg, [{ pts: temps.map(T => [T, t0 * 2 ** (-(T - T0) / 10)]), label: 'estimated time to handling / fixture strength', dash: '6 4' }],
@@ -389,7 +408,16 @@ const plyState = {
   stack: store.get('ply.stack', null), sym: store.get('ply.sym', true),
   loads: store.get('ply.loads', { Nx: 100, Ny: 0, Nxy: 0, Mx: 0, My: 0, Mxy: 0 }),
   crit: store.get('ply.crit', 'tsaiwu'),
+  T: store.get('ply.T', 23),
 };
+// Hot properties: matrix-dominated lamina values fall as the temperature approaches Tg.
+// Chamis' empirical retention F = √((Tg − T)/(Tg − T0)), T0 = 23 °C, applied to E2, G12, Yt, Yc, S12 and Xc (matrix-supported).
+const plyTg = p => p.tgDry_C || p.custom?.resinObj?.tgOnsetMax_C || null;
+function retention(p, T) { const Tg = plyTg(p) || 120; return T <= 23 ? 1 : Math.sqrt(Math.max(0, (Tg - T) / (Tg - 23))); }
+function lamAt(p, T) {
+  const F = Math.max(0.02, retention(p, T)), L = p.lamina;
+  return { ...L, E2_GPa: L.E2_GPa * F, G12_GPa: L.G12_GPa * F, Yt_MPa: L.Yt_MPa * F, Yc_MPa: L.Yc_MPa * F, S12_MPa: L.S12_MPa * F, Xc_MPa: L.Xc_MPa * F };
+}
 const matById = id => PLIES.find(p => p.id === id);
 const shortName = p => p.custom ? p.custom.name : `${p.resinSystem} ${p.reinforcement.fibre} ${p.reinforcement.form.split(' ')[0]}`;
 
@@ -471,7 +499,7 @@ function analyse() {
   let z = -h / 2;
   for (const l of layers) {
     l.z0 = z; l.z1 = z + l.t; z = l.z1;
-    l.Q = Qmat(l.p.lamina); l.Qb = Qbar(l.Q, l.angle);
+    l.lam = lamAt(l.p, plyState.T); l.Q = Qmat(l.lam); l.Qb = Qbar(l.Q, l.angle);
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
       A[i][j] += l.Qb[i][j] * (l.z1 - l.z0);
       B[i][j] += l.Qb[i][j] * (l.z1 ** 2 - l.z0 ** 2) / 2;
@@ -505,7 +533,7 @@ function analyse() {
         const s1 = m * m * s[0] + n * n * s[1] + 2 * m * n * s[2];
         const s2 = n * n * s[0] + m * m * s[1] - 2 * m * n * s[2];
         const t12 = -m * n * s[0] + m * n * s[1] + (m * m - n * n) * s[2];
-        return { z: zz, s1, s2, t12, ...rf(l.p.lamina, s1, s2, t12) };
+        return { z: zz, s1, s2, t12, ...rf(l.lam, s1, s2, t12) };
       });
       l.worst = l.points.reduce((x, y) => (y.R < x.R ? y : x));
       if (!fpf || l.worst.R < fpf.R) fpf = { R: l.worst.R, layer: l, mode: l.worst.mode };
@@ -752,7 +780,9 @@ function savePly() { store.set('ply.stack', plyState.stack); store.set('ply.sym'
 function renderLoads() {
   const defs = [['Nx', 'Nx (N/mm)'], ['Ny', 'Ny (N/mm)'], ['Nxy', 'Nxy (N/mm)'], ['Mx', 'Mx (N·mm/mm)'], ['My', 'My (N·mm/mm)'], ['Mxy', 'Mxy (N·mm/mm)']];
   $('#ply-loads').replaceChildren(...defs.map(([k, lab]) => el('label', {}, lab, el('input', { type: 'number', inputmode: 'decimal', step: 'any', value: plyState.loads[k],
-    oninput: e => { plyState.loads[k] = e.target.value === '' ? 0 : +e.target.value; store.set('ply.loads', plyState.loads); renderPlyResults(); } }))));
+    oninput: e => { plyState.loads[k] = e.target.value === '' ? 0 : +e.target.value; store.set('ply.loads', plyState.loads); renderPlyResults(); } }))),
+    el('label', { class: 'ply-temp-in' }, 'Temperature (°C)', el('input', { type: 'number', inputmode: 'decimal', step: 'any', value: plyState.T,
+      oninput: e => { plyState.T = e.target.value === '' ? 23 : +e.target.value; store.set('ply.T', plyState.T); renderPlyResults(); } })));
 }
 
 function renderStack() {
@@ -801,6 +831,7 @@ function renderPlyResults() {
   const scaleTxt = r.fpf && Number.isFinite(r.fpf.R) ? `First-ply failure at ${fmt(r.fpf.R * (+L.Nx || 0))} N/mm Nx${+L.Ny ? `, ${fmt(r.fpf.R * L.Ny)} Ny` : ''}${+L.Nxy ? `, ${fmt(r.fpf.R * L.Nxy)} Nxy` : ''}` : '';
   tiles.replaceChildren(
     tile('Thickness', fmt(r.h, 3), 'mm', `${r.layers.length} plies`),
+    plyState.T > 23 ? tile('At temperature', fmt(plyState.T), '°C', `matrix properties ×${fmt(Math.min(...r.layers.map(l => retention(l.p, plyState.T))), 2)}`) : null,
     tile('Areal mass', massOk ? fmt(mass, 0) : '–', 'g/m²', massOk ? 'cured, estimated' : 'resin content not given for every ply'),
     tile('Ex', fmt(r.eng.Ex / 1000, 1), 'GPa', 'in-plane'),
     tile('Ey', fmt(r.eng.Ey / 1000, 1), 'GPa', 'in-plane'),
@@ -821,6 +852,19 @@ function renderPlyResults() {
   warn.textContent = notes.join('');
   renderPolar(r);
   renderPlyTable(r);
+  renderPlyTemp(r);
+}
+function renderPlyTemp(r) {
+  const box = $('#ply-temp'); if (!box || !window.CMS?.ui) return;
+  const U = window.CMS.ui, tgs = r.layers.map(l => plyTg(l.p)).filter(Boolean), Tg = tgs.length ? Math.min(...tgs) : 120, assumed = tgs.length < r.layers.length;
+  const T0 = plyState.T, pts = { Ex: [], Ey: [], Gxy: [] };
+  for (let T = 23; T <= Tg; T += Math.max(1, (Tg - 23) / 40)) { plyState.T = T; const q = analyse(); pts.Ex.push([T, q.eng.Ex / 1000]); pts.Ey.push([T, q.eng.Ey / 1000]); pts.Gxy.push([T, q.eng.Gxy / 1000]); }
+  plyState.T = T0;
+  const svg = sv('svg', { role: 'img', 'aria-label': 'Laminate stiffness against temperature' });
+  const leg = U.lineChart(svg, [{ pts: pts.Ex, label: 'Ex' }, { pts: pts.Ey, label: 'Ey' }, { pts: pts.Gxy, label: 'Gxy' }], { xlab: 'Temperature (°C)', ylab: 'Modulus (GPa)', unit: 'GPa', H: 200, ylo: 0, marks: [{ x: T0, label: `${fmt(T0)} °C` }] });
+  const F = Math.min(...r.layers.map(l => retention(l.p, T0)));
+  box.replaceChildren(el('h3', { class: 'th-sub', text: 'Stiffness against temperature' }), el('div', { class: 'chart-wrap' }, svg), leg || '',
+    el('p', { class: 'note', text: `${T0 > 23 ? `At ${fmt(T0)} °C the matrix-dominated properties are at ${fmt(F * 100, 0)}% of room temperature; the tiles and first-ply failure above use these hot values. ` : 'Set a temperature under Loads to see hot properties in the tiles and failure check. '}Knock-down F = √((Tg − T)/(Tg − 23)) (Chamis, empirical) on E2, G12, Yt, Yc, S12 and Xc, dry Tg ${fmt(Tg)} °C${assumed ? ' (120 °C assumed where a ply has no Tg)' : ''}. Fibre-dominated E1 and Xt are kept. Moisture lowers Tg further. An estimate: use hot/wet test data for design.` }));
 }
 
 function renderPolar(r) {

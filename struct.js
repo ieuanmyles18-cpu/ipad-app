@@ -110,32 +110,60 @@ function jointCard() {
 }
 
 // ---------- units ----------
+// Each unit: [name, factor to the base unit] or [name, toBase(v), fromBase(b)]. The first unit is the base.
+let ATM = 101325; // Pa, used by gauge and vacuum units (editable on the card)
+const lin = (k, off = 0) => [v => v * k + off, b => (b - off) / k];
 const UNITS = {
-  Length: [['mm', 1], ['m', 1000], ['µm', 0.001], ['in', 25.4], ['ft', 304.8], ['thou', 0.0254]],
-  Force: [['N', 1], ['kN', 1000], ['kgf', 9.80665], ['lbf', 4.448222], ['kip', 4448.222]],
-  Torque: [['N·m', 1], ['N·mm', 0.001], ['kgf·m', 9.80665], ['lbf·ft', 1.355818], ['lbf·in', 0.112985]],
-  'Pressure / stress': [['MPa', 1], ['bar', 0.1], ['kPa', 0.001], ['psi', 0.00689476], ['ksi', 6.89476], ['atm', 0.101325], ['inHg', 0.00338639], ['mbar', 0.0001]],
-  Mass: [['kg', 1], ['g', 0.001], ['lb', 0.45359237], ['oz', 0.0283495]],
-  'Areal mass': [['g/m²', 1], ['oz/yd²', 33.906], ['kg/m²', 1000], ['lb/ft²', 4882.43]],
-  Energy: [['J', 1], ['kJ', 1000], ['kWh', 3.6e6], ['Wh', 3600], ['BTU', 1055.06], ['ft·lbf', 1.355818], ['cal', 4.184]],
-  Power: [['W', 1], ['kW', 1000], ['hp (metric)', 735.499], ['hp (mech)', 745.7], ['BTU/h', 0.293071]],
-  'CTE': [['µm/m·K', 1], ['µin/in·°F', 1.8], ['1/K ×10⁻⁶', 1]],
-  Temperature: [['°C', 'C'], ['°F', 'F'], ['K', 'K']],
+  Length: [['mm', 1], ['cm', 10], ['m', 1000], ['km', 1e6], ['µm', 0.001], ['in', 25.4], ['thou (mil)', 0.0254], ['ft', 304.8], ['yd', 914.4], ['mile', 1609344]],
+  Area: [['mm²', 1], ['cm²', 100], ['m²', 1e6], ['in²', 645.16], ['ft²', 92903.04], ['yd²', 836127.4]],
+  Volume: [['mL (cm³)', 1], ['L', 1000], ['m³', 1e6], ['in³', 16.387064], ['ft³', 28316.85], ['US gal', 3785.412], ['UK gal', 4546.09], ['US fl oz', 29.5735]],
+  'Mass / weight': [['kg', 1], ['g', 0.001], ['mg', 1e-6], ['tonne', 1000], ['lb', 0.45359237], ['oz', 0.028349523], ['grain', 6.479891e-5], ['short ton (US)', 907.18474], ['long ton (UK)', 1016.0469], ['stone', 6.35029318]],
+  Force: [['N', 1], ['kN', 1000], ['MN', 1e6], ['kgf', 9.80665], ['tonne-force', 9806.65], ['lbf', 4.448222], ['kip', 4448.222], ['ozf', 0.2780139], ['UK ton-force', 9964.016]],
+  Torque: [['N·m', 1], ['N·mm', 0.001], ['kN·m', 1000], ['kgf·m', 9.80665], ['kgf·cm', 0.0980665], ['lbf·ft', 1.355818], ['lbf·in', 0.112985], ['ozf·in', 0.00706155]],
+  'Stress / pressure': [['MPa', 1], ['N/mm²', 1], ['GPa', 1000], ['kPa', 0.001], ['Pa', 1e-6], ['bar', 0.1], ['mbar', 1e-4], ['psi', 0.00689476], ['ksi', 6.89476], ['Msi', 6894.76], ['kgf/mm²', 9.80665], ['kgf/cm²', 0.0980665], ['tsi (UK ton/in²)', 15.444256], ['atm', 0.101325]],
+  'Vacuum / absolute pressure': [['mbar abs', 100], ['Pa abs', 1], ['kPa abs', 1000], ['bar abs', 1e5], ['Torr (mmHg)', 133.3224], ['inHg abs', 3386.389], ['psia', 6894.757], ['atm abs', 101325], ['micron (mTorr)', 0.1333224],
+    ['mbar gauge (− is vacuum)', v => ATM + v * 100, b => (b - ATM) / 100], ['bar gauge', v => ATM + v * 1e5, b => (b - ATM) / 1e5], ['kPa gauge', v => ATM + v * 1000, b => (b - ATM) / 1000], ['psig', v => ATM + v * 6894.757, b => (b - ATM) / 6894.757],
+    ['inHg vacuum (below atmosphere)', v => ATM - v * 3386.389, b => (ATM - b) / 3386.389], ['% vacuum', v => ATM * (1 - v / 100), b => (1 - b / ATM) * 100]],
+  Strain: [['µε (microstrain)', 1], ['mε', 1000], ['%', 1e4], ['mm/m', 1000], ['mm/mm (strain)', 1e6], ['in/in', 1e6], ['µin/in', 1]],
+  Temperature: [['°C', ...lin(1, 273.15)], ['K', 1], ['°F', v => (v + 459.67) / 1.8, b => b * 1.8 - 459.67], ['°R', 1 / 1.8]],
+  'Temperature difference': [['K (= °C step)', 1], ['°F step', 1 / 1.8]],
+  Density: [['g/cm³', 1], ['kg/m³', 0.001], ['g/L', 0.001], ['lb/in³', 27.679905], ['lb/ft³', 0.016018463], ['lb/US gal', 0.119826]],
+  'Areal mass': [['g/m²', 1], ['kg/m²', 1000], ['oz/yd²', 33.906], ['oz/ft²', 305.15], ['lb/ft²', 4882.43]],
+  Speed: [['m/s', 1], ['m/min', 1 / 60], ['mm/min', 1 / 60000], ['km/h', 1 / 3.6], ['mph', 0.44704], ['ft/min (SFM)', 0.00508], ['in/min (IPM)', 0.0254 / 60], ['knot', 0.514444]],
+  'Rotational speed': [['rpm', 1], ['rev/s (Hz)', 60], ['rad/s', 60 / (2 * Math.PI)], ['deg/s', 1 / 6]],
+  Angle: [['degree', 1], ['radian', 180 / Math.PI], ['mrad', 0.18 / Math.PI], ['arcminute', 1 / 60], ['arcsecond', 1 / 3600], ['gradian', 0.9], ['mm/m slope', v => Math.atan(v / 1000) * 180 / Math.PI, b => Math.tan(b * Math.PI / 180) * 1000]],
+  Energy: [['J', 1], ['kJ', 1000], ['MJ', 1e6], ['Wh', 3600], ['kWh', 3.6e6], ['cal', 4.184], ['kcal', 4184], ['BTU', 1055.056], ['ft·lbf', 1.355818], ['therm', 1.05506e8]],
+  Power: [['W', 1], ['kW', 1000], ['hp (metric)', 735.499], ['hp (mech)', 745.7], ['BTU/h', 0.293071], ['ft·lbf/s', 1.355818], ['kcal/h', 1.163]],
+  Flow: [['L/min', 1], ['L/s', 60], ['m³/h', 1000 / 60], ['US gal/min', 3.785412], ['UK gal/min', 4.54609], ['cfm (ft³/min)', 28.316847], ['mL/min', 0.001]],
+  'Viscosity (dynamic)': [['mPa·s', 1], ['cP', 1], ['Pa·s', 1000], ['P (poise)', 100]],
+  'Thermal conductivity': [['W/m·K', 1], ['BTU/h·ft·°F', 1.730735], ['BTU·in/h·ft²·°F', 0.1442279], ['cal/s·cm·°C', 418.4]],
+  'Heat transfer coefficient': [['W/m²·K', 1], ['BTU/h·ft²·°F', 5.678263], ['kcal/h·m²·°C', 1.163]],
+  'Heat flux / power density': [['W/m²', 1], ['W/cm²', 1e4], ['kW/m²', 1000], ['W/in²', 1550.003], ['BTU/h·ft²', 3.154591]],
+  'Spring rate / stiffness': [['N/mm', 1], ['kN/m', 1], ['N/m', 0.001], ['kN/mm', 1000], ['lbf/in', 0.17512685], ['kgf/mm', 9.80665]],
+  'Second moment of area': [['mm⁴', 1], ['cm⁴', 1e4], ['m⁴', 1e12], ['in⁴', 416231.4]],
+  'Fracture toughness': [['MPa√m', 1], ['ksi√in', 1.098843], ['N/mm^1.5', 0.0316228]],
+  CTE: [['µm/m·K', 1], ['1/K ×10⁻⁶', 1], ['µin/in·°F', 1.8], ['1/°F ×10⁻⁶', 1.8]],
 };
-const toC = (v, u) => u === 'C' ? v : u === 'F' ? (v - 32) / 1.8 : v - 273.15, fromC = (c, u) => u === 'C' ? c : u === 'F' ? c * 1.8 + 32 : c + 273.15;
+const toBase = (u, v) => typeof u[1] === 'function' ? u[1](v) : v * u[1], fromBase = (u, b) => typeof u[1] === 'function' ? u[2](b) : b / u[1];
 function unitsCard() {
-  const st = state('st.units', { cat: 'Length', v: 1, from: 'in' });
-  const cat = sel(st.cat, Object.keys(UNITS).map(k => [k, k])), v = num(st.v), from = el('select'), out = el('div');
+  const st = state('st.units', { cat: 'Length', v: 1, from: 'in', atm: 1013.25 });
+  if (!UNITS[st.cat]) st.cat = 'Length';
+  const cat = sel(st.cat, Object.keys(UNITS).map(k => [k, k])), v = num(st.v), from = el('select'), atm = num(st.atm, { min: 500, max: 1100 }), atmBox = field('Atmospheric pressure (mbar)', atm, 'for gauge and vacuum units; 1013.25 standard'), out = el('div');
   function opts() { const list = UNITS[st.cat]; if (!list.some(u => u[0] === st.from)) st.from = list[0][0]; from.replaceChildren(...list.map(([u]) => U.opt(u, u, u === st.from))); }
+  const show = y => !Number.isFinite(y) ? '–' : Math.abs(y) >= 1e9 || (Math.abs(y) < 1e-5 && y !== 0) ? y.toExponential(5) : Number(y.toPrecision(7)).toLocaleString('en-GB', { maximumFractionDigits: 8 });
   function render() {
-    const list = UNITS[st.cat], f = list.find(u => u[0] === st.from) || list[0], x = +st.v;
-    out.replaceChildren(tiles(list.filter(u => u !== f).map(([u, k]) => { const y = st.cat === 'Temperature' ? fromC(toC(x, f[1]), k) : x * f[1] / k; return tile(u, fmt(y, Math.abs(y) < 1 ? 5 : Math.abs(y) < 100 ? 4 : 2), ''); })));
+    ATM = (+st.atm || 1013.25) * 100;
+    atmBox.hidden = st.cat !== 'Vacuum / absolute pressure';
+    const list = UNITS[st.cat], f = list.find(u => u[0] === st.from) || list[0], b = toBase(f, +st.v);
+    out.replaceChildren(tiles(list.filter(u => u !== f).map(u => tile(u[0], show(fromBase(u, b)), ''))),
+      st.cat === 'Vacuum / absolute pressure' ? note(`Absolute ${fmt(b / 100, 1)} mbar = ${fmt((ATM - b) / 100, 1)} mbar below atmosphere. A vacuum bag at full vacuum applies about 1 bar (0.1 MPa, 14.7 psi) of consolidation pressure; an autoclave adds its gauge pressure to that.`) : null);
   }
   cat.addEventListener('change', () => { st.cat = cat.value; opts(); store.set('st.units', st); render(); });
   from.addEventListener('change', () => { st.from = from.value; store.set('st.units', st); render(); });
   v.addEventListener('input', () => { st.v = v.value; store.set('st.units', st); render(); });
+  atm.addEventListener('input', () => { st.atm = atm.value; store.set('st.units', st); render(); });
   opts(); render();
-  return card('Unit converter', '', controls(field('Quantity', cat), field('Value', v), field('From', from)), out);
+  return card('Unit converter', `${Object.keys(UNITS).length} quantities`, controls(field('Quantity', cat), field('Value', v), field('From', from), atmBox), out);
 }
 // approx. conversion for steels (ISO 18265 / ASTM E140 style): HV, HB, HRC, Rm MPa
 const HARD = [[100, 95, null, 320], [120, 114, null, 385], [140, 133, null, 450], [160, 152, null, 510], [180, 171, null, 575], [200, 190, null, 640], [220, 209, null, 705], [240, 228, 20.3, 770], [260, 247, 24, 835], [280, 266, 27.1, 900],
