@@ -1,7 +1,7 @@
 {
-  "name": "Engineering Material Selector",
-  "short_name": "Materials",
-  "description": "Compare structural adhesives and build prepreg ply stacks from supplier data.",
+  "name": "The Engineer Handbook",
+  "short_name": "Handbook",
+  "description": "A digital engineering black book: composite, mechanical and electrical data, calculators and glossary.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

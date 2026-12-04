@@ -1,6 +1,6 @@
-# Engineering Material Selector
+# The Engineer Handbook
 
-A dark-themed web app (opens on Composite → Tooling fits) for composite and mechanical engineers, made for the iPad (works on any browser).
+A digital engineering black book: reference data, calculators and a glossary for composite, mechanical and electrical engineers. A dark-themed web app made for the iPad (works on any browser).
 
 - **Adhesives**: compare up to three structural adhesives (3M Scotch-Weld, Huntsman Araldite, Henkel Loctite, including cyanoacrylates) on a
   pentagon of lap shear, peel, elongation, cure speed and heat resistance (Tg); rank them by your own priorities.

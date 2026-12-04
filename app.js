@@ -1,4 +1,4 @@
-/* Composite Material Selector - no build step, no dependencies.
+/* The Engineer Handbook - no build step, no dependencies.
    Data: data/adhesives.json, data/prepregs.json (values transcribed from supplier data sheets). */
 (() => {
 'use strict';
