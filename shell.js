@@ -26,12 +26,14 @@ function buildIndex() {
   const T = window.THERM;
   if (T) for (const m of T.mats()) idx.push({ t: m.name, sub: `${m.group} · CTE ${fmt(m.cte, 1)} µm/m·K`, view: m.group === 'Tooling board' || /tool|bush|invar|cfrp|gfrp|graphite|nickel/i.test(m.id) ? 'tooling' : 'materials' });
   idx.push({ t: 'Data checks', sub: 'How each data set has been verified', open: openChecks });
+  const G = window.CMS.glossary;
+  if (G) for (const g of G.terms()) idx.push({ t: g.t, sub: `Glossary · ${g.full ? g.full + ' · ' : ''}${g.sec === 'general' ? 'general' : g.sec}`, open: () => { $('#sheet').close(); G.show(g); } });
   if (T) for (const a of T.adhesives()) idx.push({ t: `${a.brand} ${a.product}${a.variant ? ' ' + a.variant : ''}`, sub: `Adhesive · ${a.chemistry || ''}`, view: 'adhesives' });
   for (const r of $$('#cat-resins tbody tr')) { const c = r.children; if (c.length > 1) idx.push({ t: `${c[0].textContent} ${c[1].textContent}`, sub: 'Resin system', view: 'catalog' }); }
   return idx;
 }
 function openSearch() {
-  const idx = buildIndex(), input = el('input', { type: 'search', placeholder: 'Search tabs, calculators, materials, adhesives, resins', autocomplete: 'off' }), list = el('ul', { class: 'list search-list' });
+  const idx = buildIndex(), input = el('input', { type: 'search', placeholder: 'Search tabs, calculators, materials, adhesives, resins, glossary terms', autocomplete: 'off' }), list = el('ul', { class: 'list search-list' });
   const render = () => {
     const q = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const hits = (q.length ? idx.filter(i => q.every(w => (i.t + ' ' + i.sub).toLowerCase().includes(w))) : idx.filter(i => !i.node && /tab$/.test(i.sub))).slice(0, 60);
@@ -133,6 +135,7 @@ const CHECKS = [
   ['unverified', 'Hardness conversion table', 'Approximate ISO 18265 / ASTM E140 values for steels, entered without the standard to hand.'],
   ['guide', 'CNC cutting data', 'Typical starting values for good carbide tooling from general handbook ranges: the tool maker\'s data take precedence.'],
   ['guide', 'Heater element alloys, tool thermal properties', 'Typical handbook values; supplier resistance–temperature tables are more accurate.'],
+  ['guide', 'Glossary', 'Short working definitions written for this app, not quoted from standards. Where a standard defines a term (ASME Y14.5, BS 7671, AS9102), the standard governs.'],
   ['model', 'Cure lag, blanket power, spring-in, PID, hot laminate properties', 'Simplified engineering models for planning. Each card states its assumptions.'],
 ];
 const CHECK_LABEL = { verified: 'Verified', sourced: 'Sourced', partial: 'Partly verified', unverified: 'Not verified', guide: 'Typical values', model: 'Model / estimate' };

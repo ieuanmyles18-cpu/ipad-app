@@ -61,7 +61,7 @@ document.addEventListener('scroll', hideTip, { passive: true });
 
 // ---------- tabs ----------
 const tabs = document.querySelectorAll('.tabs button');
-const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'units', 'cnc'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams'] };
+const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate', 'glc'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'units', 'cnc', 'glm'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams', 'gle'] };
 let mode = MODES[store.get('mode')] ? store.get('mode') : 'composite';
 function setView(v) {
   tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));

@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <script>window.__errs=[];addEventListener("error",function(e){__errs.push(e.message+" ("+String(e.filename||"").split("/").pop()+":"+e.lineno+")")});</script>
-<link rel="stylesheet" href="styles.css?v=21">
+<link rel="stylesheet" href="styles.css?v=24">
 </head>
 <body>
 <header class="topbar">
@@ -21,7 +21,7 @@
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,3 28.4,12 23.6,26.5 8.4,26.5 3.6,12" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="16,9 23,14 20,22 12,22 9,14" fill="currentColor" opacity=".35"/></svg>
     <div>
       <h1>Engineering Material Selector</h1>
-      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v21</span></p>
+      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v24</span></p>
     </div>
   </div>
   <div class="navs">
@@ -35,18 +35,21 @@
       <button role="tab" data-view="tooling" data-mode="composite" aria-selected="false">Tooling fits</button>
       <button role="tab" data-view="process" data-mode="composite" aria-selected="false">Cure &amp; heat</button>
       <button role="tab" data-view="laminate" data-mode="composite" aria-selected="false">Laminate</button>
+      <button role="tab" data-view="glc" data-mode="composite" aria-selected="false">Glossary</button>
       <button role="tab" data-view="fasteners" data-mode="mechanical" aria-selected="false" hidden>Fasteners</button>
       <button role="tab" data-view="materials" data-mode="mechanical" aria-selected="false" hidden>Materials</button>
       <button role="tab" data-view="toolkit" data-mode="mechanical" aria-selected="false" hidden>Toolkit</button>
       <button role="tab" data-view="struct" data-mode="mechanical" aria-selected="false" hidden>Beams &amp; joints</button>
       <button role="tab" data-view="units" data-mode="mechanical" aria-selected="false" hidden>Units</button>
       <button role="tab" data-view="cnc" data-mode="mechanical" aria-selected="false" hidden>CNC</button>
+      <button role="tab" data-view="glm" data-mode="mechanical" aria-selected="false" hidden>Glossary</button>
       <button role="tab" data-view="ebasics" data-mode="electrical" aria-selected="false" hidden>Basics</button>
       <button role="tab" data-view="heaters" data-mode="electrical" aria-selected="false" hidden>Heating elements</button>
       <button role="tab" data-view="cables" data-mode="electrical" aria-selected="false" hidden>Wire &amp; cable</button>
       <button role="tab" data-view="power" data-mode="electrical" aria-selected="false" hidden>Power</button>
       <button role="tab" data-view="sensors" data-mode="electrical" aria-selected="false" hidden>Sensors &amp; control</button>
       <button role="tab" data-view="diagrams" data-mode="electrical" aria-selected="false" hidden>Diagrams</button>
+      <button role="tab" data-view="gle" data-mode="electrical" aria-selected="false" hidden>Glossary</button>
     </nav>
   </div>
 </header>
@@ -199,18 +202,22 @@
   <section id="view-sensors" class="view tool" data-view="sensors" hidden></section>
   <section id="view-diagrams" class="view tool" data-view="diagrams" hidden></section>
   <section id="view-cnc" class="view tool" data-view="cnc" hidden></section>
+  <section id="view-glc" class="view tool" data-view="glc" hidden></section>
+  <section id="view-glm" class="view tool" data-view="glm" hidden></section>
+  <section id="view-gle" class="view tool" data-view="gle" hidden></section>
 </main>
 
 <dialog id="sheet"><div class="sheet-body"><button class="close" id="sheet-close" aria-label="Close">✕</button><div id="sheet-content"></div></div></dialog>
 <div id="tip" class="tip" role="status" hidden></div>
-<script src="app.js?v=21"></script>
-<script src="kit.js?v=21"></script>
-<script src="mech.js?v=21"></script>
-<script src="thermal.js?v=21"></script>
-<script src="electrical.js?v=21"></script>
-<script src="process.js?v=21"></script>
-<script src="cnc.js?v=21"></script>
-<script src="struct.js?v=21"></script>
-<script src="shell.js?v=21"></script>
+<script src="app.js?v=24"></script>
+<script src="kit.js?v=24"></script>
+<script src="mech.js?v=24"></script>
+<script src="thermal.js?v=24"></script>
+<script src="electrical.js?v=24"></script>
+<script src="process.js?v=24"></script>
+<script src="cnc.js?v=24"></script>
+<script src="struct.js?v=24"></script>
+<script src="glossary.js?v=24"></script>
+<script src="shell.js?v=24"></script>
 </body>
 </html>
