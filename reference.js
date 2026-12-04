@@ -5,7 +5,7 @@ const { el, sv, fmt, store } = window.CMS;
 const U = window.CMS.ui;
 const $ = s => document.querySelector(s);
 const INK = 'var(--text-primary)', DIM = 'var(--text-secondary)';
-const VIEW = { composite: 'refc', mechanical: 'refm', electrical: 'refe' };
+const VIEW = { composite: 'refc', mechanical: 'refm', electrical: 'refe', aero: 'refa' };
 const norm = s => String(s).toLowerCase();
 
 // ---------- generic pieces ----------
@@ -349,12 +349,39 @@ function fastenerInstallCard() {
 }
 
 // ---------- fault finding ----------
+// ---------- moisture and temperature in bonding ----------
+function bondEnvCard() {
+  const st = U.state('ref.benv', { T: 21, RH: 60, Ts: 17, tg: 120, m: 1.0, svc: 70, shop: 18 });
+  const I = { T: U.num(st.T), RH: U.num(st.RH, { min: 1, max: 100 }), Ts: U.num(st.Ts), tg: U.num(st.tg), m: U.sel(st.m, [[0.2, 'Dry (desiccated) ≈ 0.2%'], [0.6, 'Indoor, 50% RH ≈ 0.6%'], [1.0, 'Humid shop / outdoor ≈ 1%'], [2.0, '85% RH saturated ≈ 2%'], [3.0, 'Water immersion ≈ 3%']]), svc: U.num(st.svc), shop: U.num(st.shop) };
+  const out = el('div');
+  function render() {
+    const g = Math.log(st.RH / 100) + 17.62 * st.T / (243.12 + st.T), Td = 243.12 * g / (17.62 - g), margin = st.Ts - Td;
+    const wet = st.tg - 17 * st.m, tgm = wet - st.svc, slow = 2 ** ((23 - st.shop) / 10);
+    out.replaceChildren(U.tiles(U.tile('Dew point', fmt(Td, 1), '°C', `air ${st.T} °C at ${st.RH}% RH`), U.tile('Surface above dew point', fmt(margin, 1), '°C', margin >= 3 ? 'OK to bond (≥ 3 °C)' : 'condensation risk'),
+      U.tile('Estimated wet Tg', fmt(wet, 0), '°C', `dry ${st.tg} °C − ≈17 °C per 1% moisture`), U.tile('Hot/wet margin', fmt(tgm, 0), '°C', 'wet Tg − service temperature; aim ≥ 20–30 °C'),
+      U.tile('Cure time at shop temperature', '×' + fmt(slow, slow < 10 ? 1 : 0), '', `vs 23 °C (time roughly doubles per 10 °C colder)`)),
+      margin < 3 ? U.verdict(margin <= 0 ? 'The surface is at or below the dew point: water is condensing on it now. Do not bond.' : 'Less than 3 °C above the dew point: warm the parts or dry the air before bonding.', margin <= 0 ? 'bad' : 'warn') : null,
+      tgm < 20 ? U.verdict(tgm < 0 ? 'Service temperature is above the estimated wet Tg: the adhesive will be soft and weak hot/wet.' : 'Less than 20 °C between the wet Tg and service temperature: expect a large hot/wet strength loss.', tgm < 0 ? 'bad' : 'warn') : null,
+      st.shop < 15 ? U.verdict('Below about 15 °C many room-temperature epoxies stop curing properly: heat the joint or post-cure.', 'warn') : null);
+  }
+  U.bind('ref.benv', st, I, render); render();
+  return U.card('Moisture and temperature in bonding', 'dew point, hot/wet Tg, cold cure', U.controls(U.field('Air temperature (°C)', I.T), U.field('Relative humidity (%)', I.RH), U.field('Part surface temperature (°C)', I.Ts, 'IR thermometer'), U.field('Adhesive dry Tg (°C)', I.tg, 'from the data sheet'), U.field('Moisture condition', I.m), U.field('Max service temperature (°C)', I.svc), U.field('Shop / cure temperature (°C)', I.shop, 'for RT-cure adhesives')), out,
+    el('ul', { class: 'ref-ul' }, [
+      'Condensation: parts brought from a cold store or vehicle, or adhesive taken from a freezer, collect water until they warm above the dew point. Leave sealed bags closed until at room temperature.',
+      'Composite parts absorb water from the air. In a hot cure it turns to steam at the bond face and causes porosity: dry the parts first and bond soon after.',
+      'Absorbed water lowers the adhesive Tg and its hot strength (plasticisation). Check data sheets for hot/wet values, not only room-temperature dry values.',
+      'Strength falls steadily as temperature approaches Tg; above Tg the adhesive is rubbery. Thermal cycling and humidity together are the hardest test for a bond.',
+      'Typical shop limits for structural bonding: 18–27 °C and below 60–65% RH. Check your process specification.'].map(t => el('li', { text: t }))),
+    U.note('Dew point from the Magnus formula. The wet Tg and cure-time rules are rules of thumb for epoxies; use the adhesive data sheet and your process specification for real limits.'));
+}
+
 function troubleCard(sec, items) {
   const mine = items.filter(i => i.sec === sec), areas = [...new Set(mine.map(i => i.area))];
   const st = U.state('ref.tr.' + sec, { a: areas[0] }), list = el('div');
   const draw = () => { store.set('ref.tr.' + sec, st);
     list.replaceChildren(...mine.filter(i => i.area === st.a).map(i => el('details', { class: 'tr' }, el('summary', { text: i.problem }),
-      el('div', { class: 'tr-cols' }, el('div', {}, el('h4', { text: 'Likely causes' }), el('ul', {}, i.causes.map(c => el('li', { text: c })))), el('div', {}, el('h4', { text: 'What to do' }), el('ul', {}, i.fixes.map(c => el('li', { text: c })))))))); };
+      el('div', { class: 'tr-cols' }, el('div', {}, el('h4', { text: 'Likely causes' }), el('ul', {}, i.causes.map(c => el('li', { text: c })))), el('div', {}, el('h4', { text: 'What to do' }), el('ul', {}, i.fixes.map(c => el('li', { text: c }))))),
+      i.env ? el('div', { class: 'tr-env' }, el('h4', {}, el('span', { class: 'tr-ico', 'aria-hidden': 'true', text: '💧🌡' }), 'Moisture and temperature'), el('ul', {}, i.env.map(c => el('li', { text: c })))) : null))); };
   draw();
   return U.card('Fault finding', 'common problems, causes and fixes', areas.length > 1 ? U.chips(st, 'a', areas.map(a => [a, a]), draw) : null, list,
     U.note('General practice, as a starting point: the process specification and equipment manuals take precedence.'));
@@ -378,7 +405,9 @@ Promise.all(['data/reference.json', 'data/formulas.json', 'data/troubleshoot.jso
     col(tableGroup('Cable colours', 'UK, EU, US, DC, control', [t('colours')], 'colours'), tableGroup('Component markings', 'capacitor and resistor codes', [t('cap-codes')], 'marks'), decoderCard(), tableGroup('Connector pinouts', 'sensors, Ethernet, serial, USB, mains', [t('pinouts')], 'pins'))));
   $('#view-refc').replaceChildren(el('div', { class: 'tk-grid' },
     col(formulaCard('composite', F), plyNotationCard(), U.card('Warp clock', 'ply orientation convention', el('div', { class: 'chart-wrap' }, warpClockSvg())), troubleCard('composite', Tr.items)),
-    col(bagCard(), cureProfileCard(), galvanicCard(R.galvanic, { a: 0, b: 13, env: '0.15' }, 'ref.galvc'))));
+    col(bondEnvCard(), bagCard(), cureProfileCard(), galvanicCard(R.galvanic, { a: 0, b: 13, env: '0.15' }, 'ref.galvc'))));
+  const ac = window.CMS.aero?.refCards() || [];
+  $('#view-refa')?.replaceChildren(el('div', { class: 'tk-grid' }, col(formulaCard('aero', F), troubleCard('aero', Tr.items)), col(...ac)));
   const units = $('#view-units'); if (units) units.prepend(quickCard());
   window.CMS.reference = { tables: T, formulas: F, trouble: Tr.items };
 }).catch(e => { (window.__errs = window.__errs || []).push('Reference: ' + e.message); });

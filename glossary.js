@@ -3,8 +3,8 @@
 (() => {
 const { el, store, showTip, hideTip } = window.CMS;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const VIEW = { composite: 'glc', mechanical: 'glm', electrical: 'gle' };
-const SEC_NAME = { composite: 'Composite', mechanical: 'Mechanical', electrical: 'Electrical', general: 'General engineering & quality' };
+const VIEW = { composite: 'glc', mechanical: 'glm', electrical: 'gle', aero: 'gla' };
+const SEC_NAME = { composite: 'Composite', mechanical: 'Mechanical', electrical: 'Electrical', aero: 'Aerodynamics', general: 'General engineering & quality' };
 let TERMS = [], BASE = [];
 
 const modeNow = () => Object.keys(VIEW).find(m => $(`.modes [data-mode=${m}]`)?.getAttribute('aria-pressed') === 'true' || $(`.modes [data-mode=${m}]`)?.getAttribute('aria-selected') === 'true')
@@ -115,7 +115,9 @@ function link() {
       frag.append(s.slice(i, at), el('abbr', { class: 'gl', tabindex: 0, 'data-t': m[2], title: t.full || t.def, text: m[2] }));
       i = at + m[2].length;
     }
-    frag.append(s.slice(i)); n.replaceWith(frag);
+    frag.append(s.slice(i));
+    // a label laid out as a grid would put each piece on its own row: keep the linked text together in one span
+    if (n.parentElement.matches('.field, .tile .k, .tile .d')) { const sp = document.createElement('span'); sp.append(frag); n.replaceWith(sp); } else n.replaceWith(frag);
   }
   busy = false;
 }

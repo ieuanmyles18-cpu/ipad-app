@@ -116,6 +116,52 @@ electrical | Electronics | LED series resistor | R = (Vs − Vf) / If | |
 electrical | Electronics | Rectifier ripple | ΔV ≈ I / (2·f·C) | full-wave |
 electrical | Electronics | Battery runtime | t = C·DoD·V·η / P | |
 electrical | Electronics | Decibels | dB = 20·log10(V2/V1) = 10·log10(P2/P1) | |
+aero | Atmosphere | ISA temperature (troposphere) | T = 288.15 − 0.0065·h | h in m, T in K | to 11 km
+aero | Atmosphere | ISA pressure (troposphere) | p = 101325·(T / 288.15)^5.2559 | | to 11 km
+aero | Atmosphere | Ideal gas density | ρ = p / (R·T) | R = 287.05 J/(kg·K) |
+aero | Atmosphere | Speed of sound | a = √(γ·R·T) | γ = 1.4 for air | 340.3 m/s at 15 °C
+aero | Atmosphere | Sutherland viscosity | μ = 1.458×10⁻⁶·T^1.5 / (T + 110.4) | T in K → Pa·s |
+aero | Airspeed | Dynamic pressure | q = ½·ρ·V² | |
+aero | Airspeed | Mach number | M = V / a | |
+aero | Airspeed | TAS from EAS | V_TAS = V_EAS / √σ | σ = ρ / ρ0 |
+aero | Airspeed | Pitot (incompressible) | V = √(2·Δp / ρ) | Δp total − static | below about Mach 0.3
+aero | Airspeed | Impact pressure (subsonic) | qc = p·[(1 + 0.2·M²)^3.5 − 1] | |
+aero | Airspeed | Reynolds number | Re = ρ·V·L / μ = V·L / ν | L chord or length |
+aero | Lift & drag | Lift | L = q·S·CL | S wing area |
+aero | Lift & drag | Drag | D = q·S·CD | |
+aero | Lift & drag | Drag polar | CD = CD0 + CL² / (π·e·AR) | e Oswald factor |
+aero | Lift & drag | Induced drag coefficient | CDi = CL² / (π·e·AR) | |
+aero | Lift & drag | Best lift-to-drag | (L/D)max = ½·√(π·e·AR / CD0) | | where CD0 = CDi
+aero | Lift & drag | Minimum-drag speed | V_md = √(2W / (ρ·S)) · (k / CD0)^¼ | k = 1/(π·e·AR) |
+aero | Lift & drag | Thin aerofoil lift slope | a0 = 2π per rad ≈ 0.11 per ° | |
+aero | Lift & drag | Finite wing lift slope | a = a0 / (1 + a0 / (π·e·AR)) | a0 per rad | straight wing, low speed
+aero | Lift & drag | Laminar skin friction | Cf = 1.328 / √Re | flat plate |
+aero | Lift & drag | Turbulent skin friction | Cf = 0.455 / (log10 Re)^2.58 | flat plate |
+aero | Wing geometry | Aspect ratio | AR = b² / S | b span |
+aero | Wing geometry | Taper ratio | λ = c_tip / c_root | |
+aero | Wing geometry | Mean aerodynamic chord | MAC = ⅔·c_root·(1 + λ + λ²) / (1 + λ) | | straight-tapered wing
+aero | Wing geometry | Spanwise MAC position | y = (b/6)·(1 + 2λ) / (1 + λ) | from centreline |
+aero | Wing geometry | Wing loading | W/S | N/m² or kg/m² |
+aero | Propulsion | Propeller thrust | T = CT·ρ·n²·D⁴ | n rev/s, D m |
+aero | Propulsion | Propeller power | P = CP·ρ·n³·D⁵ | |
+aero | Propulsion | Advance ratio | J = V / (n·D) | |
+aero | Propulsion | Propeller efficiency | η = J·CT / CP = T·V / P | |
+aero | Propulsion | Ideal hover power | P = T·√(T / (2·ρ·A)) | A disc area | momentum theory
+aero | Propulsion | Figure of merit | FM = P_ideal / P_actual | | 0.55–0.75
+aero | Propulsion | Jet thrust | T = ṁ·(Ve − V0) + (pe − p0)·Ae | |
+aero | Propulsion | Propulsive efficiency | ηp = 2 / (1 + Ve / V0) | |
+aero | Propulsion | Rocket equation | Δv = Isp·g0·ln(m0 / mf) | |
+aero | Performance | Stall speed | Vs = √(2W / (ρ·S·CLmax)) | |
+aero | Performance | Load factor in a level turn | n = 1 / cos φ | φ bank angle |
+aero | Performance | Turn radius | R = V² / (g·tan φ) | |
+aero | Performance | Turn rate | ω = g·tan φ / V | rad/s |
+aero | Performance | Rate of climb | RoC = (P_avail − P_req) / W | |
+aero | Performance | Glide distance | d = h·(L/D) | still air |
+aero | Performance | Take-off ground roll | s ≈ 1.44·W² / (g·ρ·S·CLmax·T) | | first estimate
+aero | Performance | Breguet range (propeller) | R = (ηp / (g·c))·(L/D)·ln(W0 / W1) | c fuel per power per time |
+aero | Performance | Breguet range (jet) | R = (V / (g·ct))·(L/D)·ln(W0 / W1) | ct fuel per thrust per time |
+aero | Performance | Electric range | R = E·η·(L/D) / (m·g) | E battery energy (J) |
+aero | Performance | Manoeuvring speed | VA = Vs·√n_max | |
 '''
 F = []
 for ln in SRC.strip().splitlines():

@@ -1,6 +1,6 @@
 // Offline cache. Bump VERSION when files change so iPads pick up the new data.
-const VERSION = 'cms-v30';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'mech.js', 'thermal.js', 'electrical.js', 'kit.js', 'process.js', 'struct.js', 'cnc.js', 'symbols.js', 'reference.js', 'glossary.js', 'shell.js', 'book.js', 'manifest.webmanifest',
+const VERSION = 'cms-v33';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'mech.js', 'thermal.js', 'electrical.js', 'kit.js', 'process.js', 'struct.js', 'cnc.js', 'aero.js', 'symbols.js', 'reference.js', 'glossary.js', 'shell.js', 'book.js', 'sketch.js', 'manifest.webmanifest',
   'data/adhesives.json', 'data/prepregs.json', 'data/fasteners.json', 'data/materials.json', 'data/tooling.json', 'data/adhesive_curves.json', 'data/glossary.json', 'data/reference.json', 'data/formulas.json', 'data/troubleshoot.json', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

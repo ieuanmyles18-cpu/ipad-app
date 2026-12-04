@@ -36,6 +36,16 @@ const ROOT = path.resolve(__dirname, '..');
   ok('Pt100 at 120 °C (Ω)', await tileVal('sensors', 'Resistance'), 146.068, 1e-4);
   { const v = await tileVal('sensors', 'EMF (0 °C reference)'), d = Math.abs(v - 4.920), good = d < 0.02; if (!good) fail++; console.log(good ? 'OK  ' : 'FAIL', 'Type K EMF at 120 °C', v, `mV vs NIST 4.920 (${(d / 0.0407).toFixed(2)} °C, limit 0.5 °C)`); }
   await p.locator('button[data-view=heaters]').click();
+  // ISA against the standard table (ICAO / ISO 2533, geopotential altitude)
+  const isa = (h, k) => p.evaluate(([h, k]) => window.CMS.aero.isa(h)[k], [h, k]);
+  ok('ISA 0 m pressure (Pa)', await isa(0, 'p'), 101325); ok('ISA 0 m density', await isa(0, 'rho'), 1.225, 1e-4); ok('ISA 0 m speed of sound', await isa(0, 'a'), 340.294, 1e-5);
+  ok('ISA 5000 m temperature (K)', await isa(5000, 'T'), 255.65); ok('ISA 5000 m pressure (Pa)', await isa(5000, 'p'), 54019.9, 1e-4); ok('ISA 5000 m density', await isa(5000, 'rho'), 0.73612, 1e-4);
+  ok('ISA 11000 m pressure (Pa)', await isa(11000, 'p'), 22632.1, 1e-4); ok('ISA 20000 m pressure (Pa)', await isa(20000, 'p'), 5474.89, 1e-4);
+  await p.click('.modes [data-mode=aero]'); await p.locator('button[data-view=perf]').click();
+  ok('Stall 750 kg, 11 m², CLmax 1.4 (kt)', await tileVal('perf', 'Stall, clean'), 54.29, 2e-3);
+  ok('Turn radius 100 kt, 30° (m)', await tileVal('perf', 'Turn radius'), 467.1, 2e-3);
+  await p.locator('button[data-view=thrust]').click();
+  ok('Hover induced velocity 1.6 kg quad 10 in (m/s)', await tileVal('thrust', 'Induced velocity'), 5.6, 1e-2);
   console.log(errs.length ? `PAGE ERRORS: ${errs.join(' | ')}` : 'no page errors'); if (errs.length) fail++;
   await b.close(); console.log(fail ? `${fail} FAILED` : 'all passed'); process.exit(fail ? 1 : 0);
 })();

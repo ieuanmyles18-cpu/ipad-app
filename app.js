@@ -61,7 +61,7 @@ document.addEventListener('scroll', hideTip, { passive: true });
 
 // ---------- tabs ----------
 const tabs = document.querySelectorAll('.tabs button');
-const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate', 'refc', 'glc'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'units', 'cnc', 'refm', 'glm'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams', 'refe', 'gle'] };
+const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate', 'refc', 'glc'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'units', 'cnc', 'refm', 'glm'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams', 'refe', 'gle'], aero: ['atmos', 'wing', 'thrust', 'perf', 'refa', 'gla'] };
 let mode = MODES[store.get('mode')] ? store.get('mode') : 'composite';
 function setView(v) {
   tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
@@ -78,8 +78,50 @@ function setMode(m) {
   const v = store.get('view.' + m);
   setView(MODES[m].includes(v) ? v : MODES[m][0]);
 }
-tabs.forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
-document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+const SHORT = { adhesives: 'Adhesive', plies: 'Plies', catalog: 'Prepregs', tooling: 'Tooling', process: 'Cure', laminate: 'Laminate', refc: 'Ref', glc: 'Glossary',
+  fasteners: 'Bolts', materials: 'Material', toolkit: 'Toolkit', struct: 'Beams', units: 'Units', cnc: 'CNC', refm: 'Ref', glm: 'Glossary',
+  ebasics: 'Basics', heaters: 'Heaters', cables: 'Cable', power: 'Power', sensors: 'Sensors', diagrams: 'Diagrams', refe: 'Ref', gle: 'Glossary',
+  atmos: 'Air', wing: 'Wing', thrust: 'Thrust', perf: 'Perf.', refa: 'Ref', gla: 'Glossary' };
+tabs.forEach(b => { b.title = b.textContent; if (SHORT[b.dataset.view] && SHORT[b.dataset.view] !== b.textContent) b.dataset.short = SHORT[b.dataset.view]; b.addEventListener('click', () => { const was = store.get('view.' + mode); setView(b.dataset.view); if (was !== b.dataset.view) fadeView(b.dataset.view); }); });
+document.querySelectorAll('.modes button').forEach(b => { b.title = b.textContent; });
+const fadeView = v => { const s = $('#view-' + v); if (!s) return; s.classList.remove('fade-in', 'swipe-l', 'swipe-r'); void s.offsetWidth; s.classList.add('fade-in'); };
+// sliding highlight under the selected tab / mode, and short names when the full ones do not fit
+const tabBar = $('.tabs'), modeBar = $('.modes');
+const indT = el('div', { class: 'tab-ind', 'aria-hidden': 'true' }), indM = el('div', { class: 'tab-ind', 'aria-hidden': 'true' });
+tabBar.prepend(indT); modeBar.prepend(indM);
+let firstLayout = true;
+function layoutTabs() {
+  tabBar.classList.remove('compact', 'scrolls');
+  const b0 = tabBar.querySelector('button:not([hidden])'); if (b0) tabBar.style.setProperty('--tab-fs', getComputedStyle(b0).fontSize);
+  if (tabBar.scrollWidth > tabBar.clientWidth) tabBar.classList.add('compact');
+  if (tabBar.scrollWidth > tabBar.clientWidth) tabBar.classList.add('scrolls');
+  const place = (bar, ind, b) => { if (!b) return; if (firstLayout) ind.classList.add('no-anim'); ind.style.width = b.offsetWidth + 'px'; ind.style.transform = `translateX(${b.offsetLeft}px)`; if (firstLayout) requestAnimationFrame(() => ind.classList.remove('no-anim')); };
+  const sel = tabBar.querySelector('button[aria-selected="true"]:not([hidden])');
+  place(tabBar, indT, sel); place(modeBar, indM, modeBar.querySelector('button[aria-pressed="true"]'));
+  if (sel && tabBar.classList.contains('scrolls')) { const l = sel.offsetLeft - (tabBar.clientWidth - sel.offsetWidth) / 2; tabBar.scrollTo({ left: Math.max(0, l) }); }
+  firstLayout = false;
+}
+new ResizeObserver(() => layoutTabs()).observe(tabBar.parentElement);
+document.addEventListener('cms:view', () => layoutTabs());
+document.fonts?.ready.then(() => layoutTabs());
+// swipe left / right on the page to move to the next / previous tab in this section
+{
+  let sx = 0, sy = 0, st = 0, ok = false;
+  const NO = 'input, textarea, select, canvas, .table-wrap, .chart-wrap, .no-swipe, dialog, [contenteditable]';
+  const scrollsX = n => { for (; n && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true; return false; };
+  const main = $('main');
+  main.addEventListener('touchstart', e => { const t = e.touches[0]; ok = e.touches.length === 1 && !e.target.closest(NO) && !scrollsX(e.target); sx = t.clientX; sy = t.clientY; st = Date.now(); }, { passive: true });
+  main.addEventListener('touchend', e => {
+    if (!ok) return; ok = false;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.5 || Date.now() - st > 700 || getSelection().toString()) return;
+    const list = MODES[mode], cur = list.indexOf(store.get('view.' + mode)), nx = cur + (dx < 0 ? 1 : -1);
+    if (nx < 0 || nx >= list.length) return;
+    setView(list[nx]);
+    const v = $('#view-' + list[nx]); v.classList.remove('swipe-l', 'swipe-r', 'fade-in'); void v.offsetWidth; v.classList.add(dx < 0 ? 'swipe-l' : 'swipe-r');
+  }, { passive: true });
+}
+document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => { if (b.dataset.mode !== mode) { setMode(b.dataset.mode); fadeView(store.get('view.' + mode)); } }));
 
 // ---------- sheet ----------
 const sheet = $('#sheet');
