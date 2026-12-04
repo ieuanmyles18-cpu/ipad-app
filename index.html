@@ -25,7 +25,7 @@
   </div>
   <div class="navs">
     <div class="modes" role="tablist" aria-label="Discipline">
-      <button data-mode="composite" aria-pressed="true">Composite</button><button data-mode="mechanical" aria-pressed="false">Mechanical</button>
+      <button data-mode="composite" aria-pressed="true">Composite</button><button data-mode="mechanical" aria-pressed="false">Mechanical</button><button data-mode="electrical" aria-pressed="false">Electrical</button>
     </div>
     <nav class="tabs" role="tablist">
       <button role="tab" data-view="adhesives" data-mode="composite" aria-selected="true">Adhesives</button>
@@ -35,6 +35,10 @@
       <button role="tab" data-view="fasteners" data-mode="mechanical" aria-selected="false" hidden>Fasteners</button>
       <button role="tab" data-view="materials" data-mode="mechanical" aria-selected="false" hidden>Materials</button>
       <button role="tab" data-view="toolkit" data-mode="mechanical" aria-selected="false" hidden>Toolkit</button>
+      <button role="tab" data-view="ebasics" data-mode="electrical" aria-selected="false" hidden>Basics</button>
+      <button role="tab" data-view="heaters" data-mode="electrical" aria-selected="false" hidden>Heating elements</button>
+      <button role="tab" data-view="cables" data-mode="electrical" aria-selected="false" hidden>Wire &amp; cable</button>
+      <button role="tab" data-view="power" data-mode="electrical" aria-selected="false" hidden>Power</button>
     </nav>
   </div>
 </header>
@@ -175,6 +179,10 @@
   <section id="view-materials" class="view" data-view="materials" hidden></section>
   <section id="view-toolkit" class="view tool" data-view="toolkit" hidden></section>
   <section id="view-tooling" class="view tool" data-view="tooling" hidden></section>
+  <section id="view-ebasics" class="view tool" data-view="ebasics" hidden></section>
+  <section id="view-heaters" class="view tool" data-view="heaters" hidden></section>
+  <section id="view-cables" class="view tool" data-view="cables" hidden></section>
+  <section id="view-power" class="view tool" data-view="power" hidden></section>
 </main>
 
 <dialog id="sheet"><div class="sheet-body"><button class="close" id="sheet-close" aria-label="Close">✕</button><div id="sheet-content"></div></div></dialog>
@@ -182,5 +190,6 @@
 <script src="app.js"></script>
 <script src="mech.js"></script>
 <script src="thermal.js"></script>
+<script src="electrical.js"></script>
 </body>
 </html>

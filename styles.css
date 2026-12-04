@@ -254,3 +254,8 @@ td.warn { color: #ffb3b3; }
 .tk-controls[hidden] { display: none; }
 .tk-controls { align-items: start; }
 .th-sub { font-size: 14px; font-weight: 600; margin: 16px 0 8px; color: var(--text-secondary); }
+
+/* electrical */
+.res-bands { display: flex; align-items: center; gap: 4px; margin-top: 10px; padding: 8px 14px; background: #d8c39a; border-radius: 14px; width: max-content; max-width: 100%; flex-wrap: wrap; color: #222; font-size: 12px; }
+.res-bands span { width: 10px; height: 28px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+.res-bands em { font-style: normal; margin-left: 10px; }
