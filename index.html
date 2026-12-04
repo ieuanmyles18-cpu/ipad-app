@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <script>window.__errs=[];addEventListener("error",function(e){__errs.push(e.message+" ("+String(e.filename||"").split("/").pop()+":"+e.lineno+")")});</script>
-<link rel="stylesheet" href="styles.css?v=41">
+<link rel="stylesheet" href="styles.css?v=42">
 </head>
 <body>
 <header class="topbar">
@@ -21,7 +21,7 @@
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,3 28.4,12 23.6,26.5 8.4,26.5 3.6,12" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="16,9 23,14 20,22 12,22 9,14" fill="currentColor" opacity=".35"/></svg>
     <div>
       <h1>The Engineer Handbook</h1>
-      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v41</span></p>
+      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v42</span></p>
     </div>
   </div>
   <div class="navs">
@@ -61,6 +61,7 @@
       <button role="tab" data-view="refa" data-mode="aero" aria-selected="false" hidden>Reference</button>
       <button role="tab" data-view="gla" data-mode="aero" aria-selected="false" hidden>Glossary</button>
       <button role="tab" data-view="batt" data-mode="systems" aria-selected="false" hidden>Batteries</button>
+      <button role="tab" data-view="motors" data-mode="systems" aria-selected="false" hidden>Motors &amp; ESC</button>
       <button role="tab" data-view="fuel" data-mode="systems" aria-selected="false" hidden>Engines &amp; fuel</button>
       <button role="tab" data-view="hybrid" data-mode="systems" aria-selected="false" hidden>Hybrid &amp; fuel cells</button>
       <button role="tab" data-view="ebudget" data-mode="systems" aria-selected="false" hidden>Power budget</button>
@@ -80,6 +81,7 @@
       <div class="chips" id="adh-chem" aria-label="Chemistry filter"></div>
       <div class="list-head"><span id="adh-count"></span><span class="hint">Tap to compare (max 3)</span></div>
       <ul id="adh-list" class="list"></ul>
+      <button id="adh-import" class="ghost addcustom" type="button">+ Import a data sheet (PDF or text)</button>
     </aside>
     <div class="stage">
       <div class="card chart-card">
@@ -191,7 +193,7 @@
   <section id="view-catalog" class="view" data-view="catalog" hidden>
     <div class="stage single">
       <div class="card wide">
-        <div class="card-head"><h2>Ply materials</h2><span class="hint">Used by the ply builder</span></div>
+        <div class="card-head"><h2>Ply materials</h2><span class="hint">Used by the ply builder</span><button id="cat-import" class="ghost" type="button">+ Import data sheet</button></div>
         <div class="table-wrap"><table id="cat-plies" class="data"></table></div>
       </div>
       <div class="card wide">
@@ -234,6 +236,7 @@
   <section id="view-refa" class="view tool" data-view="refa" hidden></section>
   <section id="view-gla" class="view tool" data-view="gla" hidden></section>
   <section id="view-batt" class="view tool" data-view="batt" hidden></section>
+  <section id="view-motors" class="view tool" data-view="motors" hidden></section>
   <section id="view-fuel" class="view tool" data-view="fuel" hidden></section>
   <section id="view-hybrid" class="view tool" data-view="hybrid" hidden></section>
   <section id="view-ebudget" class="view tool" data-view="ebudget" hidden></section>
@@ -245,22 +248,23 @@
 
 <dialog id="sheet"><div class="sheet-body"><button class="close" id="sheet-close" aria-label="Close">✕</button><div id="sheet-content"></div></div></dialog>
 <div id="tip" class="tip" role="status" hidden></div>
-<script src="app.js?v=41"></script>
-<script src="kit.js?v=41"></script>
-<script src="mech.js?v=41"></script>
-<script src="thermal.js?v=41"></script>
-<script src="electrical.js?v=41"></script>
-<script src="process.js?v=41"></script>
-<script src="cnc.js?v=41"></script>
-<script src="struct.js?v=41"></script>
-<script src="shapes.js?v=41"></script>
-<script src="aero.js?v=41"></script>
-<script src="systems.js?v=41"></script>
-<script src="symbols.js?v=41"></script>
-<script src="reference.js?v=41"></script>
-<script src="glossary.js?v=41"></script>
-<script src="shell.js?v=41"></script>
-<script src="book.js?v=41"></script>
-<script src="sketch.js?v=41"></script>
+<script src="app.js?v=42"></script>
+<script src="kit.js?v=42"></script>
+<script src="mech.js?v=42"></script>
+<script src="thermal.js?v=42"></script>
+<script src="electrical.js?v=42"></script>
+<script src="process.js?v=42"></script>
+<script src="cnc.js?v=42"></script>
+<script src="struct.js?v=42"></script>
+<script src="shapes.js?v=42"></script>
+<script src="aero.js?v=42"></script>
+<script src="systems.js?v=42"></script>
+<script src="symbols.js?v=42"></script>
+<script src="reference.js?v=42"></script>
+<script src="glossary.js?v=42"></script>
+<script src="shell.js?v=42"></script>
+<script src="book.js?v=42"></script>
+<script src="sketch.js?v=42"></script>
+<script src="tds.js?v=42"></script>
 </body>
 </html>

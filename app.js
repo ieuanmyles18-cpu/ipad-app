@@ -61,7 +61,7 @@ document.addEventListener('scroll', hideTip, { passive: true });
 
 // ---------- tabs ----------
 const tabs = document.querySelectorAll('.tabs button');
-const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate', 'refc', 'glc'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'units', 'cnc', 'refm', 'glm'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams', 'refe', 'gle'], aero: ['atmos', 'wing', 'shapes', 'thrust', 'perf', 'refa', 'gla'], systems: ['batt', 'fuel', 'hybrid', 'ebudget', 'mass', 'mission', 'refs', 'gls'] };
+const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate', 'refc', 'glc'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'units', 'cnc', 'refm', 'glm'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams', 'refe', 'gle'], aero: ['atmos', 'wing', 'shapes', 'thrust', 'perf', 'refa', 'gla'], systems: ['batt', 'motors', 'fuel', 'hybrid', 'ebudget', 'mass', 'mission', 'refs', 'gls'] };
 let mode = MODES[store.get('mode')] ? store.get('mode') : 'composite';
 function setView(v) {
   tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
@@ -82,7 +82,7 @@ const SHORT = { adhesives: 'Adhesive', plies: 'Plies', catalog: 'Prepregs', tool
   fasteners: 'Bolts', materials: 'Material', toolkit: 'Toolkit', struct: 'Beams', units: 'Units', cnc: 'CNC', refm: 'Ref', glm: 'Glossary',
   ebasics: 'Basics', heaters: 'Heaters', cables: 'Cable', power: 'Power', sensors: 'Sensors', diagrams: 'Diagrams', refe: 'Ref', gle: 'Glossary',
   atmos: 'Air', wing: 'Wing', shapes: 'Shapes', thrust: 'Thrust', perf: 'Perf.', refa: 'Ref', gla: 'Glossary',
-  batt: 'Battery', fuel: 'Fuel', hybrid: 'Hybrid', ebudget: 'Power', mass: 'Mass', mission: 'Mission', refs: 'Ref', gls: 'Glossary' };
+  batt: 'Battery', motors: 'Motor', fuel: 'Fuel', hybrid: 'Hybrid', ebudget: 'Power', mass: 'Mass', mission: 'Mission', refs: 'Ref', gls: 'Glossary' };
 tabs.forEach(b => { b.title = b.textContent; if (SHORT[b.dataset.view] && SHORT[b.dataset.view] !== b.textContent) b.dataset.short = SHORT[b.dataset.view]; b.addEventListener('click', () => { const was = store.get('view.' + mode); setView(b.dataset.view); if (was !== b.dataset.view) fadeView(b.dataset.view); }); });
 document.querySelectorAll('.modes button').forEach(b => { b.title = b.textContent; });
 const fadeView = v => { const s = $('#view-' + v); if (!s) return; s.classList.remove('fade-in', 'swipe-l', 'swipe-r'); void s.offsetWidth; s.classList.add('fade-in'); };
@@ -167,7 +167,7 @@ const adhState = {
   sel: store.get('adh.sel', null),
   w: store.get('adh.w', Object.fromEntries(AXES.map(a => [a.key, 2]))),
 };
-const brandOf = a => a.brand === 'Henkel' ? 'Loctite' : a.brand === 'Huntsman' ? 'Araldite' : '3M';
+const brandOf = a => a.imported ? 'Mine' : a.brand === 'Henkel' ? 'Loctite' : a.brand === 'Huntsman' ? 'Araldite' : '3M';
 const chemOf = a => (a.chemistry || '').split(' ')[0];
 
 function matchScore(a) {
@@ -192,7 +192,7 @@ function miniRadar(a) {
 }
 
 function renderAdhFilters() {
-  const brands = ['All', '3M', 'Araldite', 'Loctite'];
+  const brands = ['All', '3M', 'Araldite', 'Loctite', ...(ADH.some(a => a.imported) ? ['Mine'] : [])];
   $('#adh-brands').replaceChildren(...brands.map(b => el('button', { class: 'chip', 'aria-pressed': String(adhState.brand === b), text: b,
     onclick: () => { adhState.brand = b; renderAdhFilters(); renderAdhList(); } })));
   const chems = ['All', ...new Set(ADH.map(chemOf).filter(Boolean))];
@@ -440,6 +440,8 @@ function openAdhSheet(a) {
 function renderAdh() { renderAdhList(); renderRadar(); renderAdhTable(); }
 $('#adh-est').checked = adhOpt.est;
 $('#adh-est').addEventListener('change', e => { adhOpt.est = e.target.checked; store.set('adh.est', adhOpt.est); renderAdh(); });
+$('#adh-import').addEventListener('click', () => window.CMS.tds?.open('adh'));
+$('#cat-import').addEventListener('click', () => window.CMS.tds?.open('ply'));
 $('#adh-search').addEventListener('input', e => { adhState.q = e.target.value; renderAdhList(); });
 
 // =====================================================================
@@ -619,7 +621,7 @@ const refVf = p => p.curedPlyThickness_mm ? p.reinforcement.faw_gsm / (p.reinfor
 const resinKey = r => `${r.supplier}|${r.resin}`;
 const resinTg = r => r ? (r.tgOnsetMax_C ? `${r.tgOnsetMax_C} °C onset (max)` : r.tgRange_C ? `${r.tgRange_C} °C` : '–') : '–';
 
-function libName(p) { return p.custom ? p.custom.name : `${p.supplier} ${p.resinSystem}`; }
+function libName(p) { return p.custom ? p.custom.name : `${p.supplier} ${p.resinSystem}${p.imported ? ' (mine)' : ''}`; }
 function libSub(p) {
   const r = p.reinforcement, th = plyThickness(p);
   const cure = p.custom ? '' : (p.cure || '').split(',')[0].replace(/\s*\(\d+ F\)/, '').replace(/ C\b/, ' °C');
@@ -653,6 +655,18 @@ function buildCustom(c) {
     custom: { ...c, vf, k, vf0, ud, refName: `${ref.supplier} ${ref.resinSystem}`, resinObj: resin, resinChanged: !!resin },
   };
 }
+// data imported from the user's own data sheets (tds.js): kept in the store, merged into the library lists
+function mergeImports() {
+  ADH = ADH.filter(a => !a.imported); PLIES = PLIES.filter(p => !p.imported);
+  for (const a of store.get('tds.adh', [])) { ADH.push(a); SOURCES_A[a.id] = a.sourceInfo; }
+  for (const p of store.get('tds.ply', [])) { PLIES.push(p); SOURCES_P[p.id] = p.sourceInfo; }
+}
+function reloadMaterials() {
+  mergeImports(); loadCustoms();
+  adhState.sel = adhState.sel.filter(id => ADH.some(a => a.id === id));
+  renderAdhFilters(); renderAdh(); renderMatSelect(); renderCatalog();
+  document.dispatchEvent(new CustomEvent('cms:materials'));
+}
 function loadCustoms() {
   PLIES = PLIES.filter(p => !p.custom);
   for (const c of store.get('ply.custom', [])) { const m = buildCustom(c); if (m) PLIES.push(m); }
@@ -682,6 +696,7 @@ function renderMatList() {
     }
   }
   rows.push(el('li', {}, el('button', { class: 'ghost addcustom', text: '+ New custom material', onclick: () => editCustom(null) })));
+  rows.push(el('li', {}, el('button', { class: 'ghost addcustom', text: '+ Import a prepreg data sheet', onclick: () => window.CMS.tds?.open('ply') })));
   $('#ply-matlist').replaceChildren(...rows);
 }
 function renderMatInfo() {
@@ -990,11 +1005,11 @@ function renderCatalog() {
     return el('tr', {}, el('td', { text: p.supplier }),
       el('td', {}, el('button', { class: 'link', text: p.custom ? p.custom.name : p.resinSystem, onclick: () => openPlySheet(p) }), el('div', { class: 'cond', text: p.cure.split(',')[0] })),
       el('td', { text: `${p.reinforcement.fibre} ${p.reinforcement.form}` }), el('td', { class: 'num', text: p.reinforcement.faw_gsm }),
-      el('td', { class: 'num', text: p.resinContent_wt_pct ?? '–' }), el('td', { class: 'num', text: p.fibreVolume_pct ? `${fmt(p.fibreVolume_pct.value)} ${p.fibreVolume_pct.basis === 'measured' ? '(meas.)' : '(norm.)'}` : '–' }),
+      el('td', { class: 'num', text: p.resinContent_wt_pct ?? '–' }), el('td', { class: 'num', text: p.fibreVolume_pct ? `${fmt(p.fibreVolume_pct.value)} ${({ measured: '(meas.)', calculated: '(calc.)' })[p.fibreVolume_pct.basis] || '(norm.)'}` : '–' }),
       el('td', { class: 'num', text: th.t ? fmt(th.t, 3) + (p.curedPlyThickness_mm ? '' : '*') : '–' }),
       el('td', { class: 'num', text: `${fmt(L.E1_GPa)} / ${fmt(L.E2_GPa)}` }), el('td', { class: 'num', text: fmt(L.Xt_MPa) }),
       el('td', { class: 'num', text: p.tgDry_C ?? '–' }),
-      el('td', {}, el('span', { class: 'badge ' + (p.status === 'complete' ? 'ok' : 'fail'), text: p.custom ? '✓ custom' : p.status === 'complete' ? '✓ ply builder' : 'incomplete' })));
+      el('td', {}, el('span', { class: 'badge ' + (p.status === 'complete' ? 'ok' : 'fail'), text: p.custom ? '✓ custom' : p.imported ? (p.status === 'complete' ? '✓ imported' : 'imported, incomplete') : p.status === 'complete' ? '✓ ply builder' : 'incomplete' })));
   })), el('tfoot', {}, el('tr', {}, el('td', { colspan: 11, class: 'cond', text: '* calculated from FAW, fibre density and normalised fibre volume. Toray values are normalised to the stated Vf; SHD values are actual test results with measured ply thickness.' }))));
   renderResins();
   const all = { ...SOURCES_A, ...SOURCES_P };
@@ -1033,7 +1048,7 @@ function openPlySheet(p) {
 Promise.all([fetch('data/adhesives.json').then(r => r.json()), fetch('data/prepregs.json').then(r => r.json())]).then(([ad, pp]) => {
   ADH = ad.adhesives; SOURCES_A = ad.sources;
   PLIES = pp.plies; SOURCES_P = pp.sources; RESINS = pp.resinSystems;
-  loadCustoms();
+  mergeImports(); loadCustoms();
   if (!Array.isArray(adhState.sel)) adhState.sel = ['3m-dp420', 'loctite-ea9466', 'huntsman-2015-1'].filter(id => ADH.some(a => a.id === id));
   adhState.sel = adhState.sel.filter(id => ADH.some(a => a.id === id && a.status === 'collected')).slice(0, 3);
   AXES.forEach(a => { if (adhState.w[a.key] == null) adhState.w[a.key] = 2; });
@@ -1044,6 +1059,7 @@ Promise.all([fetch('data/adhesives.json').then(r => r.json()), fetch('data/prepr
   $('#ply-crit').value = plyState.crit;
   renderAngleButtons(); renderLoads(); renderPly();
   renderCatalog();
+  document.dispatchEvent(new CustomEvent('cms:materials'));
   // Start page: the app always opens on Composite → Tooling fits; other tabs still remember their last view.
   const boot = store.get('boot'); // set when a saved job is opened
   if (boot && MODES[boot.mode]) { store.set('boot', null); store.set('view.' + boot.mode, boot.view); setMode(boot.mode); }
@@ -1052,7 +1068,7 @@ Promise.all([fetch('data/adhesives.json').then(r => r.json()), fetch('data/prepr
   document.querySelector('main').prepend(el('div', { class: 'card', text: 'Could not load the material data: ' + err.message }));
 });
 
-window.CMS = { laminate: () => { const r = analyse(); return r ? { ax: r.eng.ax, ay: r.eng.ay, h: r.h, n: r.layers.length, label: `Ply builder layup (${r.layers.length} plies, ${fmt(r.h, 2)} mm)` } : null; }, el, sv, fmt, store, showTip, hideTip, openSheet, setView, clamp, SERIES };
+window.CMS = { materials: { reload: reloadMaterials, adhesives: () => ADH, plies: () => PLIES }, laminate: () => { const r = analyse(); return r ? { ax: r.eng.ax, ay: r.eng.ay, h: r.h, n: r.layers.length, label: `Ply builder layup (${r.layers.length} plies, ${fmt(r.h, 2)} mm)` } : null; }, el, sv, fmt, store, showTip, hideTip, openSheet, setView, clamp, SERIES };
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

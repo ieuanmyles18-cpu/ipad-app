@@ -643,11 +643,148 @@ function missionCard() {
 const crrTableCard = () => card('Rolling resistance and drag area', 'typical values', table(['Surface / vehicle', 'Value'], [...CRR.map(([v, t]) => [t, `Crr ${v}`]), ...CDA.map(([v, t]) => [t, `CdA ${v} m²`])]));
 
 // ===================== assemble =====================
+// =====================================================================
+// Motors & ESC: motor/prop matching, ESC and wire sizing, battery heating in flight
+// =====================================================================
+// presets: Kv rpm/V, Rm Ω, Io A, Imax A, mass g, cells, prop D × P in, blades (typical catalogue values)
+const MOTORS = {
+  fpv5: ['5" FPV quad · 2207 1750 Kv, 6S, 5.1×4.3 tri-blade', { kv: 1750, rm: 0.045, io: 1.5, imax: 45, mg: 32, s: 6, d: 5.1, pitch: 4.3, bl: 3, auw: 650, n: 4, mah: 1300, rb: 20 }],
+  lr7: ['7" long-range quad · 2806.5 1300 Kv, 6S, 7×4', { kv: 1300, rm: 0.06, io: 1.0, imax: 35, mg: 48, s: 6, d: 7, pitch: 4, bl: 2, auw: 900, n: 4, mah: 3000, rb: 25 }],
+  q10: ['10" quad · 2814 700 Kv, 4S, 10×4.5', { kv: 700, rm: 0.08, io: 0.6, imax: 30, mg: 95, s: 4, d: 10, pitch: 4.5, bl: 2, auw: 1600, n: 4, mah: 5000, rb: 15 }],
+  hl15: ['15" heavy-lift · 4114 400 Kv, 6S, 15×5', { kv: 400, rm: 0.1, io: 0.5, imax: 30, mg: 150, s: 6, d: 15, pitch: 5, bl: 2, auw: 5000, n: 4, mah: 16000, rb: 12 }],
+  fw: ['1.5 kg fixed-wing · 3536 1100 Kv, 3S, 10×6', { kv: 1100, rm: 0.06, io: 1.2, imax: 40, mg: 105, s: 3, d: 10, pitch: 6, bl: 2, auw: 1500, n: 1, mah: 2200, rb: 20 }],
+  fwbig: ['6 kg fixed-wing · 5055 400 Kv, 6S, 16×8', { kv: 400, rm: 0.04, io: 1.5, imax: 70, mg: 350, s: 6, d: 16, pitch: 8, bl: 2, auw: 6000, n: 1, mah: 10000, rb: 15 }],
+};
+// static prop coefficients from pitch/diameter (fitted to typical thin-electric props), with blade-count and advance-ratio corrections
+function propCoef(d, pitch, bl, J) {
+  const pd = pitch / d, k = bl / 2, ct0 = (0.065 + 0.06 * pd) * k ** 0.7, cp0 = 0.15 * pd ** 1.5 * k ** 0.9, J0 = 1.1 * pd;
+  return { ct: ct0 * Math.max(0, 1 - J / J0), cp: cp0 * Math.max(0.15, 1 - 0.6 * (J / J0) ** 2) };
+}
+// operating point at throttle t (0–1): bisection on rpm where motor torque = prop torque
+function motorPoint(st, t) {
+  const Vb = st.s * 3.7, Rb = (+st.rb || 0) / 1000 / Math.max(1, st.n), D = st.d * 0.0254, Kt = 60 / (2 * Math.PI * st.kv), V = +st.v || 0;
+  const at = rpm => {
+    const n = rpm / 60, J = n > 0 ? V / (n * D) : 0, c = propCoef(st.d, st.pitch, st.bl, J);
+    const I = (t * Vb - rpm / st.kv) / (st.rm + t * t * Rb * st.n);
+    return { I, Qm: Kt * (I - st.io), Qp: c.cp * RHO * n * n * D ** 5 / (2 * Math.PI), T: c.ct * RHO * n * n * D ** 4, n, J };
+  };
+  let lo = 0, hi = t * Vb * st.kv;
+  for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2, r = at(m); if (r.Qm > r.Qp) lo = m; else hi = m; }
+  const rpm = (lo + hi) / 2, r = at(rpm), I = Math.max(0, r.I), Ib = t * I, Pin = Ib * (Vb - Ib * st.n * Rb), Pshaft = r.Qp * rpm * 2 * Math.PI / 60;
+  return { rpm, I, Ib, Pin, Pshaft, Pm: t * (Vb - Ib * st.n * Rb) * I, eta: Pshaft / Math.max(1e-9, t * (Vb - Ib * st.n * Rb) * I), T: r.T, g: r.T / G0 * 1000, tip: Math.PI * D * rpm / 60, Vb };
+}
+let motorShared = null; // last result, for the ESC card
+const motorSubs = new Set();
+function motorCard() {
+  const st = state('sys.motor', { preset: 'q10', ...MOTORS.q10[1], v: 0 });
+  const I = { preset: sel(st.preset, [...Object.entries(MOTORS).map(([k, [n]]) => [k, n]), ['own', 'My own motor']]), kv: num(st.kv, { min: 1 }), rm: num(st.rm, { min: 0.001 }), io: num(st.io, { min: 0 }), imax: num(st.imax, { min: 1 }), mg: num(st.mg, { min: 0 }),
+    s: num(st.s, { min: 1, step: 1 }), rb: num(st.rb, { min: 0 }), mah: num(st.mah, { min: 0 }), d: num(st.d, { min: 1 }), pitch: num(st.pitch, { min: 0.5 }), bl: sel(st.bl, [[2, '2 blades'], [3, '3 blades'], [4, '4 blades']]), v: num(st.v, { min: 0 }), auw: num(st.auw, { min: 0 }), n: num(st.n, { min: 1, step: 1 }) };
+  I.preset.addEventListener('change', () => { st.preset = I.preset.value; store.set('sys.motor', st); const P = MOTORS[I.preset.value]; if (!P) return; Object.assign(st, P[1]); for (const k in P[1]) if (I[k]) I[k].value = P[1][k]; store.set('sys.motor', st); render(); });
+  const out = el('div'), ch = chartBox(), leg = el('div');
+  function render() {
+    for (const k of ['kv', 'rm', 'io', 'imax', 'mg', 's', 'rb', 'd', 'pitch', 'bl', 'v', 'auw', 'n', 'mah']) st[k] = +st[k] || 0;
+    if (!(st.kv > 0 && st.rm > 0 && st.d > 0 && st.s > 0)) { out.replaceChildren(verdict('Enter Kv, Rm, cells and prop size.', 'bad')); return; }
+    const F = motorPoint(st, 1), need = st.auw / Math.max(1, st.n);
+    const ts = Array.from({ length: 21 }, (_, i) => 0.1 + i * 0.045), pts = ts.map(t => [t * 100, motorPoint(st, t).g]);
+    let hv = null;
+    if (need > 0 && F.g >= need) { let lo = 0.05, hi = 1; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (motorPoint(st, m).g < need) lo = m; else hi = m; } hv = { t: (lo + hi) / 2, ...motorPoint(st, (lo + hi) / 2) }; }
+    const tipM = F.tip / 340.3, pitchSpd = F.rpm * st.pitch * 0.0254 / 60, tw = F.g * st.n / Math.max(1, st.auw);
+    const hoverAll = hv ? hv.Ib * st.n : null, tFlight = hv && st.mah ? (st.mah / 1000 * 0.8) / hoverAll * 60 : null;
+    motorShared = { Imax: F.I, Ihover: hv?.I, s: st.s, n: st.n, Ibat: F.Ib * st.n, mah: st.mah, Ihov: hoverAll }; motorSubs.forEach(f => f());
+    out.replaceChildren(tiles(
+      tile('Full-throttle thrust', fmt(F.g, 0), 'g', `${fmt(F.T, 1)} N · ${fmt(F.g / 28.35, 1)} oz per motor`),
+      tile('Motor current', fmt(F.I, 1), 'A', `battery ${fmt(F.Ib * st.n, 1)} A for ${st.n} motor${st.n > 1 ? 's' : ''}`),
+      tile('Power in', pwr(F.Pin), '', `${pwr(F.Pshaft)} at the shaft · ${hp(F.Pshaft)}`),
+      tile('Motor efficiency', fmt(F.eta * 100, 0), '%', `at full throttle · ${fmt(F.g / Math.max(1, F.Pin), 2)} g/W`),
+      tile('Speed', fmt(F.rpm, 0), 'rpm', `tip ${fmt(F.tip, 0)} m/s (Mach ${fmt(tipM, 2)}) · pitch speed ${fmt(pitchSpd * 3.6, 0)} km/h`),
+      need > 0 ? tile('Thrust : weight', fmt(tw, 2), ': 1', `${fmt(st.auw, 0)} g all-up on ${st.n} motor${st.n > 1 ? 's' : ''}`) : null,
+      hv ? tile('Hover', fmt(hv.t * 100, 0), '% throttle', `${fmt(hv.I, 1)} A per motor · ${fmt(hv.g / Math.max(1, hv.Pin), 1)} g/W`) : null,
+      tFlight ? tile('Hover time', dur(tFlight / 60), '', `${fmt(st.mah, 0)} mAh to 80% · ${fmt(hoverAll, 1)} A total`) : null),
+      F.I > st.imax ? verdict(`Full throttle draws ${fmt(F.I, 0)} A, above the motor's ${fmt(st.imax, 0)} A rating: smaller or lower-pitch prop, fewer cells, or a lower Kv.`, 'bad') : F.I > 0.85 * st.imax ? verdict('Within 15% of the motor rating: fine in bursts, keep an eye on motor temperature.', 'warn') : null,
+      tipM > 0.7 ? verdict(`Tip Mach ${fmt(tipM, 2)}: above about 0.7 props get loud and lose efficiency fast.`, 'warn') : null,
+      need > 0 && st.n > 1 && tw < 2 ? verdict(`Thrust-to-weight ${fmt(tw, 1)}: multirotors want 2:1 or more to stay controllable (4:1+ for sport and FPV).`, tw < 1.3 ? 'bad' : 'warn') : null,
+      need > 0 && st.n === 1 && tw < 0.5 && st.auw ? verdict('Under 0.5:1 a fixed-wing will struggle to climb: aim for 0.6–1:1 for trainers, above 1:1 for aerobatics.', 'warn') : null);
+    leg.replaceChildren(lineChart(ch.svg, [{ label: 'Thrust per motor', pts, fill: true }], { xlab: 'Throttle (%)', ylab: 'Thrust (g)', unit: 'g', xlo: 10, xhi: 100, ylo: 0, H: 220,
+      hlines: need > 0 && st.n > 1 ? [{ y: need, label: 'hover' }] : [], points: hv ? [{ x: hv.t * 100, y: need, label: `${fmt(hv.t * 100, 0)}%` }] : [] }));
+  }
+  const { preset, ...rest } = I;
+  bind('sys.motor', st, rest, () => { if (st.preset !== 'own') { st.preset = 'own'; I.preset.value = 'own'; store.set('sys.motor', st); } render(); });
+  render();
+  return card('Motor and prop', 'thrust, current and hover from Kv, Rm and prop size',
+    controls(field('Start from', I.preset)),
+    el('h3', { class: 'sy-sub', text: 'Motor' }), controls(field('Kv (rpm/V)', I.kv), field('Winding resistance Rm (Ω)', I.rm, 'from the motor data'), field('No-load current Io (A)', I.io), field('Max current (A)', I.imax), field('Motor mass (g)', I.mg)),
+    el('h3', { class: 'sy-sub', text: 'Battery and prop' }), controls(field('LiPo cells (S)', I.s), field('Pack resistance (mΩ)', I.rb, 'whole pack'), field('Capacity (mAh)', I.mah), field('Prop diameter (in)', I.d), field('Prop pitch (in)', I.pitch), field('Blades', I.bl), field('Airspeed (m/s)', I.v, '0 = static / hover')),
+    el('h3', { class: 'sy-sub', text: 'Aircraft' }), controls(field('All-up mass (g)', I.auw), field('Motors', I.n)),
+    out, ch.node, leg,
+    note('Brushed-DC motor model (back-EMF from Kv, losses from Rm and Io) driving a prop whose thrust and power coefficients are estimated from pitch ÷ diameter. Expect ±15% against a thrust-stand test; real props vary a lot between makers. Voltage is nominal 3.7 V per cell, so results are mid-pack.'));
+}
+
+const ESC_SIZES = [6, 12, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 100, 120, 150, 200, 300];
+const AWG = [[22, 0.326, 8], [20, 0.518, 11], [18, 0.823, 16], [16, 1.31, 22], [14, 2.08, 32], [12, 3.31, 41], [10, 5.26, 55], [8, 8.37, 73], [6, 13.3, 101]]; // silicone wire, continuous A in free air (conservative)
+function escCard() {
+  const st = state('sys.esc', { link: true, imax: 30, s: 4, margin: 25, lead: 15, bec: 0 });
+  const I = { link: el('input', { type: 'checkbox', checked: st.link }), imax: num(st.imax, { min: 0 }), s: num(st.s, { min: 1, step: 1 }), margin: num(st.margin, { min: 0 }), lead: num(st.lead, { min: 0 }), bec: num(st.bec, { min: 0 }) };
+  const out = el('div');
+  function render() {
+    I.imax.disabled = I.s.disabled = st.link && !!motorShared;
+    if (st.link && motorShared) { I.imax.value = fmt(motorShared.Imax, 1).replace(/,/g, ''); I.s.value = motorShared.s; }
+    const Im = st.link && motorShared ? motorShared.Imax : +st.imax, S = st.link && motorShared ? motorShared.s : +st.s, need = Im * (1 + st.margin / 100);
+    const esc = ESC_SIZES.find(x => x >= need) || null, w = AWG.find(a => a[2] >= Im) || AWG[AWG.length - 1];
+    const nMot = st.link && motorShared ? motorShared.n : 1, Ibat = Im * nMot, wb = AWG.find(a => a[2] >= Ibat) || AWG[AWG.length - 1];
+    const cap = st.lead > 15 ? Math.ceil((st.lead - 15) / 10) * 220 : 0;
+    out.replaceChildren(tiles(
+      tile('ESC rating', esc ? fmt(esc, 0) : '>300', 'A', `${fmt(Im, 1)} A peak + ${fmt(st.margin, 0)}% = ${fmt(need, 1)} A`),
+      tile('Voltage rating', `${Math.max(2, S)}S`, '', `${fmt(S * 4.2, 1)} V full; pick an ESC rated ${S <= 4 ? '2–4S' : S <= 6 ? '3–6S' : S <= 8 ? '3–8S' : '6–12S'} or wider`),
+      tile('Motor wires', `${w[0]} AWG`, '', `${fmt(w[1], 2)} mm² · up to ${w[2]} A`),
+      tile('Battery leads', `${wb[0]} AWG`, '', `${fmt(Ibat, 0)} A for ${nMot} ESC${nMot > 1 ? 's' : ''} · ${fmt(wb[1], 2)} mm²`),
+      cap ? tile('Extra low-ESR capacitor', fmt(cap, 0), 'µF', `${fmt(st.lead, 0)} cm battery lead: rated ${fmt(S * 4.2 * 1.25 > 35 ? 50 : 35, 0)} V or more`) : null,
+      +st.bec > 0 ? tile('BEC', `${fmt(+st.bec * 1.5, 1)}`, 'A', `${fmt(+st.bec, 1)} A servo/avionics load × 1.5`) : null),
+      S >= 6 && +st.bec > 3 ? verdict('Big servo loads on a high-voltage pack: use a separate switching BEC rather than the ESC\'s built-in one.', 'warn') : null);
+  }
+  I.link.addEventListener('change', () => { st.link = I.link.checked; store.set('sys.esc', st); render(); });
+  bind('sys.esc', st, { imax: I.imax, s: I.s, margin: I.margin, lead: I.lead, bec: I.bec }, render);
+  motorSubs.add(render); render();
+  return card('ESC and wiring', 'current rating, voltage, wire gauge',
+    el('label', { class: 'toggle wl-link' }, I.link, el('span', { class: 'wl-row', text: 'Use the motor card' })),
+    controls(field('Peak motor current (A)', I.imax), field('LiPo cells (S)', I.s), field('Margin (%)', I.margin, '20–30% for multirotors'), field('Battery lead length (cm)', I.lead, 'ESC to pack'), field('Servo / avionics current (A)', I.bec, '0 = no BEC needed')),
+    out, note('Size the ESC on the full-throttle current, not hover: punch-outs and hot days push it there. Long battery leads add inductance that spikes the ESC voltage; extra capacitance at the ESC is a common rule of thumb (about 220 µF per extra 10 cm). Wire ratings are for silicone wire in free air; bundled or enclosed wire needs a size up.'));
+}
+
+function battHeatCard() {
+  const st = state('sys.bheat', { s: 4, p: 1, mah: 5000, ir: 4, mass: 520, I: 40, min: 6, T0: 25, Ta: 25, cool: 8, cp: 1000 });
+  const I = { s: num(st.s, { min: 1, step: 1 }), p: num(st.p, { min: 1, step: 1 }), mah: num(st.mah, { min: 1 }), ir: num(st.ir, { min: 0 }), mass: num(st.mass, { min: 1 }), I: num(st.I, { min: 0 }), min: num(st.min, { min: 0.1 }), T0: num(st.T0), Ta: num(st.Ta),
+    cool: sel(st.cool, [[2, 'Sealed inside the airframe'], [8, 'Still air around the pack'], [25, 'Vented, in the airflow'], [50, 'Fully in the propwash']]), cp: num(st.cp, { min: 300 }) };
+  const out = el('div'), ch = chartBox(), leg = el('div');
+  const useBtn = btn('Use my Batteries pack and motor', () => {
+    const P = store.get('sys.pack'); if (P) { const r = packCalc(P); Object.assign(st, { s: r.s, p: r.p, mah: +P.mah || st.mah, ir: Math.round(r.irCell * 10) / 10, mass: Math.round(r.m * 1000) }); }
+    if (motorShared?.Ihov) st.I = Math.round(motorShared.Ihov * 10) / 10;
+    for (const k of ['s', 'p', 'mah', 'ir', 'mass', 'I']) I[k].value = st[k]; store.set('sys.bheat', st); render();
+  });
+  function render() {
+    const R = st.s * (+st.ir) / 1000 / st.p, Q = st.I * st.I * R, m = st.mass / 1000, V = m / 2000, A = 6 * V ** (2 / 3) * 1.3, hA = +st.cool * A, tEnd = st.min * 60;
+    const C = m * st.cp, tau = C / hA, dTss = Q / hA;
+    const Tad = t => +st.T0 + Q * t / C, Tc = t => +st.Ta + dTss + (+st.T0 - st.Ta - dTss) * Math.exp(-t / tau);
+    const ts = Array.from({ length: 41 }, (_, i) => tEnd * i / 40);
+    const t60 = Tc(1e9) > 60 ? -tau * Math.log((60 - st.Ta - dTss) / (st.T0 - st.Ta - dTss)) : null, crate = st.I / (st.mah * st.p / 1000);
+    out.replaceChildren(tiles(tile('Heat in the pack', fmt(Q, 1), 'W', `I²R with ${fmt(R * 1000, 1)} mΩ · ${fmt(crate, 1)}C`), tile('End temperature', fmt(Tc(tEnd), 0), '°C', `after ${fmt(st.min, 1)} min with cooling · ${fmt(Tc(tEnd) * 1.8 + 32, 0)} °F`),
+      tile('No cooling at all', fmt(Tad(tEnd), 0), '°C', `+${fmt(Tad(tEnd) - st.T0, 1)} °C adiabatic`), tile('Time to 60 °C', t60 != null && t60 > 0 ? dur(t60 / 3600) : 'never', '', t60 ? '' : `settles at ${fmt(Tc(1e9), 0)} °C`)),
+      Tc(tEnd) > 60 ? verdict('Above 60 °C: most LiPo packs are rated to 60 °C discharge. Shorten the flight, add cells in parallel or vent the battery bay.', 'bad') : Tc(tEnd) > 50 ? verdict('50–60 °C: allowed, but every hot flight shortens the pack\'s life.', 'warn') : st.T0 < 10 ? verdict('Cold pack: resistance and sag roughly double near 0 °C. Warm it to 20–30 °C before flight.', 'warn') : null);
+    leg.replaceChildren(lineChart(ch.svg, [{ label: 'With cooling', pts: ts.map(t => [t / 60, Tc(t)]), fill: true }, { label: 'No cooling', pts: ts.map(t => [t / 60, Tad(t)]), dash: '6 4', color: '#ff8a5b' }],
+      { xlab: 'Flight time (min)', ylab: 'Pack temperature (°C)', unit: '°C', xlo: 0, H: 220, hlines: [{ y: 60, label: '60 °C limit' }] }));
+  }
+  bind('sys.bheat', st, I, render); render();
+  return card('Battery heating in flight', 'I²R heat against the cooling around the pack', useBtn,
+    controls(field('Cells in series', I.s), field('Cells in parallel', I.p), field('Cell capacity (mAh)', I.mah), field('Cell resistance (mΩ)', I.ir, 'DC, warm cell'), field('Pack mass (g)', I.mass), field('Average current (A)', I.I), field('Flight time (min)', I.min),
+      field('Start temperature (°C)', I.T0), field('Air temperature (°C)', I.Ta), field('Cooling', I.cool), field('Specific heat (J/kg·K)', I.cp, 'LiPo ≈ 1000')),
+    out, ch.node, leg, note('Lumped model: the whole pack at one temperature, heat = I²R, cooling = h × surface area × (T − air). The core of a big pack runs hotter than its skin. Resistance rises as the pack empties and gets cold, so treat this as a best case.'));
+}
+
 $('#view-batt')?.replaceChildren(grid(col(packCard()), col(chargeCard(), cellTableCard())));
 $('#view-fuel')?.replaceChildren(grid(col(fuelCard(), turbineCard()), col(engineMassCard(), fuelTableCard())));
 $('#view-hybrid')?.replaceChildren(grid(col(compareCard()), col(seriesHybridCard(), fuelCellCard())));
 $('#view-ebudget')?.replaceChildren(grid(col(budgetCard()), col(wireDropCard(), regulatorCard(), holdupCard())));
 $('#view-mass')?.replaceChildren(grid(col(massCard()), col(mtowCard())));
 $('#view-mission')?.replaceChildren(grid(col(missionCard()), col(roadCard())));
+$('#view-motors')?.replaceChildren(grid(col(motorCard()), col(escCard(), battHeatCard())));
 window.CMS.systems = { CHEM, FUELS, ENGINES, packCalc, refCards: () => [cellTableCard(), fuelTableCard(), engineTableCard(), crrTableCard()] };
 })();

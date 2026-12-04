@@ -86,6 +86,17 @@ Wh/km | | Mission & range | Electric vehicle energy use per kilometre.
 L/100 km | | Mission & range | Fuel use per 100 km; mpg (US) = 235.2 ÷ L/100 km.
 UGV | Unmanned ground vehicle | Mission & range | Remotely driven or autonomous ground robot.
 UAV | Unmanned aerial vehicle | Mission & range | Drone: aircraft flown without a pilot on board.
+Kv | Motor velocity constant | Motors & ESC | No-load speed per volt of a brushless motor (rpm/V). High Kv suits small props and low voltage; low Kv swings big props.
+Kt | Torque constant | Motors & ESC | Torque per amp: Kt (N·m/A) = 60 / (2π × Kv). The same physics as Kv seen from the shaft.
+Rm | Motor winding resistance | Motors & ESC | Resistance of the motor windings; I²Rm is the main heat loss at high current.
+Io | No-load current | Motors & ESC | Current the motor draws spinning with no prop: covers bearing, iron and eddy losses.
+Back-EMF | Back electromotive force | Motors & ESC | Voltage the spinning motor generates against the supply: rpm / Kv. Current = (supply − back-EMF) / Rm.
+PWM | Pulse-width modulation | Motors & ESC | Switching the full voltage on and off quickly; the duty cycle sets the average voltage (throttle).
+Advance ratio | J | Motors & ESC | Airspeed ÷ (prop revs per second × diameter). Thrust falls as J rises toward the pitch speed.
+Pitch speed | | Motors & ESC | Prop pitch × rpm: the speed at which the prop would screw through the air with no slip; thrust is near zero there.
+Tip Mach | | Motors & ESC | Prop tip speed ÷ speed of sound. Keep under about 0.7 for efficiency and noise.
+Thrust-to-weight | T/W | Motors & ESC | Total static thrust ÷ weight. Multirotors want at least 2:1; trainers fly at 0.6:1 or less.
+Hover throttle | | Motors & ESC | Throttle at which thrust equals weight; about 40–60% is a healthy multirotor setup.
 '''
 p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'glossary.json')
 d = json.load(open(p))

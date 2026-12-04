@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 const ROOT = path.resolve(__dirname, '..');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ serviceWorkers: 'block' });
-  const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json' };
+  const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', mjs: 'text/javascript', png: 'image/png', webmanifest: 'application/manifest+json' };
   await p.route('http://app.test/**', r => { let f = new URL(r.request().url()).pathname; if (f === '/') f = '/index.html'; const fp = path.join(ROOT, f); fs.existsSync(fp) ? r.fulfill({ body: fs.readFileSync(fp), contentType: T[fp.split('.').pop()] }) : r.fulfill({ status: 404 }); });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://app.test/'); await p.waitForTimeout(1200);
@@ -75,5 +75,21 @@ const ROOT = path.resolve(__dirname, '..');
   ok('Fixed-wing CG (% MAC)', await tileVal('mass', 'CG, full'), 29.6, 3e-3);
   await p.locator('#view-mass button', { hasText: 'Save design' }).click();
   ok('Design saved', await p.evaluate(() => Object.keys(window.CMS.store.get('sys.designs', {})).length), 1, 0);
+  // Motors & ESC: 2814 700 Kv on 4S, 10×4.5 (hand check: rpm where Kt·(I−Io) = Cp·ρ·n²·D⁵/2π)
+  await p.locator('button[data-view=motors]').click();
+  { const r = await p.evaluate(() => { const t = [...document.querySelectorAll('#view-motors .tile')].map(x => [x.querySelector('.k').textContent, parseFloat(x.querySelector('.v').textContent.replace(/,/g, ''))]); return Object.fromEntries(t); });
+    const kv = 700, Rm = 0.08, Io = 0.6, Vb = 14.8, Rb = 0.015 / 4, D = 0.254, pd = 0.45, ct = 0.065 + 0.06 * pd, cp = 0.15 * pd ** 1.5, Kt = 60 / (2 * Math.PI * kv);
+    let lo = 0, hi = Vb * kv; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2, n = m / 60, I = (Vb - m / kv) / (Rm + Rb * 4); if (Kt * (I - Io) > cp * 1.225 * n * n * D ** 5 / (2 * Math.PI)) lo = m; else hi = m; }
+    const n = lo / 60; ok('Motor 2814 700 Kv 10×4.5 thrust (g)', r['Full-throttle thrust'], ct * 1.225 * n * n * D ** 4 / 9.80665 * 1000, 5e-3);
+    ok('ESC rating from motor current (A)', r['ESC rating'], 25, 0); }
+  // Adhesive mix: 2:1 by volume, densities 1.2 / 1.0 → by weight 2.4:1, 50 g → A 35.29 g
+  await p.click('.modes [data-mode=composite]'); await p.locator('button[data-view=process]').click();
+  { const c = p.locator('#view-process .card', { hasText: 'Adhesive mix' }), f = l => c.locator('label.field', { hasText: l }).locator('input');
+    await f('Part A').fill('2'); await f('Part B').fill('1'); await f('Density A').fill('1.2'); await f('Density B').fill('1.0'); await f('Total mixed').fill('50');
+    ok('Mix 2:1 by volume, part A (g)', parseFloat(await c.locator('.tile', { hasText: 'Part A' }).locator('.v').innerText()), 35.29, 2e-3); }
+  // TDS parser on pasted text
+  { const r = await p.evaluate(() => { const L = ['ACME Bond 300 Technical Data Sheet', 'Two-part epoxy adhesive', 'Mix ratio by volume 2:1', 'Typical Properties', 'Lap shear strength, ISO 4587 | Aluminium (abraded) | 3,000 psi', 'Tested at 23 °C', 'Glass transition temperature (DMA onset) | 68 °C', 'Pot life (100 g at 25 °C) | 45 minutes'];
+      const a = window.CMS.tds.analyse(L, '', 'adh'); return { ls: a.pick.lapShear_MPa?.v, tg: a.pick.tg_C?.v, wl: a.pick.workLife_min?.v, mix: a.info.mix.v }; });
+    ok('TDS paste: lap shear 3,000 psi → MPa', r.ls, 20.68, 2e-3); ok('TDS paste: Tg (°C)', r.tg, 68, 0); ok('TDS paste: pot life (min)', r.wl, 45, 0); ok('TDS paste: mix ratio A', r.mix?.[0], 2, 0); }
   await b.close(); console.log(fail ? `${fail} FAILED` : 'all passed'); process.exit(fail ? 1 : 0);
 })();

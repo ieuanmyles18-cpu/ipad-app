@@ -245,8 +245,85 @@ function springCard() {
     note('Δθ = θ × [(α_through − α_in-plane)·ΔT + (shrinkage_through − shrinkage_in-plane)] (Radford). Tool–part interaction, corner radius and thickness gradients add to this: measured spring-in on carbon/epoxy is often 0.5–2°. Calibrate against a trial part before cutting a production tool.'));
 }
 
+// =====================================================================
+// Adhesive mix calculator and pot-life timer
+// =====================================================================
+const twoPart = a => a.mix || /2-part|two-part/i.test(a.form || '');
+function ratioOf(a) { // imported entries carry {basis, a, b}; library entries only "2-part 2:1" in their form (cartridge ratio, by volume)
+  if (a.mix) return a.mix;
+  const m = /(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)/.exec(a.form || ''); if (!m) return null;
+  return { basis: /weight|wt/i.test(a.form) ? 'w' : 'v', a: +m[1], b: +m[2], rhoA: null, rhoB: null, assumed: !/weight|volume/i.test(a.form) };
+}
+function mixCard() {
+  const st = state('pr.mix', { adh: '', basis: 'v', ra: 2, rb: 1, da: 1.15, db: 1.1, how: 'mass', total: 50, area: 20, gl: 0.2, waste: 30, wl: 30, T: 23 });
+  const I = { adh: el('select', {}), basis: sel(st.basis, [['v', 'by volume'], ['w', 'by weight']]), ra: num(st.ra, { min: 0 }), rb: num(st.rb, { min: 0 }), da: num(st.da, { min: 0.5 }), db: num(st.db, { min: 0.5 }),
+    how: sel(st.how, [['mass', 'Total mass (g)'], ['area', 'Bond area × glue line']]), total: num(st.total, { min: 0 }), area: num(st.area, { min: 0 }), gl: num(st.gl, { min: 0 }), waste: num(st.waste, { min: 0 }), wl: num(st.wl, { min: 0 }), T: num(st.T) };
+  const out = el('div'), timerBox = el('div', { class: 'mx-timer' }), src = el('div');
+  const fTotal = field('Total mixed (g)', I.total), fArea = field('Bond area (cm²)', I.area), fGl = field('Glue line (mm)', I.gl, '0.1–0.3 typical'), fWaste = field('Extra for nozzle, squeeze-out, cup (%)', I.waste);
+  const list = () => (window.CMS.materials?.adhesives() || []).filter(a => a.status === 'collected' && twoPart(a));
+  function fillAdh() {
+    const L = list(); I.adh.replaceChildren(el('option', { value: '', text: 'Type my own ratio' }), ...L.map(a => el('option', { value: a.id, text: `${a.imported ? '★ ' : ''}${a.brand} ${a.series} ${a.product}`.replace(/\s+/g, ' '), selected: a.id === st.adh ? true : null })));
+  }
+  function pickAdh() { // copy the adhesive's ratio, densities and work life into the inputs
+    const a = list().find(x => x.id === I.adh.value); st.adh = I.adh.value; if (!a) { store.set('pr.mix', st); render(); return; }
+    const r = ratioOf(a); if (r) { Object.assign(st, { basis: r.basis, ra: r.a, rb: r.b }); if (r.rhoA) st.da = r.rhoA; if (r.rhoB) st.db = r.rhoB; }
+    const wl = a.properties?.workLife_min; if (wl && !wl.estimate) st.wl = wl.value;
+    for (const k of ['basis', 'ra', 'rb', 'da', 'db', 'wl']) I[k].value = st[k];
+    store.set('pr.mix', st); render();
+  }
+  I.adh.addEventListener('change', pickAdh);
+  function render() {
+    fTotal.hidden = st.how !== 'mass'; fArea.hidden = fGl.hidden = fWaste.hidden = st.how !== 'area';
+    const a = list().find(x => x.id === st.adh), r = a ? ratioOf(a) : null;
+    src.replaceChildren(a ? note(`${a.brand} ${a.series} ${a.product}: ${r ? `${r.a}:${r.b} ${r.basis === 'w' ? 'by weight' : 'by volume'}${r.assumed ? ' (cartridge ratio, taken as by volume: check the data sheet)' : ''}` : 'no ratio in the library, type it'}${a.imported ? ' · from your imported data sheet' : ''}. Densities ${r?.rhoA ? 'from the sheet' : 'typical: replace with the sheet values'}.`) : null);
+    const da = +st.da || 1, db = +st.db || 1, ra = +st.ra, rb = +st.rb;
+    if (!(ra > 0 && rb > 0)) { out.replaceChildren(verdict('Enter both parts of the ratio.', 'bad')); return; }
+    // mass fractions
+    const wa = st.basis === 'w' ? ra : ra * da, wb = st.basis === 'w' ? rb : rb * db, fa = wa / (wa + wb), fb = 1 - fa;
+    const rhoMix = 1 / (fa / da + fb / db);
+    const total = st.how === 'mass' ? +st.total : (+st.area * (+st.gl / 10)) * rhoMix * (1 + (+st.waste) / 100);
+    const ga = total * fa, gb = total * fb, va = ga / da, vb = gb / db;
+    const other = st.basis === 'w' ? `${fmt(va / Math.min(va, vb), 2)} : ${fmt(vb / Math.min(va, vb), 2)} by volume` : `${fmt(ga / Math.min(ga, gb), 2)} : ${fmt(gb / Math.min(ga, gb), 2)} by weight`;
+    out.replaceChildren(tiles(tile('Part A', fmt(ga, ga < 10 ? 2 : 1), 'g', `${fmt(va, va < 10 ? 2 : 1)} ml`), tile('Part B', fmt(gb, gb < 10 ? 2 : 1), 'g', `${fmt(vb, vb < 10 ? 2 : 1)} ml`),
+      tile('Total mixed', fmt(total, total < 10 ? 2 : 1), 'g', `${fmt(va + vb, 1)} ml · ${fmt(rhoMix, 2)} g/cm³`), tile('Same ratio', other.split(' by ')[0], '', 'by ' + other.split(' by ')[1])),
+      st.how === 'area' ? note(`Bond ${fmt(+st.area, 1)} cm² × ${fmt(+st.gl, 2)} mm = ${fmt(+st.area * st.gl / 10, 2)} cm³ of glue, plus ${fmt(+st.waste, 0)}% extra.`) : null,
+      total > 100 ? verdict(`${fmt(total, 0)} g in one pot: big masses heat themselves (exotherm) and gel well before the data-sheet work life, which is usually quoted for 100 g or less. Mix smaller batches or spread it out in a tray.`, 'bad') : null);
+    timer.update();
+  }
+  // pot-life timer: rule of thumb, reaction rate doubles every 10 °C (work life halves)
+  const timer = (() => {
+    let tick = null;
+    const bar = el('div', { class: 'mx-bar' }, el('i')), clock = el('div', { class: 'mx-clock' }), msg = el('div', { class: 'hint' });
+    const go = el('button', { class: 'ghost sy-btn', type: 'button', text: 'Start pot-life timer', onclick: () => { const t = store.get('pr.mixTimer'); store.set('pr.mixTimer', t ? null : { start: Date.now(), dur: life() * 60000 }); update(); } });
+    timerBox.append(el('div', { class: 'mx-row' }, go, clock), bar, msg);
+    const life = () => (+st.wl || 0) * 2 ** ((23 - (+st.T || 23)) / 10);
+    function update() {
+      const t = store.get('pr.mixTimer'), L = life();
+      clearInterval(tick); tick = null;
+      if (!t) { go.textContent = 'Start pot-life timer'; clock.textContent = L ? `${fmt(L, L < 10 ? 1 : 0)} min at ${fmt(+st.T, 0)} °C` : ''; bar.firstChild.style.width = '0%'; bar.className = 'mx-bar'; msg.textContent = `Data-sheet work life ${fmt(+st.wl, 0)} min (usually at 23–25 °C, 100 g). Each 10 °C warmer roughly halves it.`; return; }
+      go.textContent = 'Stop timer';
+      const left = t.start + t.dur - Date.now(), f = Math.min(1, Math.max(0, 1 - left / t.dur));
+      bar.firstChild.style.width = `${f * 100}%`; bar.className = 'mx-bar' + (f >= 1 ? ' over' : f > 0.75 ? ' late' : '');
+      if (left <= 0) { clock.textContent = 'Pot life over'; msg.textContent = 'Do not apply this batch: it has started to gel and will not wet the surface properly. Mix a fresh one.'; if (!t.buzzed) { navigator.vibrate?.([300, 150, 300]); store.set('pr.mixTimer', { ...t, buzzed: true }); } return; }
+      const m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
+      clock.textContent = `${m}:${String(s).padStart(2, '0')} left`; msg.textContent = f > 0.75 ? 'Last quarter: finish applying and close the joint now.' : `Mixed at ${new Date(t.start).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.`;
+      tick = setInterval(() => { if (!timerBox.isConnected) { clearInterval(tick); return; } update(); }, 1000);
+    }
+    return { update };
+  })();
+  bind('pr.mix', st, { basis: I.basis, ra: I.ra, rb: I.rb, da: I.da, db: I.db, how: I.how, total: I.total, area: I.area, gl: I.gl, waste: I.waste, wl: I.wl, T: I.T }, render);
+  fillAdh(); document.addEventListener('cms:materials', () => { fillAdh(); render(); });
+  render();
+  return card('Adhesive mix', 'part A and B amounts, pot-life timer',
+    controls(field('Adhesive', I.adh, '★ = imported from your data sheet')), src,
+    controls(field('Ratio', I.basis), field('Part A', I.ra), field('Part B', I.rb), field('Density A (g/cm³)', I.da), field('Density B (g/cm³)', I.db)),
+    controls(field('Amount', I.how), fTotal, fArea, fGl, fWaste), out,
+    el('h3', { class: 'sy-sub', text: 'Pot life' }), controls(field('Work life on the sheet (min)', I.wl), field('Room / part temperature (°C)', I.T)), timerBox,
+    note('Weigh both parts on scales for anything under about 20 g: cartridges and pumps are only accurate once the first bead is purged. Work life is a rule-of-thumb estimate (rate doubles per 10 °C); the data sheet and your batch size decide.'));
+}
+
 function processView(root) {
-  root.replaceChildren(el('div', { class: 'tk-grid' }, el('div', { class: 'tk-col' }, cureCard()), el('div', { class: 'tk-col' }, blanketCard())));
+  root.replaceChildren(el('div', { class: 'tk-grid' }, el('div', { class: 'tk-col' }, cureCard()), el('div', { class: 'tk-col' }, mixCard(), blanketCard())));
 }
 function laminateView(root) {
   root.replaceChildren(el('div', { class: 'tk-grid' }, el('div', { class: 'tk-col' }, thicknessCard(), springCard()), el('div', { class: 'tk-col' }, consumablesCard())));
