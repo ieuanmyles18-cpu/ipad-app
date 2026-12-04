@@ -411,42 +411,51 @@ function massCalc(rows, withCons = true) {
   return { M, x: M ? Mx / M : 0 };
 }
 function massSvg(st, full, dry) {
-  const rows = st.rows.filter(r => +r.m > 0), xs = rows.map(r => +r.x || 0).concat(full.x, st.kind === 'air' && st.mac > 0 ? [st.mle, st.mle + st.mac] : st.kind === 'ground' ? [st.xf, st.xr] : []);
-  const lo = Math.min(...xs), hi = Math.max(...xs), span = hi - lo || 1, W = 600, H = 190, X = x => 40 + (x - lo) / span * (W - 80), mmax = Math.max(...rows.map(r => +r.m), 1e-9), id = 'mb' + (++gid);
-  const s = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'aero-fig', role: 'img', 'aria-label': 'Component positions and centre of gravity' }, sv('defs', {}, grad(id, '#3a4250', '#252a32')));
-  s.append(sv('rect', { x: 30, y: 88, width: W - 60, height: 10, rx: 5, fill: `url(#${id})`, stroke: '#7fb2ff', 'stroke-width': 1, class: 'draw', pathLength: 1 }));
-  if (st.kind === 'air' && st.mac > 0) {
+  const rows = st.rows.filter(r => +r.m > 0).slice().sort((a, b) => (+a.x || 0) - (+b.x || 0)), air = st.kind === 'air' && st.mac > 0, gnd = st.kind === 'ground';
+  const xs = rows.map(r => +r.x || 0).concat(full.x, air ? [st.mle, st.mle + st.mac] : gnd ? [st.xf, st.xr] : []);
+  let lo = Math.min(...xs), hi = Math.max(...xs); const pad = (hi - lo) * 0.06 || 50; lo -= pad; hi += pad;
+  const W = 600, L = 170, R = 586, RH = 26, top = 34, n = rows.length, yb = top + n * RH, H = yb + (gnd ? 44 : 30), X = x => L + (x - lo) / (hi - lo) * (R - L);
+  const mmax = Math.max(...rows.map(r => +r.m), 1e-9), step = U.niceStep((hi - lo) / 5);
+  const s = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'aero-fig', role: 'img', 'aria-label': 'Component positions and centre of gravity' });
+  if (air) {
     const fx = X(st.mle + st.mac * st.fwd / 100), ax = X(st.mle + st.mac * st.aft / 100);
-    s.append(sv('rect', { x: X(st.mle), y: 70, width: Math.max(2, X(st.mle + st.mac) - X(st.mle)), height: 46, rx: 4, fill: 'rgba(127,178,255,.08)', stroke: 'rgba(127,178,255,.4)', 'stroke-dasharray': '4 3' }),
-      sv('rect', { x: Math.min(fx, ax), y: 70, width: Math.abs(ax - fx), height: 46, fill: 'rgba(95,211,141,.18)' }),
-      );
+    s.append(sv('rect', { x: X(st.mle), y: top - 6, width: Math.max(2, X(st.mle + st.mac) - X(st.mle)), height: n * RH + 6, rx: 6, fill: 'rgba(127,178,255,.07)', stroke: 'rgba(127,178,255,.35)', 'stroke-dasharray': '4 3' }),
+      sv('rect', { x: Math.min(fx, ax), y: top - 6, width: Math.max(2, Math.abs(ax - fx)), height: n * RH + 6, fill: 'rgba(95,211,141,.16)' }));
   }
-  if (st.kind === 'ground') for (const [x, t] of [[st.xf, 'front axle'], [st.xr, 'rear axle']]) s.append(sv('circle', { cx: X(x), cy: 112, r: 12, fill: '#1d2127', stroke: '#8a93a0', 'stroke-width': 3 }), sv('text', { x: X(x), y: 142, 'text-anchor': 'middle', fill: DIM, 'font-size': 10, text: t }));
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) s.append(sv('line', { x1: X(v), x2: X(v), y1: top - 6, y2: yb, stroke: '#23272e' }), sv('text', { x: X(v), y: H - 8, 'text-anchor': 'middle', fill: DIM, 'font-size': 11, text: fmt(v, 0) }));
+  if (gnd) for (const [x, t] of [[st.xf, 'front axle'], [st.xr, 'rear axle']]) s.append(sv('line', { x1: X(x), x2: X(x), y1: top - 6, y2: yb + 4, stroke: '#8a93a0', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }), sv('text', { x: X(x), y: yb + 18, 'text-anchor': 'middle', fill: DIM, 'font-size': 11, text: t }));
   rows.forEach((r, i) => {
-    const rr = 4 + 12 * Math.sqrt(+r.m / mmax), y = 93 - (i % 2 ? -1 : 1) * (rr + 16 + (i % 4 > 1 ? 26 : 0));
-    s.append(sv('line', { x1: X(+r.x || 0), x2: X(+r.x || 0), y1: 93, y2: y, stroke: '#3a3f47' }), sv('circle', { cx: X(+r.x || 0), cy: y, r: rr, fill: GCOL[r.g] || '#8a93a0', 'fill-opacity': 0.8, stroke: 'var(--surface-1)', 'stroke-width': 1.5, class: 'sy-dot', style: `--d:${i * 50}ms` },
-      sv('title', { text: `${r.n}: ${r.m} kg at ${r.x} mm` })));
+    const y = top + i * RH + RH / 2, rr = 4 + 7 * Math.sqrt(+r.m / mmax), nm = r.n.length > 18 ? r.n.slice(0, 17) + '…' : r.n;
+    s.append(sv('text', { x: L - 12, y: y + 4, 'text-anchor': 'end', fill: INK, 'font-size': 12, text: nm }, sv('tspan', { fill: DIM, text: `  ${fmt(+r.m, +r.m < 10 ? 2 : 0)} kg` })),
+      sv('line', { x1: L, x2: R, y1: y, y2: y, stroke: '#2a2e35', 'stroke-width': 1 }),
+      sv('circle', { cx: X(+r.x || 0), cy: y, r: rr, fill: GCOL[r.g] || '#8a93a0', stroke: 'var(--surface-1)', 'stroke-width': 2, class: 'sy-dot', style: `--d:${i * 40}ms` }, sv('title', { text: `${r.n}: ${r.m} kg at ${r.x} mm` })));
   });
-  const cg = (x, c, t, up) => sv('g', {}, sv('path', { d: `M${X(x)} ${up ? 118 : 68} l-8 ${up ? 14 : -14} h16 z`, fill: c }), sv('text', { x: X(x), y: up ? 172 : 30, 'text-anchor': 'middle', fill: c, 'font-size': 11, 'font-weight': 600, text: t }));
-  s.append(cg(full.x, '#fbb315', `CG ${fmt(full.x, 0)} mm`, true));
-  if (dry && Math.abs(dry.x - full.x) > span * 0.01) s.append(cg(dry.x, '#ff8a5b', 'no fuel', false));
-  s.append(sv('text', { x: 30, y: H - 4, fill: DIM, 'font-size': 10, text: `datum ${fmt(lo, 0)} → ${fmt(hi, 0)} mm, positive aft` }));
+  if (dry && Math.abs(dry.x - full.x) > (hi - lo) * 0.004) s.append(sv('line', { x1: X(dry.x), x2: X(dry.x), y1: top - 8, y2: yb, stroke: '#ff8a5b', 'stroke-width': 2, 'stroke-dasharray': '5 4' }));
+  const cgT = `CG ${fmt(full.x, 0)} mm` + (air ? ` · ${fmt((full.x - st.mle) / st.mac * 100, 1)}% MAC` : '');
+  const tx = Math.min(R - 4, Math.max(L + 4, X(full.x))), anc = X(full.x) > R - 90 ? 'end' : X(full.x) < L + 90 ? 'start' : 'middle';
+  s.append(sv('line', { x1: X(full.x), x2: X(full.x), y1: top - 10, y2: yb, stroke: '#fbb315', 'stroke-width': 2.5 }), sv('path', { d: `M${X(full.x)} ${top - 8} l-6 -9 h12 z`, fill: '#fbb315' }),
+    sv('text', { x: tx, y: 12, 'text-anchor': anc, fill: '#fbb315', 'font-size': 12, 'font-weight': 600, text: cgT }));
   return s;
+}
+function groupBar(rows) {
+  const g = GROUPS.map(([k, n]) => ({ k, n, v: rows.filter(r => r.g === k).reduce((a, r) => a + (+r.m || 0), 0) })).filter(x => x.v > 0), tot = g.reduce((a, b) => a + b.v, 0) || 1;
+  const s = sv('svg', { viewBox: '0 0 600 22', class: 'aero-fig', role: 'img', 'aria-label': 'Mass by group' }); let x = 0;
+  g.forEach((it, i) => { const w = 600 * it.v / tot; s.append(sv('rect', { x: x + (i ? 1 : 0), y: 2, width: Math.max(1, w - (i ? 2 : 0)), height: 18, rx: 4, fill: GCOL[it.k], class: 'sy-bar', style: `--d:${i * 60}ms` }, sv('title', { text: `${it.n}: ${fmt(it.v, 2)} kg` }))); x += w; });
+  return el('div', { class: 'sy-gbar' }, s, el('div', { class: 'legend th-legend' }, g.map(it => el('span', {}, el('i', { class: 'swatch dot', style: `background:${GCOL[it.k]}` }), `${it.n} ${fmt(it.v, it.v < 10 ? 2 : 1)} kg · ${fmt(it.v / tot * 100, 0)}%`))));
 }
 function massCard() {
   const st = state('sys.mass', { xf: 0, xr: 1000, wingLE: 0, ...JSON.parse(JSON.stringify(MPRESETS.fw)), rows: null });
   if (!Array.isArray(st.rows)) st.rows = mRows('fw');
   const I = { kind: sel(st.kind, [['air', 'Aircraft / drone'], ['ground', 'Ground vehicle']]), mle: num(st.mle), mac: num(st.mac, { min: 0 }), fwd: num(st.fwd), aft: num(st.aft), xf: num(st.xf), xr: num(st.xr), wingLE: num(st.wingLE), name: el('input', { type: 'text', value: st.name || '' }) };
-  const out = el('div'), fig = el('div', { class: 'chart-wrap aero-wrap' }), groups = el('div', { class: 'chart-wrap' }), lim = el('div'), ch = chartBox(), designs = el('div', { class: 'sy-designs' }), mleg = el('div', { class: 'legend th-legend' });
+  const out = el('div'), fig = el('div', { class: 'chart-wrap aero-wrap' }), groups = el('div'), lim = el('div'), ch = chartBox(), designs = el('div', { class: 'sy-designs' }), mleg = el('div', { class: 'legend th-legend' });
   const save = () => { store.set('sys.mass', st); render(); };
   const ed = rowsEditor(st.rows, [{ k: 'n', label: 'Item', type: 'text' }, { k: 'g', label: 'Group', type: 'sel', opts: GROUPS, w: '120px' }, { k: 'm', label: 'Mass kg', type: 'num', w: '80px' }, { k: 'x', label: 'Arm mm', type: 'num', w: '80px' }, { k: 'c', label: 'Burns off', type: 'check', w: '70px' }], save, { n: 'Item', g: 'sys', m: 0.1, x: 0, c: false });
   const pre = sel('', [['', 'Load a preset…'], ...Object.entries(MPRESETS).map(([k, p]) => [k, p.name])]);
   pre.addEventListener('change', () => { const p = MPRESETS[pre.value]; if (!p) return; Object.assign(st, { kind: p.kind, mle: p.mle ?? st.mle, mac: p.mac ?? st.mac, fwd: p.fwd ?? st.fwd, aft: p.aft ?? st.aft, xf: p.xf ?? st.xf, xr: p.xr ?? st.xr, name: p.name }); st.rows.splice(0, st.rows.length, ...mRows(pre.value)); syncInputs(); ed.rebuild(); pre.value = ''; save(); });
   function syncInputs() { for (const k of ['kind', 'mle', 'mac', 'fwd', 'aft', 'xf', 'xr', 'wingLE', 'name']) I[k].value = st[k] ?? ''; }
-  const fromWing = btn('Take MAC from Wing geometry', () => {
-    const g = store.get('aero.geo', null); if (!g) return;
-    const b = +g.b, cr = g.cr / 1000, ct = g.ct / 1000, lam = ct / cr, mac = 2 / 3 * cr * (1 + lam + lam * lam) / (1 + lam), ymac = b / 6 * (1 + 2 * lam) / (1 + lam), xmac = ymac * Math.tan((+g.sw || 0) * Math.PI / 180);
-    st.mac = Math.round(mac * 1000); st.mle = Math.round(xmac * 1000 + (+st.wingLE || 0)); syncInputs(); save();
+  const fromWing = btn('Take MAC from my wing', () => {
+    const W = window.CMS.wing; if (!W) return; const r = W.calc();
+    st.mac = Math.round(r.mac * 1000); st.mle = Math.round(r.xmac * 1000 + (+st.wingLE || 0)); syncInputs(); save();
   });
   function designsUi() {
     const all = store.get('sys.designs', {}), names = Object.keys(all).sort();
@@ -487,14 +496,14 @@ function massCard() {
     }
     out.replaceChildren(tiles(tile('Total mass', ...mass(full.M), lb(full.M)), tile('Without consumables', ...mass(dry.M), lb(dry.M)), ...extra), v);
     const first = !fig.firstChild; fig.replaceChildren(massSvg(st, full, dry)); if (first) fig.classList.add('animate');
-    groups.replaceChildren(barsSvg(GROUPS.map(([k, n]) => ({ k: n, v: st.rows.filter(r => r.g === k).reduce((a, r) => a + (+r.m || 0), 0), c: GCOL[k] })).filter(i => i.v > 0), 'kg', v => fmt(v, v < 10 ? 2 : 1)));
+    groups.replaceChildren(el('h3', { class: 'sy-sub', text: 'Mass by group' }), groupBar(st.rows));
     if (air && st.mac > 0) {
       const xs = [full, dry].map(m => pct(m.x)), lo = Math.min(st.fwd, ...xs) - 5, hi = Math.max(st.aft, ...xs) + 5;
       lineChart(ch.svg, [{ label: 'Burn-off line', pts: [[pct(full.x), full.M], [pct(dry.x), dry.M]].sort((a, b) => a[0] - b[0]), marks: true }], { xlab: 'CG (% MAC)', ylab: 'Mass (kg)', unit: 'kg', xlo: lo, xhi: hi, ylo: 0, marks: [{ x: st.fwd, label: 'fwd limit' }, { x: st.aft, label: 'aft limit' }], H: 200 });
       ch.node.hidden = !st.rows.some(r => r.c && +r.m > 0);
     } else ch.node.hidden = true;
-    mleg.replaceChildren(...(air && st.mac > 0 ? [el('span', {}, el('i', { class: 'swatch', style: 'border-color:#7fb2ff;border-top-style:dashed' }), 'MAC'), el('span', {}, el('i', { class: 'swatch', style: 'border-color:#5fd38d;border-top-width:6px' }), `CG range ${st.fwd}–${st.aft}% MAC`)] : st.kind === 'ground' ? [el('span', {}, 'Circles: axles')] : []),
-      el('span', {}, el('i', { class: 'swatch', style: 'border-color:#fbb315' }), 'CG ▲'), ...GROUPS.filter(([k]) => st.rows.some(r => r.g === k)).map(([k, n]) => el('span', {}, el('i', { class: 'swatch dot', style: `background:${GCOL[k]}` }), n)));
+    mleg.replaceChildren(...(air && st.mac > 0 ? [el('span', {}, el('i', { class: 'swatch', style: 'border-color:#7fb2ff;border-top-style:dashed' }), 'MAC'), el('span', {}, el('i', { class: 'swatch', style: 'border-color:#5fd38d;border-top-width:6px' }), `CG limits ${st.fwd}–${st.aft}% MAC`)] : []),
+      el('span', {}, el('i', { class: 'swatch', style: 'border-color:#fbb315' }), 'CG'), st.rows.some(r => r.c && +r.m > 0) ? el('span', {}, el('i', { class: 'swatch', style: 'border-color:#ff8a5b;border-top-style:dashed' }), 'CG without consumables') : null, el('span', { text: 'Rows sorted nose to tail; dot size = mass; scale in mm from datum' }));
   }
   bind('sys.mass', st, I, render); designsUi(); render();
   return card('Mass and balance', 'weight build-up and centre of gravity', designs, controls(field('Preset', pre), field('Vehicle', I.kind)), lim, ed.node, out, fig, mleg, groups, ch.node,

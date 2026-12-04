@@ -564,3 +564,8 @@ table.sy-edit input[type=checkbox] { width: 20px; height: 20px; accent-color: va
 .sy-dbar button, .sy-dbar select { font-size: 14px; }
 .sy-dbar select { flex: 1 1 160px; }
 .sy-btn { font-size: 14px; align-self: end; }
+.sy-sub { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin: 14px 0 6px; }
+.sy-gbar .legend { margin-top: 6px; }
+.wl-link .wl-row { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: rgba(95,211,141,.10); border: 1px solid rgba(95,211,141,.35); color: var(--text-primary); font-weight: 600; }
+.wl-link input { width: 20px; height: 20px; accent-color: #5fd38d; }
+.view input:disabled, .view select:disabled { opacity: .6; }

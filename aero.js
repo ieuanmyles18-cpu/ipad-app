@@ -127,41 +127,19 @@ function pitotCard() {
 }
 
 // ===================== Wings, lift & drag =====================
-function planformSvg(b, cr, ct, sweep, mac, ymac, xmac) {
-  const s = sv('svg', { viewBox: '0 0 600 240', role: 'img', 'aria-label': 'Wing planform', class: 'aero-fig' }), id = 'wg' + (++gid);
-  const half = b / 2, xTipLE = half * Math.tan(sweep * D2R), maxX = Math.max(cr, xTipLE + ct), sc = Math.min(520 / half, 190 / maxX), ox = 50, oy = 24;
-  const P = (y, x) => `${ox + y * sc},${oy + x * sc}`;
-  const k = [sv('defs', {}, grad(id, 'rgba(90,160,255,.38)', 'rgba(90,160,255,.10)'))];
-  k.push(sv('line', { x1: ox, y1: 8, x2: ox, y2: 232, stroke: DIM, 'stroke-dasharray': '6 4 1 4', 'stroke-width': 1 }), sv('text', { x: ox - 6, y: 16, 'text-anchor': 'end', fill: DIM, 'font-size': 11, text: '℄' }));
-  k.push(sv('polygon', { points: [P(0, 0), P(half, xTipLE), P(half, xTipLE + ct), P(0, cr)].join(' '), fill: `url(#${id})`, stroke: '#7fb2ff', 'stroke-width': 2, 'stroke-linejoin': 'round', class: 'draw', pathLength: 1 }));
-  // quarter-chord line and MAC
-  k.push(sv('line', { x1: ox, y1: oy + cr / 4 * sc, x2: ox + half * sc, y2: oy + (xTipLE + ct / 4) * sc, stroke: '#fbb315', 'stroke-width': 1.5, 'stroke-dasharray': '7 5' }));
-  k.push(sv('line', { x1: ox + ymac * sc, y1: oy + xmac * sc, x2: ox + ymac * sc, y2: oy + (xmac + mac) * sc, stroke: '#5fd38d', 'stroke-width': 3, 'stroke-linecap': 'round' }),
-    sv('circle', { cx: ox + ymac * sc, cy: oy + (xmac + mac / 4) * sc, r: 5, fill: '#5fd38d', stroke: 'var(--surface-1)', 'stroke-width': 2 }));
-  const lab = (x, y, t, c, a = 'start') => sv('text', { x, y, fill: c || DIM, 'font-size': 11.5, 'text-anchor': a, text: t });
-  k.push(lab(ox + 6, oy + cr * sc + 16, `root ${fmt(cr * 1000, 0)} mm`), lab(ox + half * sc, oy + (xTipLE + ct) * sc + 16, `tip ${fmt(ct * 1000, 0)} mm`, DIM, 'end'));
-  s.append(...k); return s;
+// "Use my wing": fill wing-dependent inputs from the shared wing (Shapes & layout / Your wing) and follow its changes
+function linkWing(key, st, I, map, render) {
+  const W = window.CMS.wing; if (!W) return null;
+  if (st.link === undefined) st.link = true;
+  const cb = el('input', { type: 'checkbox', checked: st.link ? true : null });
+  const apply = () => { const w = W.calc(); for (const [k, f] of Object.entries(map)) { if (st.link) { st[k] = +(+f(w)).toPrecision(4); I[k].value = st[k]; } I[k].disabled = !!st.link; } };
+  cb.addEventListener('change', () => { st.link = cb.checked; apply(); window.CMS.store.set(key, st); render(); });
+  W.on(() => { if (st.link) { apply(); window.CMS.store.set(key, st); render(); } });
+  apply();
+  return el('label', { class: 'field wl-link' }, el('span', { class: 'wl-row' }, cb, 'Use my wing'), el('span', { class: 'hint', text: 'from the Your wing card (Wings tab)' }));
 }
-function geometryCard() {
-  const st = state('aero.geo', { b: 2.4, cr: 300, ct: 180, sw: 5 });
-  const I = { b: num(st.b, { min: 0.01 }), cr: num(st.cr, { min: 1 }), ct: num(st.ct, { min: 0 }), sw: num(st.sw, { min: -60, max: 70 }) };
-  const out = el('div'), fig = el('div', { class: 'chart-wrap aero-wrap' }), legend = el('div', { class: 'legend th-legend' });
-  function render() {
-    const b = +st.b, cr = st.cr / 1000, ct = st.ct / 1000, lam = ct / cr, S = b * (cr + ct) / 2, AR = b * b / S;
-    const mac = 2 / 3 * cr * (1 + lam + lam * lam) / (1 + lam), ymac = b / 6 * (1 + 2 * lam) / (1 + lam), xmac = ymac * Math.tan(st.sw * D2R);
-    const swn = n => Math.atan(Math.tan(st.sw * D2R) - 4 * n * (1 - lam) / (AR * (1 + lam))) / D2R;
-    out.replaceChildren(tiles(tile('Wing area', fmt(S, 3), 'm²', `${fmt(S * 10.7639, 2)} ft²`), tile('Aspect ratio', fmt(AR, 2), '', 'b²/S'), tile('Taper ratio', fmt(lam, 2), '', '0.4–0.5 gives near-elliptic lift on a straight wing'),
-      tile('Mean aerodynamic chord', fmt(mac * 1000, 0), 'mm', `at ${fmt(ymac * 1000, 0)} mm from the centreline`), tile('MAC leading edge', fmt(xmac * 1000, 0), 'mm', 'aft of the root leading edge'),
-      tile('Quarter-chord sweep', fmt(swn(0.25), 1), '°', `half-chord ${fmt(swn(0.5), 1)}°`), tile('Oswald factor (estimate)', fmt(oswald(AR), 2), '', 'Raymer, straight wing')));
-    const first = !fig.firstChild; fig.replaceChildren(planformSvg(b, cr, ct, +st.sw, mac, ymac, xmac)); if (first) fig.classList.add('animate');
-    legend.replaceChildren(el('span', {}, el('i', { class: 'swatch', style: 'border-color:#5fd38d' }), `MAC ${fmt(mac * 1000, 0)} mm`), el('span', {}, el('i', { class: 'swatch dot', style: 'border-color:#5fd38d' }), '25% MAC: typical CG and aerodynamic centre'), el('span', {}, el('i', { class: 'swatch', style: 'border-color:#fbb315;border-top-style:dashed' }), 'quarter-chord line'));
-  }
-  bind('aero.geo', st, I, render); render();
-  return card('Wing geometry', 'area, aspect ratio, MAC, sweep', controls(field('Span (m)', I.b, 'tip to tip'), field('Root chord (mm)', I.cr), field('Tip chord (mm)', I.ct), field('Leading-edge sweep (°)', I.sw)), fig, legend, out);
-}
-
 function liftDragCard() {
-  const st = state('aero.ld', { m: 12, S: 0.62, AR: 9.3, e: '', cd0: 0.03, v: 22, u: 'ms', alt: 0, au: 'm', dT: 0 });
+  const st = state('aero.ld', { m: 750, S: 11, AR: 9.2, e: '', cd0: 0.028, v: 55, u: 'ms', alt: 0, au: 'm', dT: 0 });
   const I = { m: num(st.m, { min: 0.01 }), S: num(st.S, { min: 0.001 }), AR: num(st.AR, { min: 1 }), e: num(st.e, { min: 0.3, max: 1, placeholder: 'estimate' }), cd0: num(st.cd0, { min: 0.003 }), v: num(st.v, { min: 0.1 }), u: spdSel(st.u), ...atmInputs(st) };
   const out = el('div'), ch = chartBox();
   function render() {
@@ -170,15 +148,15 @@ function liftDragCard() {
     const r = at(V), LDmax = 0.5 / Math.sqrt(k * st.cd0), Vmd = Math.sqrt(2 * W / (A.rho * st.S) * Math.sqrt(k / st.cd0)), Vmp = Vmd / 3 ** 0.25;
     out.replaceChildren(tiles(tile('Lift coefficient CL', fmt(r.CL, 3), '', 'for level flight at this speed'), tile('Drag', force(r.D), '', `parasite ${force(r.Dp)} · induced ${force(r.Di)}`), tile('L/D', fmt(W / r.D, 1), '', `best ${fmt(LDmax, 1)} at ${sp(Vmd, st.u)}`),
       tile('Power required', pwr(r.D * V), '', 'drag × speed (before propeller losses)'), tile('Min-drag speed', sp(Vmd, st.u), '', 'best glide / best range (jet)'), tile('Min-power speed', sp(Vmp, st.u), '', 'min sink / best endurance (prop)'),
-      tile('Oswald factor e', fmt(e, 2), '', st.e ? 'your value' : 'Raymer estimate from AR')),
+      tile('Oswald factor e', fmt(e, 2), '', st.link && window.CMS.wing ? 'from my wing' : st.e ? 'your value' : 'Raymer estimate from AR')),
       r.CL > 1.4 ? verdict(`CL ${fmt(r.CL, 2)} is above what most wings reach without flaps: this speed is probably below the stall.`, 'bad') : null);
     const vs = []; for (let v = Math.max(0.45 * Vmd, 0.5); v <= 2.4 * Vmd; v += Vmd / 40) vs.push(v);
     const leg = lineChart(ch.svg, [{ label: 'Total drag', pts: vs.map(v => [fromMS(v, st.u), at(v).D]) }, { label: 'Induced', pts: vs.map(v => [fromMS(v, st.u), at(v).Di]), dash: '5 4' }, { label: 'Parasite', pts: vs.map(v => [fromMS(v, st.u), at(v).Dp]), dash: '2 3' }],
       { xlab: `Speed (${SPD[st.u][1]})`, ylab: 'Drag (N)', unit: 'N', ylo: 0, marks: [{ x: fromMS(Vmd, st.u), label: 'min drag' }], points: [{ x: fromMS(V, st.u), y: r.D, label: 'you' }], H: 230 });
     ch.node.querySelector('.legend')?.remove(); if (leg) ch.node.append(leg);
   }
-  bind('aero.ld', st, I, render); render();
-  return card('Lift and drag in level flight', 'drag polar CD = CD0 + CL²/(π·e·AR)', controls(field('Mass (kg)', I.m), field('Wing area (m²)', I.S), field('Aspect ratio', I.AR), field('Oswald e', I.e, 'blank = estimate'), field('CD0 (zero-lift drag)', I.cd0, '0.02 clean – 0.05 draggy'), field('Speed', I.v), field('Unit', I.u), ...atmFields(I)), out, ch.node);
+  bind('aero.ld', st, I, render); const lk = linkWing('aero.ld', st, I, { S: w => w.S, AR: w => w.AR, e: w => w.e }, render); render();
+  return card('Lift and drag in level flight', 'drag polar CD = CD0 + CL²/(π·e·AR)', controls(lk, field('Mass (kg)', I.m), field('Wing area (m²)', I.S), field('Aspect ratio', I.AR), field('Oswald e', I.e, 'blank = estimate'), field('CD0 (zero-lift drag)', I.cd0, '0.02 clean – 0.05 draggy'), field('Speed', I.v), field('Unit', I.u), ...atmFields(I)), out, ch.node);
 }
 
 function liftCurveCard() {
@@ -193,8 +171,8 @@ function liftCurveCard() {
     const pts = []; for (let al = st.alpha0 - 2; al <= aStall + 4; al += 0.25) { const c = a * (al - st.alpha0); pts.push([al, al <= aStall ? c : st.clmax - 0.12 * (al - aStall) ** 1.4]); }
     lineChart(ch.svg, [{ label: 'CL', pts }], { xlab: 'Angle of attack (°)', ylab: 'Lift coefficient CL', points: [{ x: +st.alpha, y: Math.min(CL, st.clmax), label: 'you' }], hlines: [{ y: +st.clmax, label: 'CLmax', color: '#fbb315' }], H: 210 });
   }
-  bind('aero.cl', st, I, render); render();
-  return card('Lift curve of a finite wing', 'aspect-ratio and sweep effect', controls(field('Aspect ratio', I.AR), field('Half-chord sweep (°)', I.sw), field('Mach', I.M), field('Aerofoil slope (/°)', I.a0, '≈0.105 (2π/rad) thin aerofoil'), field('Zero-lift angle (°)', I.alpha0, '≈ −2 for 2% camber'), field('CLmax', I.clmax), field('Angle of attack (°)', I.alpha)), out, ch.node,
+  bind('aero.cl', st, I, render); const lk = linkWing('aero.cl', st, I, { AR: w => w.AR, sw: w => w.sw50, a0: w => w.af.a0, alpha0: w => w.alpha0, clmax: w => w.CLmax }, render); render();
+  return card('Lift curve of a finite wing', 'aspect-ratio and sweep effect', controls(lk, field('Aspect ratio', I.AR), field('Half-chord sweep (°)', I.sw), field('Mach', I.M), field('Aerofoil slope (/°)', I.a0, '≈0.105 (2π/rad) thin aerofoil'), field('Zero-lift angle (°)', I.alpha0, '≈ −2 for 2% camber'), field('CLmax', I.clmax), field('Angle of attack (°)', I.alpha)), out, ch.node,
     note('DATCOM / Helmbold lift-curve slope with Prandtl–Glauert compressibility. The post-stall part of the curve is only indicative.'));
 }
 
@@ -362,8 +340,8 @@ function stallCard() {
       tile('Take-off ground roll', fmt(sTO, 0), 'm', 'estimate, level dry runway, no wind'), tile('Landing ground roll', fmt(sL, 0), 'm', `braking μ ${st.mub}`)),
       st.T - st.mu * W <= 0 ? verdict('Thrust is less than rolling friction: it will not accelerate.', 'bad') : null);
   }
-  bind('aero.stall', st, I, render); render();
-  return card('Stall, take-off and landing', 'speeds and ground roll estimates', controls(field('Mass (kg)', I.m), field('Wing area (m²)', I.S), field('CLmax clean', I.clc), field('CLmax take-off', I.clt), field('CLmax landing', I.cll), field('Average thrust (N)', I.T, 'during the take-off run'), field('Rolling μ', I.mu, '0.02 tarmac, 0.05–0.1 grass'), field('Braking μ', I.mub), field('Speed unit', I.u), ...atmFields(I)), out,
+  bind('aero.stall', st, I, render); const lk = linkWing('aero.stall', st, I, { S: w => w.S, clc: w => w.CLmax }, render); render();
+  return card('Stall, take-off and landing', 'speeds and ground roll estimates', controls(lk, field('Mass (kg)', I.m), field('Wing area (m²)', I.S), field('CLmax clean', I.clc), field('CLmax take-off', I.clt), field('CLmax landing', I.cll), field('Average thrust (N)', I.T, 'during the take-off run'), field('Rolling μ', I.mu, '0.02 tarmac, 0.05–0.1 grass'), field('Braking μ', I.mub), field('Speed unit', I.u), ...atmFields(I)), out,
     note('Stall Vs = √(2W/(ρ·S·CLmax)), in TAS; IAS ≈ EAS at low speed. Ground rolls: textbook first estimates (s = 1.44W²/(gρS·CLmax·T)); add the air distance to clear an obstacle and use the flight manual for real operations.'));
 }
 
@@ -410,8 +388,8 @@ function vnCard() {
     const leg = lineChart(ch.svg, [{ label: 'Positive boundary', pts: pos, fill: true }, { label: 'Negative boundary', pts: neg }], { xlab: `Equivalent airspeed (${SPD[st.u][1]})`, ylab: 'Load factor n (g)', unit: 'g', xlo: 0, xhi: fromMS(VD, st.u) * 1.06, marks: [{ x: fromMS(VA, st.u), label: 'VA' }, { x: fromMS(VC, st.u), label: 'VC' }, { x: fromMS(VD, st.u), label: 'VD' }], hlines: [{ y: 1, label: '1 g', color: '#555b64' }], H: 240 });
     ch.node.querySelector('.legend')?.remove(); if (leg) ch.node.append(leg);
   }
-  bind('aero.vn', st, I, render); render();
-  return card('Manoeuvre envelope (V–n diagram)', 'stall limits and limit load factors', controls(field('Mass (kg)', I.m), field('Wing area (m²)', I.S), field('CLmax', I.clmax), field('CLmin (negative)', I.clmin), field('Category', I.cat), field('n limit +', I.np), field('n limit −', I.nn), field('Cruise speed VC (EAS)', I.vc), field('Dive speed VD (EAS)', I.vd), field('Unit', I.u)), ch.node, out,
+  bind('aero.vn', st, I, render); const lk = linkWing('aero.vn', st, I, { S: w => w.S, clmax: w => w.CLmax }, render); render();
+  return card('Manoeuvre envelope (V–n diagram)', 'stall limits and limit load factors', controls(lk, field('Mass (kg)', I.m), field('Wing area (m²)', I.S), field('CLmax', I.clmax), field('CLmin (negative)', I.clmin), field('Category', I.cat), field('n limit +', I.np), field('n limit −', I.nn), field('Cruise speed VC (EAS)', I.vc), field('Dive speed VD (EAS)', I.vd), field('Unit', I.u)), ch.node, out,
     note('Manoeuvre envelope only; gust load lines are not drawn. Category load factors from CS-23 / FAR 23; certification needs the full rules.'));
 }
 
@@ -434,8 +412,8 @@ function climbGlideCard() {
     lineChart(ch.svg, [{ label: 'Power required', pts: vs.map(v => [fromMS(v, st.u), Preq(v) / 1000]) }], { xlab: `True airspeed (${SPD[st.u][1]})`, ylab: 'Power (kW)', unit: 'kW', ylo: 0,
       hlines: st.P ? [{ y: Pav / 1000, label: `available ${fmt(Pav / 1000, 1)} kW`, color: '#5fd38d' }] : [], marks: [{ x: fromMS(Vmp, st.u), label: 'min sink' }, { x: fromMS(Vmd, st.u), label: 'best glide' }], H: 220 });
   }
-  bind('aero.climb', st, I, render); render();
-  return card('Climb and glide', 'power required and available', controls(field('Mass (kg)', I.m), field('Wing area (m²)', I.S), field('CD0', I.cd0), field('Aspect ratio', I.AR), field('Oswald e', I.e, 'blank = estimate'), field('Shaft power (kW)', I.P, '0 = glider'), field('Prop efficiency (%)', I.eta), field('Glide from height', I.h), field('Speed unit', I.u), ...atmFields(I)), out, ch.node,
+  bind('aero.climb', st, I, render); const lk = linkWing('aero.climb', st, I, { S: w => w.S, AR: w => w.AR, e: w => w.e }, render); render();
+  return card('Climb and glide', 'power required and available', controls(lk, field('Mass (kg)', I.m), field('Wing area (m²)', I.S), field('CD0', I.cd0), field('Aspect ratio', I.AR), field('Oswald e', I.e, 'blank = estimate'), field('Shaft power (kW)', I.P, '0 = glider'), field('Prop efficiency (%)', I.eta), field('Glide from height', I.h), field('Speed unit', I.u), ...atmFields(I)), out, ch.node,
     note('Parabolic drag polar. Rate of climb = (η·P − P required) / W; power available is taken as constant with speed, a fair assumption for a fixed-pitch propeller near Vy.'));
 }
 
@@ -482,7 +460,7 @@ const typicalCard = () => card('Typical values', 'for first sizing', el('div', {
 const col = (...k) => el('div', { class: 'tk-col' }, ...k);
 const grid = (a, b) => el('div', { class: 'tk-grid' }, a, b);
 $('#view-atmos').replaceChildren(grid(col(isaCard(), reynoldsCard()), col(airspeedCard(), pitotCard())));
-$('#view-wing').replaceChildren(grid(col(geometryCard(), liftCurveCard()), col(liftDragCard(), bodyDragCard())));
+$('#view-wing').replaceChildren(grid(col(window.CMS.wing.card(), liftCurveCard()), col(liftDragCard(), bodyDragCard())));
 $('#view-thrust').replaceChildren(grid(col(propCard(), jetCard()), col(edfCard(), hoverCard())));
 $('#view-perf').replaceChildren(grid(col(stallCard(), vnCard()), col(turnCard(), climbGlideCard(), rangeCard())));
 window.CMS.aero = { isa, densityAlt, refCards: () => [isaTableCard(), typicalCard()] };

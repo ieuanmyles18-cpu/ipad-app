@@ -94,6 +94,7 @@ function annotate() {
     const u = t.querySelector('.v small'), old = t.querySelector('.imp');
     if (!imperial || !u || !CONV[u.textContent.trim()]) { if (old) old.remove(); continue; }
     const [f, iu, dp] = CONV[u.textContent.trim()], v = parseNum(t.querySelector('.v').firstChild?.textContent);
+    if (new RegExp(`\\d\\s*${iu.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`).test(t.querySelector('.d')?.textContent || '')) { if (old) old.remove(); continue; } // already shown
     const txt = Number.isFinite(v) ? `≈ ${fmt(v * f, dp)} ${iu}` : '';
     if (old) { if (old.textContent !== txt) old.textContent = txt; } else if (txt) t.querySelector('.v').after(el('div', { class: 'imp', text: txt }));
   }

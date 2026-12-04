@@ -42,6 +42,13 @@ const ROOT = path.resolve(__dirname, '..');
   ok('ISA 5000 m temperature (K)', await isa(5000, 'T'), 255.65); ok('ISA 5000 m pressure (Pa)', await isa(5000, 'p'), 54019.9, 1e-4); ok('ISA 5000 m density', await isa(5000, 'rho'), 0.73612, 1e-4);
   ok('ISA 11000 m pressure (Pa)', await isa(11000, 'p'), 22632.1, 1e-4); ok('ISA 20000 m pressure (Pa)', await isa(20000, 'p'), 5474.89, 1e-4);
   await p.click('.modes [data-mode=aero]'); await p.locator('button[data-view=perf]').click();
+  const wg = await p.evaluate(() => { const w = window.CMS.wing.calc(); return { S: w.S, CL: w.CLmax }; });
+  ok('Stall 750 kg on my wing (kt)', await tileVal('perf', 'Stall, clean'), Math.sqrt(2 * 750 * 9.80665 / (1.225 * wg.S * wg.CL)) / 0.514444, 3e-3);
+  ok('Linked wing CLmax = 0.9 × 1.6 × cos Λ¼', wg.CL, 0.9 * 1.6 * Math.cos(Math.atan(Math.tan(3 * Math.PI / 180) - (1 - 0.45) / (9.195 * (1 + 0.45))) ), 1e-2);
+  // unlink, change area: stall follows the typed value
+  const stallCard = p.locator('#view-perf .card', { hasText: 'Stall, take-off' });
+  await stallCard.locator('.wl-link input').uncheck(); await stallCard.locator('label.field', { hasText: 'Wing area' }).locator('input').fill('11');
+  await stallCard.locator('label.field', { hasText: 'CLmax clean' }).locator('input').fill('1.4');
   ok('Stall 750 kg, 11 m², CLmax 1.4 (kt)', await tileVal('perf', 'Stall, clean'), 54.29, 2e-3);
   ok('Turn radius 100 kt, 30° (m)', await tileVal('perf', 'Turn radius'), 467.1, 2e-3);
   await p.locator('button[data-view=thrust]').click();
@@ -49,7 +56,7 @@ const ROOT = path.resolve(__dirname, '..');
   // 70 mm EDF, hub 0.4, exit 90% FSA, 1200 W × 0.85 × 0.70 → Ve = (2P/ρAe)^⅓ = 73.7 m/s, T = ρ·Ae·Ve² = 19.4 N
   ok('EDF 70 mm static thrust (g)', await tileVal('thrust', 'Thrust per watt') * 1200, 1975, 5e-3);
   await p.locator('button[data-view=shapes]').click();
-  ok('Tapered wing area 10 m × 2 m, λ 0.45 (m²)', await tileVal('shapes', 'Wing area'), 14.5, 2e-3);
+  ok('Default wing area 10 m × 1.5 m, λ 0.45 (m²)', await tileVal('shapes', 'Wing area'), 10.875, 3e-3);
   console.log(errs.length ? `PAGE ERRORS: ${errs.join(' | ')}` : 'no page errors'); if (errs.length) fail++;
   // Systems
   await p.click('.modes [data-mode=systems]'); await p.locator('button[data-view=batt]').click();
