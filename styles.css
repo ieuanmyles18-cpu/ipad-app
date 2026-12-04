@@ -287,8 +287,8 @@ h1 { font-size: 16px; }
 .tabs.compact button:not([aria-selected="true"])[data-short]::after { content: attr(data-short); font-size: var(--tab-fs, 15px); }
 .modes.compact button:not([aria-pressed="true"])[data-short] { font-size: 0; padding-left: 10px; padding-right: 10px; }
 .modes.compact button:not([aria-pressed="true"])[data-short]::after { content: attr(data-short); font-size: var(--tab-fs, 15px); }
-.tab-ind { position: absolute; z-index: 0; top: 3px; left: 0; height: calc(100% - 6px); border-radius: 9px; background: #262a31; box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 2px 8px rgba(0,0,0,.35);
-  transition: transform .34s cubic-bezier(.3,.9,.3,1), width .34s cubic-bezier(.3,.9,.3,1); pointer-events: none; }
+.tab-ind { position: absolute; z-index: 0; top: 0; left: 0; height: 36px; border-radius: 9px; background: #262a31; box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 2px 8px rgba(0,0,0,.35);
+  transition: transform .34s cubic-bezier(.3,.9,.3,1), width .34s cubic-bezier(.3,.9,.3,1), height .34s cubic-bezier(.3,.9,.3,1); pointer-events: none; }
 .modes .tab-ind { background: var(--accent); box-shadow: 0 2px 10px rgba(47,128,237,.35); }
 .tab-ind.no-anim { transition: none; }
 .tabs button:not([aria-selected="true"]):hover, .modes button:not([aria-pressed="true"]):hover { color: var(--text-primary); }
@@ -636,3 +636,39 @@ table.sy-edit input[type=checkbox] { width: 20px; height: 20px; accent-color: va
   .sk-finger { white-space: normal; max-width: 92px; line-height: 1.2; padding: 4px 6px !important; }
 }
 @media (orientation: landscape) and (max-height: 500px) { .sk-top { padding-top: 4px; padding-bottom: 4px; } .sk-btn { min-height: 32px; } .sk-tool, .sk-width { height: 30px; width: 32px; } .sk-color { width: 24px; height: 24px; } }
+
+/* ===== landscape: section and tab bars down the left side ===== */
+@media (orientation: landscape) and (min-width: 700px) {
+  :root { --rail: 200px; }
+  body { padding-left: calc(var(--rail) + env(safe-area-inset-left)); }
+  .topbar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 6; width: calc(var(--rail) + env(safe-area-inset-left)); box-sizing: border-box;
+    flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: 12px;
+    padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-bottom: 0; border-right: 1px solid var(--border); }
+  .topbar::-webkit-scrollbar { display: none; }
+  .topbar > .brand { order: 1; flex: none; padding: 0 4px; }
+  .brand .sub { display: none; }
+  .brand h1 { font-size: 15px; line-height: 1.2; }
+  .topbar > .navs { order: 2; flex: none; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 12px; max-width: none; }
+  .modes, .tabs { flex: none; flex-direction: column; width: 100%; box-sizing: border-box; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .modes button, .tabs button { width: 100%; text-align: left; white-space: normal; line-height: 1.25; padding-left: 12px; }
+  .topbar > .actions { order: 3; flex: none; margin: auto 0 0; flex-wrap: wrap; overflow: visible; gap: 6px; padding-top: 4px; }
+  .actions .icon-btn { flex: 1 0 auto; }
+  main { padding-top: max(12px, env(safe-area-inset-top)); }
+  .side { top: 12px; max-height: calc(100vh - 24px); }
+  .problem { margin-left: 0; }
+}
+/* short landscape screens (phones): sections in two columns with short names, tighter rows */
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 600px) {
+  :root { --rail: 172px; }
+  .topbar { gap: 8px; padding-top: max(8px, env(safe-area-inset-top)); }
+  .logo { width: 22px; height: 22px; }
+  .brand h1 { font-size: 13px; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; }
+  .modes button { font-size: 0 !important; padding: 4px 6px; text-align: center; }
+  .modes button::after { content: attr(data-short); font-size: 13px; }
+  .modes button, .tabs button { min-height: 30px; padding-top: 4px; padding-bottom: 4px; font-size: 14px; }
+  .actions .icon-btn { min-height: 32px; min-width: 32px; padding: 0 7px; font-size: 13px; }
+  .tabs button:not([aria-selected="true"])[data-short] { font-size: 0 !important; }
+  .tabs button:not([aria-selected="true"])[data-short]::after { content: attr(data-short); font-size: 14px; }
+}

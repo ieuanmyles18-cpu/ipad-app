@@ -100,11 +100,12 @@ function layoutTabs() {
   modeBar.classList.remove('compact', 'scrolls'); const m0 = modeBar.querySelector('button'); if (m0) modeBar.style.setProperty('--tab-fs', getComputedStyle(m0).fontSize);
   if (modeBar.scrollWidth > modeBar.clientWidth) modeBar.classList.add('compact');
   if (modeBar.scrollWidth > modeBar.clientWidth) modeBar.classList.add('scrolls');
-  const place = (bar, ind, b) => { if (!b) return; if (firstLayout) ind.classList.add('no-anim'); ind.style.width = b.offsetWidth + 'px'; ind.style.transform = `translateX(${b.offsetLeft}px)`; if (firstLayout) requestAnimationFrame(() => ind.classList.remove('no-anim')); };
+  const place = (bar, ind, b) => { if (!b) return; if (firstLayout) ind.classList.add('no-anim'); ind.style.width = b.offsetWidth + 'px'; ind.style.height = b.offsetHeight + 'px'; ind.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`; if (firstLayout) requestAnimationFrame(() => ind.classList.remove('no-anim')); };
   const sel = tabBar.querySelector('button[aria-selected="true"]:not([hidden])');
   place(tabBar, indT, sel); place(modeBar, indM, modeBar.querySelector('button[aria-pressed="true"]'));
   const msel = modeBar.querySelector('button[aria-pressed="true"]'); if (msel && modeBar.classList.contains('scrolls')) modeBar.scrollTo({ left: Math.max(0, msel.offsetLeft - (modeBar.clientWidth - msel.offsetWidth) / 2) });
   if (sel && tabBar.classList.contains('scrolls')) { const l = sel.offsetLeft - (tabBar.clientWidth - sel.offsetWidth) / 2; tabBar.scrollTo({ left: Math.max(0, l) }); }
+  if (sel && getComputedStyle(tabBar).flexDirection === 'column') { const tb = $('.topbar'), r = sel.getBoundingClientRect(), R = tb.getBoundingClientRect(); if (r.bottom > R.bottom || r.top < R.top) tb.scrollTo({ top: tb.scrollTop + r.top - R.top - R.height / 2 }); } // side bar in landscape
   firstLayout = false;
 }
 new ResizeObserver(() => layoutTabs()).observe(tabBar.parentElement);
