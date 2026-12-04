@@ -1,0 +1,289 @@
+/* Aerodynamics › Shapes & layout: a wing layout designer (planform type, sweep, taper, dihedral, wing position)
+   and a gallery of planforms, dihedral and wing positions, tails, wing tips and low-observable (stealth) shaping,
+   each with what it is good and bad at. Drawings are generic shapes, not any particular aircraft. */
+(() => {
+'use strict';
+const { el, sv, fmt } = window.CMS;
+const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, chips } = U;
+const $ = s => document.querySelector(s);
+const D2R = Math.PI / 180, INK = 'var(--text-primary)', DIM = 'var(--text-secondary)', BLUE = '#7fb2ff';
+let gid = 0;
+const grad = (id, c1, c2) => sv('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, sv('stop', { offset: '0%', 'stop-color': c1 }), sv('stop', { offset: '100%', 'stop-color': c2 }));
+const fillDefs = () => { const id = 'sh' + (++gid); return [id, sv('defs', {}, grad(id, 'rgba(110,170,255,.42)', 'rgba(70,120,210,.12)'))]; };
+
+// ---------- parametric planforms: half wing, y = spanwise, x = chordwise (aft positive) ----------
+const TYPES = {
+  rect: { name: 'Rectangular', b: 10, cr: 1.6, lam: 1, sw: 0 },
+  taper: { name: 'Tapered', b: 10, cr: 2, lam: 0.45, sw: 3 },
+  ellipse: { name: 'Elliptical', b: 10, cr: 2, lam: 0, sw: 0 },
+  glider: { name: 'High aspect ratio', b: 16, cr: 1.1, lam: 0.4, sw: 1 },
+  swept: { name: 'Swept back', b: 10, cr: 2.6, lam: 0.3, sw: 35 },
+  fwd: { name: 'Forward swept', b: 10, cr: 2.4, lam: 0.4, sw: -25 },
+  delta: { name: 'Delta', b: 7, cr: 5.5, lam: 0, sw: 0 },
+  cranked: { name: 'Cranked (double) delta', b: 8, cr: 6, lam: 0.12, sw: 45 },
+  ogive: { name: 'Ogee / ogival delta', b: 6.5, cr: 7, lam: 0, sw: 0 },
+  flying: { name: 'Flying wing', b: 12, cr: 3.2, lam: 0.25, sw: 30 },
+};
+function half(type, { b, cr, lam, sw }) {
+  const N = 48, le = [], te = [], h = b / 2, t = Math.tan(sw * D2R);
+  for (let i = 0; i <= N; i++) {
+    const n = i / N, y = n * h; let x, c;
+    if (type === 'rect') { x = 0; c = cr; }
+    else if (type === 'ellipse') { c = cr * Math.sqrt(Math.max(0, 1 - n * n)); x = 0.25 * (cr - c) + y * t; }
+    else if (type === 'delta') { c = Math.max(cr * 0.02, cr * (1 - n)); x = cr - c; }
+    else if (type === 'ogive') { x = cr * 0.92 * (1 - (1 - n) ** 1.8); c = Math.max(cr * 0.03, cr - x); }
+    else if (type === 'cranked') {
+      const nk = 0.4, yk = nk * h, t1 = Math.tan(Math.min(80, sw + 22) * D2R), xk = yk * t1, xt = xk + (h - yk) * t, tet = xt + lam * cr;
+      if (n <= nk) { x = y * t1; c = cr - x; } else { x = xk + (y - yk) * t; const tex = cr + (tet - cr) * (y - yk) / (h - yk); c = Math.max(0.02 * cr, tex - x); }
+    }
+    else { c = cr * (1 - (1 - lam) * n); x = y * t; }
+    le.push([y, x]); te.push([y, x + c]);
+  }
+  return { le, te };
+}
+function props(type, p) {
+  const { le, te } = half(type, p), n = le.length; let S = 0, M = 0, Y = 0, X = 0;
+  for (let i = 1; i < n; i++) { const dy = le[i][0] - le[i - 1][0], c0 = te[i - 1][1] - le[i - 1][1], c1 = te[i][1] - le[i][1], c = (c0 + c1) / 2, y = (le[i][0] + le[i - 1][0]) / 2, xl = (le[i][1] + le[i - 1][1]) / 2; S += c * dy; M += c * c * dy; Y += c * y * dy; X += xl * c * dy; }
+  S *= 2; const mac = 2 * M / S, ymac = 2 * Y / S, xmac = 2 * X / S, b = p.b, AR = b * b / S;
+  const tip = n - 1, swLE = Math.atan((le[tip][1] - le[0][1]) / (b / 2)) / D2R;
+  const q = f => Math.atan(((le[tip][1] + f * (te[tip][1] - le[tip][1])) - (le[0][1] + f * (te[0][1] - le[0][1]))) / (b / 2)) / D2R;
+  return { S, AR, mac, ymac, xmac, swLE, sw25: q(0.25), sw50: q(0.5), lam: (te[tip][1] - le[tip][1]) / (te[0][1] - le[0][1]) };
+}
+function oswaldFor(type, AR, swLE) {
+  const straight = 1.78 * (1 - 0.045 * AR ** 0.68) - 0.64, swept = 4.61 * (1 - 0.045 * AR ** 0.68) * Math.cos(Math.abs(swLE) * D2R) ** 0.15 - 3.1;
+  const e = Math.abs(swLE) > 30 ? swept : straight;
+  return Math.min(0.95, Math.max(0.4, e + (type === 'ellipse' ? 0.04 : 0)));
+}
+
+// top view of an aircraft built on a planform: nose up, wing mirrored about the centreline
+function topView({ type, p, W = 160, H = 120, fuselage = true, tail = true, extra, highlight }) {
+  const [id, defs] = fillDefs(), s = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'aero-fig sh-fig', role: 'img', 'aria-label': TYPES[type]?.name || type });
+  const { le, te } = half(type, p), h = p.b / 2, xmin = Math.min(...le.map(q => q[1])), xmax = Math.max(...te.map(q => q[1]));
+  const deltaLike = ['delta', 'ogive', 'cranked'].includes(type), fl = fuselage ? (deltaLike ? [xmin - 0.12 * p.cr, xmax + 0.05 * p.cr] : [xmin - 0.35 * p.cr - 0.06 * p.b, xmax + (tail ? 0.6 * p.cr + 0.1 * p.b : 0.2 * p.cr)]) : [xmin, xmax];
+  const lo = Math.min(fl[0], xmin), hi = Math.max(fl[1], xmax), pad = 10, sc = Math.min((W - 2 * pad) / p.b, (H - 2 * pad) / (hi - lo));
+  const cx = W / 2, oy = H / 2 - (lo + hi) / 2 * sc, P = (y, x) => `${(cx + y * sc).toFixed(1)},${(oy + x * sc).toFixed(1)}`;
+  const outline = [...le.map(q => P(q[0], q[1])), ...te.slice().reverse().map(q => P(q[0], q[1])), ...te.map(q => P(-q[0], q[1])), ...le.slice().reverse().map(q => P(-q[0], q[1]))];
+  const k = [defs];
+  if (fuselage) {
+    const fw = Math.max(3, 0.055 * p.b * sc);
+    k.push(sv('rect', { x: cx - fw / 2, y: oy + fl[0] * sc, width: fw, height: (fl[1] - fl[0]) * sc, rx: fw / 2, fill: '#2a3a52', stroke: '#9cc6ff', 'stroke-width': 1 }));
+    if (tail) { const tx = fl[1] - 0.3 * p.cr, ts = 0.13 * p.b; k.push(sv('path', { d: `M${P(0, tx - 0.12 * p.cr)} L${P(ts, tx + 0.05 * p.cr)} L${P(ts, tx + 0.22 * p.cr)} L${P(0, tx + 0.25 * p.cr)} L${P(-ts, tx + 0.22 * p.cr)} L${P(-ts, tx + 0.05 * p.cr)} Z`, fill: `url(#${id})`, stroke: BLUE, 'stroke-width': 1 })); }
+  }
+  k.push(sv('polygon', { points: outline.join(' '), fill: `url(#${id})`, stroke: highlight || BLUE, 'stroke-width': 1.6, 'stroke-linejoin': 'round', class: 'draw', pathLength: 1 }));
+  if (extra) k.push(...extra({ P, sc, cx, oy, id }));
+  s.append(...k); return s;
+}
+
+// front view: fuselage, wing position and dihedral style
+function frontView({ pos = 'low', dih = 5, style = 'straight', W = 160, H = 90, span = 140 }) {
+  const [id, defs] = fillDefs(), s = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'aero-fig sh-fig', role: 'img', 'aria-label': 'Front view' }), cx = W / 2, cy = H / 2 + 6, r = Math.min(13, H * 0.16), h = span / 2;
+  const yAttach = { high: cy - r + 2, mid: cy, low: cy + r - 2, parasol: cy - r - 16 }[pos];
+  const g = dih * D2R, wing = sgn => {
+    let pts;
+    const gi = Math.max(14 * D2R, 3 * Math.abs(g));
+    if (style === 'gull') pts = [[0, 0], [0.28 * h, -0.28 * h * Math.tan(gi)], [h, -0.28 * h * Math.tan(gi) - 0.72 * h * Math.tan(g * 0.3)]];
+    else if (style === 'invgull') pts = [[0, 0], [0.28 * h, 0.28 * h * Math.tan(gi)], [h, 0.28 * h * Math.tan(gi) - 0.72 * h * Math.tan(Math.max(g, 6 * D2R) * 1.4)]];
+    else if (style === 'poly') pts = [[0, 0], [0.65 * h, -0.65 * h * Math.tan(g * 0.4)], [h, -0.65 * h * Math.tan(g * 0.4) - 0.35 * h * Math.tan(g * 2.6)]];
+    else pts = [[0, 0], [h, -h * Math.tan(g)]];
+    return pts.map(([x, y]) => `${(cx + sgn * x).toFixed(1)},${(yAttach + y).toFixed(1)}`).join(' ');
+  };
+  const k = [defs, sv('line', { x1: 6, x2: W - 6, y1: H - 6, y2: H - 6, stroke: '#2a2e35', 'stroke-dasharray': '3 4' })];
+  if (pos === 'parasol') k.push(sv('line', { x1: cx - 4, y1: cy - r + 1, x2: cx - 8, y2: yAttach, stroke: '#9cc6ff', 'stroke-width': 1.2 }), sv('line', { x1: cx + 4, y1: cy - r + 1, x2: cx + 8, y2: yAttach, stroke: '#9cc6ff', 'stroke-width': 1.2 }), sv('line', { x1: cx - r, y1: cy, x2: cx - 36, y2: yAttach + 2, stroke: '#9cc6ff', 'stroke-width': 1 }), sv('line', { x1: cx + r, y1: cy, x2: cx + 36, y2: yAttach + 2, stroke: '#9cc6ff', 'stroke-width': 1 }));
+  k.push(sv('polyline', { points: wing(1), fill: 'none', stroke: BLUE, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'draw', pathLength: 1 }), sv('polyline', { points: wing(-1), fill: 'none', stroke: BLUE, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'draw', pathLength: 1 }));
+  k.push(sv('circle', { cx, cy, r, fill: `url(#${id})`, stroke: '#9cc6ff', 'stroke-width': 1.4 }), sv('line', { x1: cx, y1: cy - r - 8, x2: cx, y2: cy - r - 22, stroke: '#9cc6ff', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+  s.append(...k); return s;
+}
+
+// ---------- wing layout designer ----------
+function designerCard() {
+  const st = state('aero.layout', { type: 'taper', b: 10, cr: 2, lam: 0.45, sw: 3, dih: 4, pos: 'low', style: 'straight' });
+  const I = { type: sel(st.type, Object.entries(TYPES).map(([k, t]) => [k, t.name])), b: num(st.b, { min: 0.1 }), cr: num(st.cr, { min: 0.01 }), lam: num(st.lam, { min: 0, max: 1, step: 0.05 }), sw: num(st.sw, { min: -45, max: 75 }), dih: num(st.dih, { min: -15, max: 15 }),
+    pos: sel(st.pos, [['low', 'Low wing'], ['mid', 'Mid wing'], ['high', 'High wing'], ['parasol', 'Parasol']]), style: sel(st.style, [['straight', 'Straight'], ['poly', 'Polyhedral'], ['gull', 'Gull'], ['invgull', 'Inverted gull']]) };
+  const out = el('div'), top = el('div', { class: 'chart-wrap aero-wrap sh-big' }), front = el('div', { class: 'chart-wrap aero-wrap sh-front' });
+  let lastType = st.type;
+  function render() {
+    if (st.type !== lastType) { const t = TYPES[st.type]; Object.assign(st, { lam: t.lam, sw: t.sw }); I.lam.value = t.lam; I.sw.value = t.sw; lastType = st.type; window.CMS.store.set('aero.layout', st); }
+    const uses = { lam: !['rect', 'ellipse', 'delta', 'ogive'].includes(st.type), sw: !['rect', 'delta', 'ogive'].includes(st.type) };
+    I.lam.disabled = !uses.lam; I.sw.disabled = !uses.sw;
+    const p = { b: +st.b, cr: +st.cr, lam: +st.lam, sw: +st.sw }, r = props(st.type, p), e = oswaldFor(st.type, r.AR, r.swLE);
+    const beta = 1, kap = 1, th = Math.tan(r.sw50 * D2R), a = 2 * Math.PI * r.AR / (2 + Math.sqrt(4 + (r.AR * beta / kap) ** 2 * (1 + th * th))) * D2R;
+    const posAdd = { low: -2.5, mid: 0, high: 1.5, parasol: 2 }[st.pos], sweepAdd = r.swLE / 10, effDih = +st.dih + posAdd + sweepAdd;
+    const mcr = 1 / Math.cos(r.sw25 * D2R);
+    out.replaceChildren(tiles(tile('Wing area', fmt(r.S, 2), 'm²'), tile('Aspect ratio', fmt(r.AR, 2)), tile('Taper (tip / root)', fmt(r.lam, 2)), tile('Mean aerodynamic chord', fmt(r.mac, 3), 'm', `at ${fmt(r.ymac, 2)} m from centreline`),
+      tile('Sweep', `${fmt(r.swLE, 1)}°`, '', `leading edge · quarter chord ${fmt(r.sw25, 1)}°`), tile('Oswald factor e', fmt(e, 2), '', 'Raymer estimate for this planform'), tile('Lift slope', fmt(a, 3), '/°', 'low speed, DATCOM'),
+      tile('Critical Mach gain', '×' + fmt(mcr, 2), '', 'roughly 1/cos(quarter-chord sweep)'), tile('Effective dihedral', fmt(effDih, 1), '°', `geometric ${fmt(+st.dih, 1)}° · wing position ${posAdd >= 0 ? '+' : ''}${posAdd}° · sweep ${sweepAdd >= 0 ? '+' : ''}${fmt(sweepAdd, 1)}°`)),
+      effDih < 1 ? verdict('Little effective dihedral: weak roll stability and a tendency to spiral. Add dihedral, raise the wing, or rely on the autopilot.', 'warn') : effDih > 9 ? verdict('A lot of effective dihedral: strong roll stability but likely Dutch roll and sluggish roll response. Swept high wings often use anhedral for this reason.', 'warn') : null,
+      st.type === 'fwd' ? verdict('Forward sweep: the tips twist up under load (divergence) unless the wing is very stiff, typically aeroelastically tailored composite skins.', 'warn') : null);
+    const firstT = !top.firstChild;
+    top.replaceChildren(topView({ type: st.type, p, W: 600, H: 260, fuselage: st.type !== 'flying', tail: !['flying', 'delta', 'ogive', 'cranked'].includes(st.type),
+      extra: ({ P }) => { const lx = r.xmac, mac = r.mac; return [sv('line', { x1: +P(r.ymac, lx).split(',')[0], y1: +P(r.ymac, lx).split(',')[1], x2: +P(r.ymac, lx + mac).split(',')[0], y2: +P(r.ymac, lx + mac).split(',')[1], stroke: '#5fd38d', 'stroke-width': 3, 'stroke-linecap': 'round' }),
+        sv('circle', { cx: +P(r.ymac, lx + mac / 4).split(',')[0], cy: +P(r.ymac, lx + mac / 4).split(',')[1], r: 4.5, fill: '#5fd38d', stroke: 'var(--surface-1)', 'stroke-width': 2 })]; } }));
+    if (firstT) top.classList.add('animate');
+    front.replaceChildren(frontView({ pos: st.pos, dih: +st.dih, style: st.style, W: 600, H: 150, span: 480 }));
+  }
+  bind('aero.layout', st, I, render); render();
+  return card('Wing layout designer', 'planform, sweep, taper, dihedral and position', controls(field('Planform', I.type), field('Span (m)', I.b), field('Root chord (m)', I.cr), field('Taper ratio', I.lam), field('Leading-edge sweep (°)', I.sw, 'negative = forward'), field('Dihedral (°)', I.dih, 'negative = anhedral'), field('Wing position', I.pos), field('Dihedral style', I.style)),
+    top, el('div', { class: 'legend th-legend' }, el('span', {}, el('i', { class: 'swatch', style: 'border-color:#5fd38d' }), 'mean aerodynamic chord'), el('span', {}, el('i', { class: 'swatch dot' }), '25% MAC: typical CG / aerodynamic centre')), front, out,
+    note('Effective dihedral rules of thumb: a high wing adds about 1–2°, a low wing removes 2–3°, and every 10° of leading-edge sweep adds about 1°. Light aircraft aim for roughly 3–7° effective. Area, MAC and sweep are integrated from the drawn planform.'));
+}
+
+// ---------- gallery ----------
+const T = (type, o = {}) => () => topView({ type, p: TYPES[type], fuselage: type !== 'flying', tail: !['flying', 'delta', 'ogive', 'cranked'].includes(type), ...o });
+const F = o => () => frontView(o);
+function rear(kind) {
+  return () => {
+    const s = sv('svg', { viewBox: '0 0 160 110', class: 'aero-fig sh-fig', role: 'img', 'aria-label': 'Tail, rear view' }), [id, defs] = fillDefs(), cx = 80, cy = 72, k = [defs];
+    const ln = (x1, y1, x2, y2, w = 4) => sv('line', { x1, y1, x2, y2, stroke: BLUE, 'stroke-width': w, 'stroke-linecap': 'round', class: 'draw', pathLength: 1 });
+    k.push(sv('circle', { cx, cy, r: 10, fill: `url(#${id})`, stroke: '#9cc6ff', 'stroke-width': 1.4 }));
+    if (kind === 'conv') k.push(ln(cx - 45, cy, cx + 45, cy), ln(cx, cy - 10, cx, cy - 50));
+    if (kind === 't') k.push(ln(cx, cy - 10, cx, cy - 52), ln(cx - 38, cy - 52, cx + 38, cy - 52));
+    if (kind === 'cross') k.push(ln(cx, cy - 10, cx, cy - 52), ln(cx - 40, cy - 30, cx + 40, cy - 30));
+    if (kind === 'v') k.push(ln(cx - 4, cy - 8, cx - 42, cy - 46), ln(cx + 4, cy - 8, cx + 42, cy - 46));
+    if (kind === 'iv') k.push(ln(cx - 6, cy + 6, cx - 40, cy + 30), ln(cx + 6, cy + 6, cx + 40, cy + 30), ln(cx, cy - 10, cx, cy - 34, 3));
+    if (kind === 'h') k.push(ln(cx - 45, cy, cx + 45, cy), ln(cx - 45, cy + 12, cx - 45, cy - 30), ln(cx + 45, cy + 12, cx + 45, cy - 30));
+    if (kind === 'canted') k.push(ln(cx - 46, cy, cx + 46, cy), ln(cx - 14, cy - 6, cx - 30, cy - 48), ln(cx + 14, cy - 6, cx + 30, cy - 48));
+    s.append(...k); return s;
+  };
+}
+function tip(kind) {
+  return () => {
+    const s = sv('svg', { viewBox: '0 0 160 110', class: 'aero-fig sh-fig', role: 'img', 'aria-label': 'Wing tip' }), [id, defs] = fillDefs(), k = [defs];
+    const poly = (pts, cls = 'draw') => sv('polygon', { points: pts, fill: `url(#${id})`, stroke: BLUE, 'stroke-width': 1.6, 'stroke-linejoin': 'round', class: cls, pathLength: 1 });
+    const front = d => sv('path', { d, fill: 'none', stroke: BLUE, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'draw', pathLength: 1 });
+    const lab = t => sv('text', { x: 8, y: 104, fill: DIM, 'font-size': 10, text: t });
+    if (kind === 'square') k.push(poly('10,30 130,36 130,78 10,84'), lab('top view'));
+    if (kind === 'round') k.push(sv('path', { d: 'M10 30 L118 36 Q 142 40 140 57 Q 138 74 118 78 L10 84 Z', fill: `url(#${id})`, stroke: BLUE, 'stroke-width': 1.6, class: 'draw', pathLength: 1 }), lab('top view'));
+    if (kind === 'raked') k.push(poly('10,30 112,38 150,82 10,84'), lab('top view'));
+    if (kind === 'winglet') k.push(front('M8 80 L120 72 L132 66 Q 138 62 140 50 L 146 18'), lab('front view'));
+    if (kind === 'blended') k.push(front('M8 80 L110 72 Q 140 68 146 22'), lab('front view'));
+    if (kind === 'fence') k.push(front('M8 72 L136 66'), front('M136 46 L136 88'), lab('front view'));
+    s.append(...k); return s;
+  };
+}
+// stealth shaping drawings (generic)
+function stealth(kind) {
+  return () => {
+    const s = sv('svg', { viewBox: '0 0 160 120', class: 'aero-fig sh-fig', role: 'img', 'aria-label': 'Low-observable shaping' }), [id, defs] = fillDefs(), k = [defs];
+    const poly = (pts, st = BLUE) => sv('polygon', { points: pts, fill: `url(#${id})`, stroke: st, 'stroke-width': 1.5, 'stroke-linejoin': 'round', class: 'draw', pathLength: 1 });
+    const edge = (x1, y1, x2, y2, c) => sv('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': 2.6, 'stroke-linecap': 'round' });
+    if (kind === 'align') { // diamond-type wing with tails parallel to the wing edges
+      k.push(poly('80,10 132,74 112,84 80,74 48,84 28,74'), poly('62,80 52,98 68,96'), poly('98,80 108,98 92,96'));
+      const A = '#fbb315', B = '#5fd38d'; k.push(edge(80, 10, 132, 74, A), edge(80, 10, 28, 74, B), edge(98, 80, 108, 98, A), edge(62, 80, 52, 98, B), edge(112, 84, 132, 74, B), edge(28, 74, 48, 84, A));
+    }
+    if (kind === 'facet') { k.push(poly('80,8 120,70 150,96 80,84 10,96 40,70'), sv('path', { d: 'M80 8 L80 84 M40 70 L80 52 L120 70 M80 52 L80 84', stroke: BLUE, 'stroke-width': 1, fill: 'none', 'stroke-opacity': .7 })); }
+    if (kind === 'saw') { k.push(poly('80,18 150,70 136,80 122,72 108,82 94,74 80,84 66,74 52,82 38,72 24,80 10,70')); }
+    if (kind === 'chine') { k.push(sv('ellipse', { cx: 80, cy: 60, rx: 66, ry: 18, fill: 'none', stroke: '#2f3a4d', 'stroke-dasharray': '3 4' }), poly('14,62 50,44 110,44 146,62 110,78 50,78'), sv('text', { x: 80, y: 108, 'text-anchor': 'middle', fill: DIM, 'font-size': 10, text: 'fuselage cross-section' })); }
+    if (kind === 'canted') { return rear('canted')(); }
+    if (kind === 'serrate') { k.push(sv('rect', { x: 20, y: 22, width: 120, height: 76, rx: 6, fill: `url(#${id})`, stroke: '#2f3a4d' }), sv('polyline', { points: '40,40 52,52 64,40 76,52 88,40 100,52 112,40 120,48 120,84 40,84 40,40', fill: 'rgba(0,0,0,.25)', stroke: '#fbb315', 'stroke-width': 1.6, class: 'draw', pathLength: 1 }), sv('text', { x: 80, y: 112, 'text-anchor': 'middle', fill: DIM, 'font-size': 10, text: 'panel / door edges' })); }
+    if (kind === 'sduct') { k.push(sv('path', { d: 'M10 40 L60 40 C 90 40, 90 76, 120 76 L150 76 L150 96 L120 96 C 80 96, 80 60, 60 60 L10 60 Z', fill: `url(#${id})`, stroke: BLUE, 'stroke-width': 1.5, class: 'draw', pathLength: 1 }), sv('rect', { x: 132, y: 78, width: 8, height: 16, rx: 2, fill: '#5fd38d' }), sv('text', { x: 136, y: 72, 'text-anchor': 'middle', fill: '#5fd38d', 'font-size': 10, text: 'fan face' }), sv('text', { x: 14, y: 32, fill: DIM, 'font-size': 10, text: 'intake (side view)' })); }
+    s.append(...k); return s;
+  };
+}
+const GALLERY = {
+  planform: { name: 'Planforms', items: [
+    ['Rectangular', T('rect'), 'Constant chord. Cheap and simple to build; gentle root-first stall.', 'Easy to make, docile stall, room for fuel and flaps', 'Heavier and more induced drag than a tapered wing', 'Trainers, light aircraft, UAVs, models'],
+    ['Tapered', T('taper'), 'Chord reduces to the tip. A taper ratio of 0.4–0.5 gives nearly elliptic lift with a straight spar.', 'Low induced drag, lighter structure (bending moment moves inboard)', 'Tips stall earlier: add washout', 'Most light and transport aircraft'],
+    ['Elliptical', T('ellipse'), 'Elliptic chord gives elliptic lift: the theoretical minimum induced drag for a span.', 'Lowest induced drag for a given span', 'Complex curved structure; stalls everywhere at once', 'Classic fighters, gliders, racing models'],
+    ['High aspect ratio', T('glider'), 'Long, slender wing (AR 15–40).', 'Very high L/D, low induced drag, good climb and endurance', 'Heavy and flexible; slow roll rate; hard to transport', 'Sailplanes, HALE drones, motor-gliders'],
+    ['Swept back', T('swept'), 'Wing swept aft to delay compressibility drag.', 'Higher critical Mach, adds roll stability, some yaw stability', 'Tip stall and pitch-up; lower lift slope and CLmax; heavier', 'Jet transports, fighters, flying wings'],
+    ['Forward swept', T('fwd'), 'Swept forward: the root stalls first, so ailerons keep working.', 'Good low-speed handling and high-angle control', 'Aeroelastic divergence needs a very stiff, tailored (composite) wing', 'Research aircraft, some gliders and business jets'],
+    ['Delta', T('delta'), 'Triangular wing: long root chord, very thin in percent but deep in absolute terms.', 'Strong, light, room for fuel; vortex lift at high angle; good supersonic', 'High induced drag at low speed; landing at high angle and speed', 'Supersonic fighters and interceptors'],
+    ['Cranked (double) delta', T('cranked'), 'Highly swept inner panel (strake) with a less swept outer panel.', 'Inner vortex adds lift at high angle; better low-speed L/D than a plain delta', 'Complex flows, pitch-up risk if the vortex bursts', 'Supersonic fighters, supersonic demonstrators'],
+    ['Ogee / ogival delta', T('ogive'), 'Curved leading edge: very swept at the root, curving out to the tip.', 'Smooth vortex lift; low supersonic drag', 'Complex to build; poor low-speed L/D', 'Supersonic transport designs'],
+    ['Flying wing', T('flying'), 'No separate tail: the wing does it all, with sweep and twist (or computers) for pitch stability.', 'Lowest wetted area and drag for its size; low radar signature', 'Small CG range, weak yaw stability; often needs fly-by-wire', 'Bombers, UAVs, gliders, models'],
+  ] },
+  dihedral: { name: 'Dihedral & wing position', items: [
+    ['Dihedral', F({ dih: 6 }), 'Wings angled up from root to tip.', 'Roll stability: the aircraft levels itself', 'Too much causes Dutch roll and slow roll response', 'Low-wing light aircraft (5–7°)'],
+    ['Anhedral', F({ dih: -5, pos: 'high' }), 'Wings angled down.', 'Cancels excess roll stability from a high or swept wing; more agile', 'Less self-levelling', 'Swept high-wing transports, fighters'],
+    ['Polyhedral', F({ dih: 7, style: 'poly' }), 'Extra dihedral only on the outer panels.', 'Roll stability with a flat centre section (easier to build)', 'Kinks add interference drag', 'Gliders, rudder-elevator models'],
+    ['Gull wing', F({ dih: 6, style: 'gull', pos: 'high' }), 'Steep inner panel, flatter outer.', 'Raises the wing clear of the fuselage; good visibility', 'Complex structure', 'Gliders, flying boats'],
+    ['Inverted gull', F({ dih: 6, style: 'invgull' }), 'Inner panel angled down, outer up.', 'Short landing gear with a large propeller; low root drag', 'Complex structure', 'Carrier-based piston fighters, dive bombers'],
+    ['High wing', F({ pos: 'high', dih: 1 }), 'Wing on top of the fuselage.', 'Pendulum-like roll stability, ground clearance, good downward view, easy loading', 'Heavier gear or sponsons; tall', 'Transports, trainers, survey UAVs'],
+    ['Mid wing', F({ pos: 'mid', dih: 3 }), 'Wing through the fuselage centre.', 'Lowest interference drag, neutral roll effect', 'Spar runs through the cabin or bay', 'Aerobatic aircraft, fighters, gliders'],
+    ['Low wing', F({ pos: 'low', dih: 6 }), 'Wing under the fuselage.', 'Short, light gear; spar under the cabin; ditching floats the fuselage', 'Needs more dihedral; poorer downward view', 'Light aircraft, airliners'],
+    ['Parasol', F({ pos: 'parasol', dih: 2 }), 'Wing raised above the fuselage on struts.', 'Very stable, good visibility, clears a propeller or fan', 'Strut drag', 'Light sport aircraft, amphibians, models'],
+  ] },
+  tail: { name: 'Tails', items: [
+    ['Conventional', rear('conv'), 'Horizontal tail on the fuselage, fin above.', 'Light, simple, well understood', 'Tailplane can sit in the wing wake', 'Most aircraft'],
+    ['T-tail', rear('t'), 'Tailplane on top of the fin.', 'Clean air for the tailplane, endplate effect makes the fin more effective', 'Heavier fin; deep-stall risk when the wing wake blankets the tail', 'Gliders, regional jets, rear-engine jets'],
+    ['Cruciform', rear('cross'), 'Tailplane part way up the fin.', 'Keeps the tail out of the jet or propeller wash', 'Fin carries bending from the tailplane', 'Some business jets and turboprops'],
+    ['V-tail', rear('v'), 'Two surfaces do pitch and yaw (ruddervators).', 'Less wetted area and drag, fewer parts', 'Mixed controls; less effective per area', 'UAVs, light aircraft, gliders'],
+    ['Inverted V', rear('iv'), 'V pointing down, often with a small fin.', 'Favourable roll with yaw; ground clearance for a propeller', 'Tips close to the ground', 'UAVs'],
+    ['H-tail / twin fin', rear('h'), 'Fins at the ends of the tailplane.', 'Short fins, endplate effect, fins out of the propeller wash', 'Heavier tailplane', 'Transports, flying boats'],
+    ['Canard', T('swept', { extra: ({ P }) => [sv('polygon', { points: [P(0, -1.8), P(1.3, -1.1), P(1.3, -0.8), P(-1.3, -0.8), P(-1.3, -1.1)].join(' '), fill: 'rgba(251,179,21,.35)', stroke: '#fbb315', 'stroke-width': 1.4 })], tail: false }), 'Foreplane ahead of the wing.', 'Both surfaces lift upwards; canard stalls first, protecting the wing', 'Wing CLmax limited; downwash on the wing', 'Fighters, homebuilts, business aircraft'],
+    ['Tailless', T('flying'), 'No horizontal tail; pitch from wing sweep, twist and reflexed sections.', 'Least drag and weight', 'Narrow CG range; weak yaw damping', 'Flying wings, deltas'],
+  ] },
+  tip: { name: 'Wing tips', items: [
+    ['Square', tip('square'), 'Cut off square.', 'Simple', 'Slightly more tip vortex drag', 'Models, simple UAVs'],
+    ['Rounded', tip('round'), 'Rounded in plan and section.', 'Smooth flow, low drag at low speed', 'More work to make', 'Light aircraft'],
+    ['Raked', tip('raked'), 'Tip swept back more than the wing.', 'Effective span increase, lower induced drag; less weight than a winglet', 'Adds span (hangar and gate limits)', 'Long-range transports'],
+    ['Winglet', tip('winglet'), 'Near-vertical surface at the tip.', 'Lower induced drag without more span; 3–6% fuel saving on long flights', 'Weight, wing bending, flutter checks', 'Airliners, business jets, gliders'],
+    ['Blended winglet', tip('blended'), 'Smooth curve from wing into winglet.', 'Less interference drag at the junction', 'Complex shape', 'Airliners, business jets'],
+    ['Tip fence', tip('fence'), 'Small surfaces above and below the tip.', 'Some induced drag benefit in a small size', 'Smaller gain than winglets', 'Some airliners'],
+  ] },
+  stealth: { name: 'Stealth shaping', items: [
+    ['Planform alignment', stealth('align'), 'All major edges are kept to a few directions, so radar reflections concentrate into a few narrow spikes instead of spreading in all directions.', 'Large reduction across most viewing angles', 'Limits the choice of wing and tail shapes', 'Low-observable aircraft and drones'],
+    ['Faceting', stealth('facet'), 'Flat panels angled so reflections go away from the radar rather than back.', 'Works with simple computing tools; easy to predict', 'Poor aerodynamics: needs fly-by-wire and more power', 'First-generation low-observable designs'],
+    ['Sawtooth trailing edge', stealth('saw'), 'Trailing edge broken into segments parallel to the leading edges.', 'Keeps edge alignment on a flying wing', 'More complex control surfaces', 'Low-observable flying wings and UAVs'],
+    ['Chines and blended body', stealth('chine'), 'Sharp side edges and smooth blending instead of round sections and right-angle joins.', 'Removes strong corner (dihedral) reflectors; chines add vortex lift', 'Internal volume and packaging', 'Modern fighters, UAV fuselages'],
+    ['Canted twin fins', stealth('canted'), 'Fins tilted away from vertical, never at 90° to the tailplane.', 'Avoids a corner reflector between fin and tail', 'Less directional effectiveness per area', 'Modern fighters'],
+    ['Serrated edges', stealth('serrate'), 'Doors, panel joints and openings with zig-zag edges aligned to the planform.', 'Gaps and steps do not give bright returns', 'Manufacturing tolerance and sealing', 'Access panels, landing gear and weapon bay doors'],
+    ['Hidden fan face (S-duct)', stealth('sduct'), 'Curved intake so the engine face is not visible from the front; often with radar absorbent lining.', 'The engine face is a very strong reflector: hiding it removes a major source', 'Pressure loss and distortion at the engine face', 'Low-observable jets and UAVs'],
+  ] },
+};
+function galleryCard() {
+  const st = state('aero.gal', { cat: 'planform', i: 0 });
+  const grid = el('div', { class: 'sh-grid' }), detail = el('div', { class: 'sh-detail' });
+  function show(i) {
+    st.i = i; window.CMS.store.set('aero.gal', st);
+    [...grid.children].forEach((c, j) => c.setAttribute('aria-pressed', String(j === i)));
+    const [n, f, d, pro, con, use] = GALLERY[st.cat].items[i];
+    const big = el('div', { class: 'chart-wrap aero-wrap animate sh-detail-fig' }, f());
+    detail.replaceChildren(big, el('div', { class: 'sh-detail-text' }, el('h3', { text: n }), el('p', { text: d }),
+      el('div', { class: 'sh-pc' }, el('div', {}, el('h4', { text: 'Good at' }), el('p', { text: pro })), el('div', {}, el('h4', { text: 'Watch out for' }), el('p', { text: con }))), el('p', { class: 'meta', text: 'Typical use: ' + use })));
+    detail.classList.remove('in'); void detail.offsetWidth; detail.classList.add('in');
+  }
+  function draw() {
+    const items = GALLERY[st.cat].items; if (st.i >= items.length) st.i = 0;
+    grid.replaceChildren(...items.map(([n, f], i) => el('button', { class: 'sh-tile', type: 'button', style: `--i:${i}`, 'aria-pressed': String(i === st.i), onclick: () => show(i) }, f(), el('span', { text: n }))));
+    show(st.i);
+  }
+  draw();
+  return card('Shapes gallery', 'tap a shape for what it is good and bad at', chips(st, 'cat', Object.entries(GALLERY).map(([k, g]) => [k, g.name]), () => { st.i = 0; draw(); }), grid, detail,
+    note('Generic drawings to show the idea, not any particular aircraft. Stealth shaping is described at the level found in public textbooks.'));
+}
+
+// ---------- radar reflection and RCS ----------
+function radarSvg() {
+  const s = sv('svg', { viewBox: '0 0 600 200', class: 'aero-fig', role: 'img', 'aria-label': 'Reflections from a flat face and from a tilted facet' }), k = [];
+  const radar = (x, y) => [sv('path', { d: `M${x} ${y - 16} A 22 22 0 0 1 ${x} ${y + 16} Z`, fill: '#2a3a52', stroke: '#9cc6ff', 'stroke-width': 1.5 }), sv('line', { x1: x - 8, y1: y, x2: x - 8, y2: y + 30, stroke: '#9cc6ff', 'stroke-width': 2 })];
+  // left: face-on plate, energy comes straight back
+  k.push(...radar(30, 90), sv('rect', { x: 230, y: 40, width: 10, height: 100, rx: 2, fill: '#5d7699' }));
+  [70, 90, 110].forEach(y => k.push(sv('line', { x1: 56, y1: y, x2: 228, y2: y, stroke: '#5aa0ff', 'stroke-width': 1.6, 'stroke-dasharray': '7 7', class: 'flow' }), sv('line', { x1: 228, y1: y + 4, x2: 56, y2: y + 4, stroke: '#ff6b6b', 'stroke-width': 1.6, 'stroke-dasharray': '7 7', class: 'flow' })));
+  k.push(sv('text', { x: 140, y: 180, 'text-anchor': 'middle', fill: '#ff8c8c', 'font-size': 12, text: 'Face-on: strong echo back to the radar' }));
+  // right: tilted facet, energy goes away
+  k.push(...radar(330, 90), sv('line', { x1: 500, y1: 40, x2: 560, y2: 140, stroke: '#5d7699', 'stroke-width': 10, 'stroke-linecap': 'round' }));
+  [70, 90, 110].forEach((y, i) => { const xh = 500 + (y - 40) * 0.6; k.push(sv('line', { x1: 356, y1: y, x2: xh - 4, y2: y, stroke: '#5aa0ff', 'stroke-width': 1.6, 'stroke-dasharray': '7 7', class: 'flow' }), sv('line', { x1: xh - 4, y1: y, x2: xh - 60 - i * 6, y2: y - 70 - i * 10, stroke: '#5fd38d', 'stroke-width': 1.6, 'stroke-dasharray': '7 7', class: 'flow' })); });
+  k.push(sv('text', { x: 450, y: 180, 'text-anchor': 'middle', fill: '#7fe0a6', 'font-size': 12, text: 'Tilted facet: echo sent away' }));
+  s.append(...k); return s;
+}
+function stealthCard() {
+  const st = state('aero.rcs', { r0: 100, s0: 5, s1: 0.1 });
+  const I = { r0: num(st.r0, { min: 0.1 }), s0: num(st.s0, { min: 1e-6 }), s1: num(st.s1, { min: 1e-6 }) };
+  const out = el('div'), fig = el('div', { class: 'chart-wrap aero-wrap animate' }, radarSvg());
+  function render() {
+    const r1 = st.r0 * (st.s1 / st.s0) ** 0.25, db = x => 10 * Math.log10(x);
+    out.replaceChildren(tiles(tile('Detection range', fmt(r1, r1 < 10 ? 2 : 1), 'km', `was ${fmt(+st.r0)} km`), tile('Range ratio', fmt(r1 / st.r0 * 100, 0), '%', 'range ∝ RCS^¼'), tile('RCS change', fmt(db(st.s1) - db(st.s0), 1), 'dB', `${fmt(db(st.s0), 1)} → ${fmt(db(st.s1), 1)} dBsm`), tile('RCS reduction to halve range', '×16', '', '−12 dB')));
+  }
+  bind('aero.rcs', st, I, render); render();
+  return card('Radar cross-section and shaping', 'why shape matters, and how range scales with RCS', fig,
+    el('ul', { class: 'ref-ul' }, ['Radar cross-section (RCS, σ, in m² or dBsm) is the area of a perfect reflector that would return the same echo.', 'The strongest echoes come from flat faces seen square-on, corners where two or three surfaces meet at 90° (corner reflectors), cavities such as intakes and engine faces, and edges and gaps.', 'Shaping (alignment, facets, canted surfaces, hidden engine faces) does most of the work; radar-absorbent materials and coatings deal with what is left. Composite structures need conductive layers or meshes where reflection is wanted, and lightning protection either way.', 'Detection range varies with the fourth root of RCS: reducing RCS by 10× cuts range by only 44%.'].map(t => el('li', { text: t }))),
+    controls(field('Reference range (km)', I.r0), field('Reference RCS (m²)', I.s0), field('New RCS (m²)', I.s1)), out,
+    el('div', { class: 'table-wrap' }, el('table', { class: 'data' }, el('thead', {}, el('tr', {}, ['Object', 'RCS (order of magnitude)'].map(h => el('th', { text: h })))),
+      el('tbody', {}, [['Large airliner', '10–100 m²'], ['Conventional fighter', '1–10 m²'], ['Light aircraft', '1–5 m²'], ['Person', '≈ 1 m²'], ['Small drone (quadcopter)', '0.01–0.1 m²'], ['Bird', '≈ 0.01 m²'], ['Insect', '≈ 0.00001 m²']].map(r => el('tr', {}, el('th', { text: r[0] }), el('td', { class: 'num', text: r[1] })))))),
+    note('Radar equation: received power ∝ σ / R⁴. RCS varies strongly with frequency and viewing angle; the table shows commonly quoted orders of magnitude for microwave radar.'));
+}
+
+const col = (...k) => el('div', { class: 'tk-col' }, ...k);
+$('#view-shapes').replaceChildren(el('div', { class: 'tk-grid' }, col(designerCard(), stealthCard()), col(galleryCard())));
+})();

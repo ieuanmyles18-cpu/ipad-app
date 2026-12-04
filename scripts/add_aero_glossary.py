@@ -114,6 +114,41 @@ CAA | Civil Aviation Authority | Regulation | UK aviation regulator.
 FAA | Federal Aviation Administration | Regulation | US aviation regulator.
 TC | Type certificate | Regulation | Approval of an aircraft design.
 CofA | Certificate of airworthiness | Regulation | Shows an individual aircraft conforms to its type design and is safe to fly.
+Delta wing | | Shapes & layout | Triangular planform; strong and roomy, good supersonic, high induced drag at low speed.
+Cranked delta | Double delta | Shapes & layout | Delta with a highly swept inner panel (strake) and a less swept outer panel.
+Ogee wing | Ogival delta | Shapes & layout | Delta with a curved leading edge, very swept at the root.
+Forward sweep | | Shapes & layout | Wing swept forward; root stalls first, but needs a stiff wing to avoid divergence.
+Variable sweep | Swing wing | Shapes & layout | Wing that pivots to change sweep in flight.
+Strake | LERX | Shapes & layout | Small, highly swept surface ahead of the wing root that makes a vortex for lift at high angle (leading-edge root extension).
+Canard | | Shapes & layout | Small foreplane ahead of the wing used for pitch control and lift.
+T-tail | | Shapes & layout | Tailplane mounted on top of the fin.
+V-tail | | Shapes & layout | Two angled tail surfaces doing both pitch and yaw (ruddervators).
+Ruddervator | | Shapes & layout | Control surface on a V-tail that works as rudder and elevator.
+Deep stall | | Shapes & layout | Stable stalled state where the wing wake blankets a T-tail and the elevator cannot recover.
+Gull wing | | Shapes & layout | Wing with a steep inner panel and flatter outer panel.
+Polyhedral | | Shapes & layout | Extra dihedral on the outer wing panels only.
+Effective dihedral | | Shapes & layout | Total roll stability from geometric dihedral, wing position and sweep.
+Dutch roll | | Shapes & layout | Coupled yaw–roll oscillation, worse with too much effective dihedral and too little fin.
+Spiral divergence | | Shapes & layout | Slow tightening spiral when roll stability is weak compared with yaw stability.
+Blended wing body | BWB | Shapes & layout | Fuselage shaped as a lifting body that blends smoothly into the wing.
+Raked tip | | Shapes & layout | Wing tip swept back more than the wing to reduce induced drag.
+RCS | Radar cross-section | Stealth | Area of a perfect reflector that would return the same radar echo, in m² or dBsm.
+dBsm | Decibels relative to one square metre | Stealth | RCS on a log scale: 0 dBsm = 1 m², −20 dBsm = 0.01 m².
+LO | Low observable | Stealth | Designed to be hard to detect by radar, infrared, sound or sight.
+RAM | Radar-absorbent material | Stealth | Coating or structure that absorbs radar energy instead of reflecting it.
+RAS | Radar-absorbent structure | Stealth | Load-bearing structure (often composite) designed to absorb radar energy.
+Planform alignment | | Stealth | Keeping all major edges to a few directions so reflections gather into a few narrow spikes.
+Faceting | | Stealth | Building the outer shape from flat panels angled to reflect radar away from the source.
+Corner reflector | | Stealth | Surfaces meeting at 90° that send radar straight back; avoided by canting surfaces.
+S-duct | | Stealth | Curved intake duct that hides the engine face from view.
+Chine | | Stealth | Sharp edge along the side of a fuselage or forebody.
+EDF | Electric ducted fan | Propulsion | Electric motor driving a multi-blade fan inside a duct.
+FSA | Fan swept area | Propulsion | Area swept by the fan blades: π/4·(D² − d_hub²). Inlet and exit areas are sized against it.
+Efflux | | Propulsion | The jet leaving the duct exit; efflux speed sets thrust and top speed.
+Thrust tube | | Propulsion | Duct downstream of the fan that leads the flow to the exit nozzle.
+Stator vanes | | Propulsion | Fixed blades behind the rotor that remove swirl and recover pressure.
+Inlet lip | | Propulsion | Rounded front edge of a duct that lets air in smoothly at low speed.
+Hub ratio | | Propulsion | Hub diameter / fan diameter.
 '''
 p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'glossary.json')
 d = json.load(open(p))

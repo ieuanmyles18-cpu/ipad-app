@@ -144,6 +144,7 @@ const CHECKS = [
   ['guide', 'Drawing symbols', 'Drawn to show the shape of each symbol (ISO 1101 / ASME Y14.5, ISO 2553 / AWS A2.4, ISO 1302, IEC 60617, ISO 1219). Not to drawing-standard proportions.'],
   ['verified', 'ISA atmosphere (Aerodynamics)', 'Standard ISA equations; pressure, temperature and density at 0, 5, 11 and 20 km match the ICAO / ISO 2533 table (tests/check.js).'],
   ['model', 'Aerodynamics calculators', 'Textbook relations (parabolic drag polar, DATCOM lift slope, momentum theory, Breguet range, Anderson take-off roll). First estimates for sizing; hand checks of stall speed, turn radius and hover induced velocity in tests/check.js.'],
+  ['guide', 'Wing shapes, stealth shaping and EDF table', 'Qualitative pros and cons from aircraft design texts; RCS figures are commonly quoted orders of magnitude; EDF sizes are typical hobby specifications. The EDF calculator uses momentum theory with your efficiencies.'],
   ['guide', 'Aerodynamics typical values and default propeller coefficients', 'Typical ranges from aircraft design texts and drone component data; use measured or supplier values (propeller CT/CP from the maker) for real work.'],
   ['guide', 'Bonding moisture and temperature guidance', 'Dew point from the Magnus formula (verified to ±0.1 °C); wet-Tg drop and cure-time rules are rules of thumb for epoxies, not data-sheet values.'],
   ['guide', 'CNC cutting data', 'Typical starting values for good carbide tooling from general handbook ranges: the tool maker\'s data take precedence.'],

@@ -293,6 +293,59 @@ function jetCard() {
     note('Jet: T = ṁ(Ve − V0) + (pe − p0)·Ae. A fast, small jet makes thrust cheaply in mass flow but wastes energy: efficiency is best when the jet is only a little faster than the aircraft.'));
 }
 
+
+// ---------- electric ducted fan (EDF) ----------
+function edfSvg(D, hub, fsa, blades, Ve) {
+  const s = sv('svg', { viewBox: '0 0 600 210', class: 'aero-fig', role: 'img', 'aria-label': 'Ducted fan cutaway and front view' }), id = 'ed' + (++gid), id2 = 'ee' + gid;
+  const k = [sv('defs', {}, grad(id, '#4b6a95', '#22324a'), grad(id2, '#a9cdff', '#3d6fb8'))];
+  // cutaway (side view): duct walls, rotor, stator, motor, tail cone, thrust tube narrowing to the exit
+  const y0 = 105, R = 62, x0 = 30, xr = 120, xs = 150, xc = 250, x1 = 400, Re = R * Math.sqrt(Math.max(0.3, fsa / 100) * (1 - hub * hub) + 0) ; // exit radius from exit area
+  const wall = (sgn) => `M${x0} ${y0 + sgn * (R + 14)} Q ${x0 + 6} ${y0 + sgn * R}, ${x0 + 34} ${y0 + sgn * R} L ${xc} ${y0 + sgn * R} L ${x1} ${y0 + sgn * Re} L ${x1} ${y0 + sgn * (Re + 7)} L ${xc} ${y0 + sgn * (R + 8)} L ${x0 + 34} ${y0 + sgn * (R + 8)} Q ${x0 + 14} ${y0 + sgn * (R + 10)}, ${x0} ${y0 + sgn * (R + 14)} Z`;
+  k.push(sv('path', { d: wall(-1), fill: `url(#${id})`, stroke: '#7fb2ff', 'stroke-width': 1.5, class: 'draw', pathLength: 1 }), sv('path', { d: wall(1), fill: `url(#${id})`, stroke: '#7fb2ff', 'stroke-width': 1.5, class: 'draw', pathLength: 1 }));
+  // flow lines: speed of the dashes follows the efflux speed
+  const dur = Math.max(0.35, Math.min(3, 60 / Math.max(5, Ve))).toFixed(2) + 's';
+  [-0.7, -0.35, 0.35, 0.7].forEach(f => k.push(sv('path', { d: `M${x0 - 20} ${y0 + f * R} L ${xc} ${y0 + f * R} L ${x1 + 70} ${y0 + f * Re * 0.92}`, fill: 'none', stroke: '#5aa0ff', 'stroke-opacity': 0.55, 'stroke-width': 1.5, 'stroke-dasharray': '8 10', class: 'flow', style: `animation-duration:${dur}` })));
+  const hr = R * hub;
+  k.push(sv('path', { d: `M${xr - 18} ${y0} Q ${xr - 16} ${y0 - hr}, ${xr} ${y0 - hr} L ${xc - 10} ${y0 - hr} Q ${xc + 40} ${y0 - hr * 0.6}, ${xc + 70} ${y0} Q ${xc + 40} ${y0 + hr * 0.6}, ${xc - 10} ${y0 + hr} L ${xr} ${y0 + hr} Q ${xr - 16} ${y0 + hr}, ${xr - 18} ${y0} Z`, fill: '#2a3a52', stroke: '#9cc6ff', 'stroke-width': 1.5 }));
+  k.push(sv('rect', { x: xr - 4, y: y0 - R + 2, width: 10, height: 2 * R - 4, rx: 3, fill: `url(#${id2})`, class: 'rotor-blur' }), sv('rect', { x: xs, y: y0 - R + 2, width: 6, height: 2 * R - 4, rx: 2, fill: '#5fd38d', 'fill-opacity': 0.6 }),
+    sv('rect', { x: xs + 18, y: y0 - hr * 0.8, width: 60, height: hr * 1.6, rx: 6, fill: '#3b4a60', stroke: '#9cc6ff', 'stroke-width': 1 }));
+  const lab = (x, y, t, a = 'middle', c = DIM) => sv('text', { x, y, 'text-anchor': a, fill: c, 'font-size': 11, text: t });
+  k.push(lab(x0 + 8, 18, 'inlet lip', 'start'), lab(xr, y0 + R + 30, 'rotor', 'middle', '#a9cdff'), lab(xs + 6, y0 - R - 16, 'stators', 'middle', '#5fd38d'), lab(xs + 48, y0 + 4, 'motor', 'middle', INK), lab(xc + 70, y0 - R - 16, 'tail cone · thrust tube'), lab(x1, y0 + Re + 24, `exit ${fmt(fsa, 0)}% FSA`, 'middle', '#fbb315'));
+  // front view: spinning rotor with the chosen blade count
+  const fx = 520, fy = 105, fr = 62, bl = [];
+  for (let i = 0; i < blades; i++) { const a = i * 360 / blades; bl.push(sv('path', { d: `M${fx} ${fy - fr * hub} C ${fx + 6} ${fy - fr * 0.6}, ${fx + 14} ${fy - fr * 0.85}, ${fx + 10} ${fy - fr + 3} L ${fx - 4} ${fy - fr + 3} C ${fx - 4} ${fy - fr * 0.7}, ${fx - 6} ${fy - fr * 0.5}, ${fx - 5} ${fy - fr * hub} Z`, fill: `url(#${id2})`, transform: `rotate(${a} ${fx} ${fy})` })); }
+  k.push(sv('circle', { cx: fx, cy: fy, r: fr + 8, fill: `url(#${id})`, stroke: '#7fb2ff', 'stroke-width': 1.5 }), sv('circle', { cx: fx, cy: fy, r: fr, fill: '#0f1318' }),
+    sv('g', { class: 'fan-spin', style: `transform-origin:${fx}px ${fy}px` }, ...bl), sv('circle', { cx: fx, cy: fy, r: fr * hub, fill: '#2a3a52', stroke: '#9cc6ff', 'stroke-width': 1.5 }),
+    lab(fx, fy + fr + 26, `Ø${fmt(D, 0)} mm · ${blades} blades`));
+  s.append(...k); return s;
+}
+function edfCard() {
+  const st = state('aero.edf', { D: 70, hub: 0.4, fsa: 90, P: 1200, eff: 85, etaf: 70, cells: 6, v: 0, blades: 12, alt: 0, au: 'm', dT: 0 });
+  const I = { D: num(st.D, { min: 20 }), hub: num(st.hub, { min: 0.2, max: 0.7, step: 0.05 }), fsa: num(st.fsa, { min: 50, max: 120 }), P: num(st.P, { min: 1 }), eff: num(st.eff, { min: 30, max: 100 }), etaf: num(st.etaf, { min: 30, max: 90 }),
+    cells: num(st.cells, { min: 1, step: 1 }), v: num(st.v, { min: 0 }), blades: num(st.blades, { min: 2, max: 16, step: 1 }), ...atmInputs(st) };
+  const out = el('div'), fig = el('div', { class: 'chart-wrap aero-wrap' }), ch = chartBox();
+  function render() {
+    const A = isa(altM(+st.alt || 0, st.au), +st.dT || 0), rho = A.rho, D = st.D / 1000, fsa = Math.PI / 4 * D * D * (1 - st.hub * st.hub), Ae = fsa * st.fsa / 100, Pj = st.P * st.eff / 100 * st.etaf / 100;
+    const solve = V0 => { let lo = V0, hi = V0 + 400; for (let i = 0; i < 80; i++) { const Ve = (lo + hi) / 2; if (0.5 * rho * Ae * Ve * (Ve * Ve - V0 * V0) < Pj) lo = Ve; else hi = Ve; } const Ve = (lo + hi) / 2; return { Ve, mdot: rho * Ae * Ve, T: rho * Ae * Ve * (Ve - V0) }; };
+    const V0 = +st.v || 0, r = solve(V0), s0 = solve(0), Vbatt = st.cells * 3.7, I_ = st.P / Vbatt;
+    const Dp = 3 * D, Tprop = Math.cbrt(2 * rho * Math.PI / 4 * Dp * Dp * (st.P * st.eff / 100 * 0.65) ** 2); // open prop, FM 0.65, same shaft power
+    out.replaceChildren(tiles(tile('Thrust', fmt(r.T / G0 * 1000, 0), 'g', `${fmt(r.T, 1)} N${V0 ? ` at ${fmt(V0, 0)} m/s; static ${fmt(s0.T / G0 * 1000, 0)} g` : ' static'}`), tile('Efflux speed', fmt(r.Ve, 0), 'm/s', `${fmt(r.Ve * 3.6, 0)} km/h`),
+      tile('Fan swept area (FSA)', fmt(fsa * 1e4, 1), 'cm²', `exit ${fmt(Ae * 1e4, 1)} cm², Ø${fmt(Math.sqrt(4 * Ae / Math.PI) * 1000, 0)} mm if round`), tile('Thrust per watt', fmt(r.T / G0 * 1000 / st.P, 2), 'g/W', 'electrical; open props give 3–8 g/W'),
+      tile('Current', fmt(I_, 0), 'A', `${st.cells}S ≈ ${fmt(Vbatt, 1)} V nominal`), tile('Mass flow', fmt(r.mdot, 3), 'kg/s'), tile('Inlet area to aim for', `${fmt(fsa * 1e4, 0)}–${fmt(fsa * 1.2e4, 0)}`, 'cm²', '100–120% FSA; lip rounded'),
+      V0 ? tile('Propulsive efficiency', fmt(2 / (1 + r.Ve / V0) * 100, 0), '%') : tile('Open prop, same power', fmt(Tprop / G0 * 1000, 0), 'g', `static, Ø${fmt(Dp * 1000, 0)} mm prop (3 × fan)`)),
+      st.fsa > 100 ? verdict('Exit larger than the fan area: more static thrust but a lower efflux speed and top speed; the thrust tube must not diffuse so fast that the flow separates.', 'warn') : st.fsa < 75 ? verdict('Exit below about 75% FSA chokes the fan: high efflux speed but the fan stalls and current rises.', 'warn') : null,
+      V0 >= r.Ve * 0.95 ? verdict('Flight speed is close to the efflux speed: thrust is nearly gone.', 'bad') : null);
+    const first = !fig.firstChild; fig.replaceChildren(edfSvg(+st.D, +st.hub, +st.fsa, Math.round(+st.blades) || 12, r.Ve)); if (first) fig.classList.add('animate');
+    const vs = Array.from({ length: 31 }, (_, i) => i * s0.Ve / 30);
+    lineChart(ch.svg, [{ label: 'Thrust', pts: vs.map(v => [v, solve(v).T / G0 * 1000]) }], { xlab: 'Flight speed (m/s)', ylab: 'Thrust (g)', unit: 'g', ylo: 0, points: [{ x: V0, y: r.T / G0 * 1000, label: 'you' }], H: 200 });
+  }
+  bind('aero.edf', st, I, render); render();
+  return card('Electric ducted fan (EDF)', 'thrust, efflux speed, FSA, current', controls(field('Fan diameter (mm)', I.D, '50, 64, 70, 80, 90, 120…'), field('Hub / fan diameter', I.hub, '0.35–0.5'), field('Exit area (% FSA)', I.fsa, '85–100 typical'), field('Electrical power (W)', I.P), field('Motor + ESC efficiency (%)', I.eff), field('Fan + duct efficiency (%)', I.etaf, 'shaft to jet power, 60–75'), field('Battery cells (S)', I.cells), field('Flight speed (m/s)', I.v, '0 = static'), field('Blades (drawing)', I.blades), ...atmFields(I)), fig, out, ch.node,
+    el('div', { class: 'table-wrap' }, el('table', { class: 'data' }, el('thead', {}, el('tr', {}, ['Fan', 'Battery', 'Power', 'Static thrust'].map(h => el('th', { text: h })))),
+      el('tbody', {}, [['50 mm', '3S', '350–450 W', '0.4–0.5 kg'], ['64 mm', '4S', '550–700 W', '0.9–1.1 kg'], ['70 mm', '6S', '1.1–1.4 kW', '1.6–2.0 kg'], ['80 mm', '6S', '1.4–1.8 kW', '2.0–2.5 kg'], ['90 mm', '6–8S', '2.0–2.8 kW', '2.8–3.6 kg'], ['120 mm', '12S', '5–6.5 kW', '6.5–8 kg']].map(r => el('tr', {}, r.map((c, i) => el(i ? 'td' : 'th', { class: i ? 'num' : '', text: c }))))))),
+    note('Momentum theory: jet power = ½·ṁ·(Ve² − V0²), thrust = ṁ·(Ve − V0), ṁ = ρ·A_exit·Ve. EDFs trade static thrust for a high efflux speed: good for fast jets, poor for slow flyers. Keep the inlet smooth and generous and the thrust tube free of steps. The table shows typical hobby units; use the maker\'s test data for your fan.'));
+}
+
 // ===================== Performance =====================
 function stallCard() {
   const st = state('aero.stall', { m: 750, S: 11, clc: 1.4, clt: 1.7, cll: 2.0, T: 1800, mu: 0.03, mub: 0.35, alt: 0, au: 'ft', dT: 0, u: 'kt' });
@@ -430,7 +483,7 @@ const col = (...k) => el('div', { class: 'tk-col' }, ...k);
 const grid = (a, b) => el('div', { class: 'tk-grid' }, a, b);
 $('#view-atmos').replaceChildren(grid(col(isaCard(), reynoldsCard()), col(airspeedCard(), pitotCard())));
 $('#view-wing').replaceChildren(grid(col(geometryCard(), liftCurveCard()), col(liftDragCard(), bodyDragCard())));
-$('#view-thrust').replaceChildren(grid(col(propCard(), jetCard()), col(hoverCard())));
+$('#view-thrust').replaceChildren(grid(col(propCard(), jetCard()), col(edfCard(), hoverCard())));
 $('#view-perf').replaceChildren(grid(col(stallCard(), vnCard()), col(turnCard(), climbGlideCard(), rangeCard())));
 window.CMS.aero = { isa, densityAlt, refCards: () => [isaTableCard(), typicalCard()] };
 })();

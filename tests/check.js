@@ -46,6 +46,10 @@ const ROOT = path.resolve(__dirname, '..');
   ok('Turn radius 100 kt, 30° (m)', await tileVal('perf', 'Turn radius'), 467.1, 2e-3);
   await p.locator('button[data-view=thrust]').click();
   ok('Hover induced velocity 1.6 kg quad 10 in (m/s)', await tileVal('thrust', 'Induced velocity'), 5.6, 1e-2);
+  // 70 mm EDF, hub 0.4, exit 90% FSA, 1200 W × 0.85 × 0.70 → Ve = (2P/ρAe)^⅓ = 73.7 m/s, T = ρ·Ae·Ve² = 19.4 N
+  ok('EDF 70 mm static thrust (g)', await tileVal('thrust', 'Thrust per watt') * 1200, 1975, 5e-3);
+  await p.locator('button[data-view=shapes]').click();
+  ok('Tapered wing area 10 m × 2 m, λ 0.45 (m²)', await tileVal('shapes', 'Wing area'), 14.5, 2e-3);
   console.log(errs.length ? `PAGE ERRORS: ${errs.join(' | ')}` : 'no page errors'); if (errs.length) fail++;
   await b.close(); console.log(fail ? `${fail} FAILED` : 'all passed'); process.exit(fail ? 1 : 0);
 })();

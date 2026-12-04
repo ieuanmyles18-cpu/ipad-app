@@ -162,6 +162,12 @@ aero | Performance | Breguet range (propeller) | R = (ηp / (g·c))·(L/D)·ln(W
 aero | Performance | Breguet range (jet) | R = (V / (g·ct))·(L/D)·ln(W0 / W1) | ct fuel per thrust per time |
 aero | Performance | Electric range | R = E·η·(L/D) / (m·g) | E battery energy (J) |
 aero | Performance | Manoeuvring speed | VA = Vs·√n_max | |
+aero | Propulsion | Fan swept area | FSA = (π/4)·(D² − d_hub²) | D fan, d_hub hub diameter |
+aero | Propulsion | Ducted fan static thrust | T = ρ·Ae·Ve²,  P_jet = ½·ρ·Ae·Ve³ | Ae exit area, Ve efflux speed |
+aero | Wing geometry | Effective dihedral (rule of thumb) | Γ_eff ≈ Γ + Λ_LE/10 + (high +1…2°, low −2…3°) | degrees |
+aero | Wing geometry | Critical Mach with sweep | M_crit ≈ M_crit,0 / cos Λ¼ | | simple sweep theory
+aero | Stealth | Radar range and RCS | R ∝ σ^¼ | σ radar cross-section |
+aero | Stealth | RCS in dBsm | σ_dB = 10·log10(σ / 1 m²) | |
 '''
 F = []
 for ln in SRC.strip().splitlines():
