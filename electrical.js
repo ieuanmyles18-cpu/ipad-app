@@ -707,8 +707,219 @@ function faultCard() {
   return U.card('Earth fault loop check', 'BS 7671 TN systems', U.controls(field('U0 (V)', I.U0), field('Ze (Ω)', I.Ze, 'TN-C-S 0.35, TN-S 0.8 typical max'), field('Line conductor', I.A1), field('Protective conductor (CPC)', I.A2), field('Length (m)', I.L), field('Device', I.type), field('Rating', I.In)), out,
     U.note('Copper conductors, resistance at 20 °C × 1.20 for operating temperature, MCB instantaneous trip current. Measured Zs at the circuit end is the real test.'));
 }
+// ---- more diagrams ----
+const box = (x, y, w, h, o = {}) => sv('rect', { x, y, width: w, height: h, rx: o.rx ?? 3, fill: o.fill || 'none', stroke: o.c || INK, 'stroke-width': o.w || 1.6, 'stroke-dasharray': o.dash || null });
+const vfuse = (x, y) => [box(x - 7, y, 14, 26), wl([[x, y - 4], [x, y + 30]], INK, { w: 1.2 })];
+const ground = (x, y) => [wl([[x, y], [x, y + 8]], INK), wl([[x - 10, y + 8], [x + 10, y + 8]], INK), wl([[x - 6, y + 12], [x + 6, y + 12]], INK), wl([[x - 2, y + 16], [x + 2, y + 16]], INK)];
+const svgBox = (h, label) => sv('svg', { viewBox: `0 0 680 ${h}`, role: 'img', 'aria-label': label });
+const flc = (kw, V, pf, eff) => kw * 1000 / (eff / 100) / (Math.sqrt(3) * V * pf);
+function supplyStack(xs, k, y0, labels) { // L1-L3 down through isolator, fuses, returns next y
+  const ph = ['L1', 'L2', 'L3'];
+  xs.forEach((x, i) => { const c = C3[ph[i]]; k.push(wt(x, y0 - 6, ph[i], { fs: 11, fw: 700 }), wl([[x, y0], [x, y0 + 14]], c), ...vContact(x, y0 + 14, false, null, { c }).slice(0, 6), wl([[x, y0 + 54], [x, y0 + 64]], c), ...vfuse(x, y0 + 64), wl([[x, y0 + 90], [x, y0 + 100]], c)); });
+  k.push(wl([[xs[0] - 10, y0 + 28], [xs[2] + 10, y0 + 28]], DIM, { w: 1, dash: '3 3' }), wt(xs[2] + 16, y0 + 36, labels[0], { a: 'start', fs: 11 }), wt(xs[2] + 16, y0 + 82, labels[1], { a: 'start', fs: 11 }));
+  return y0 + 100;
+}
+function contactRow(xs, y, cols, label, k) { xs.forEach((x, i) => k.push(...vContact(x, y, false, null, { c: cols[i] }).slice(0, 6))); k.push(wl([[xs[0] - 10, y + 22], [xs[xs.length - 1] + 10, y + 22]], DIM, { w: 1, dash: '3 3' }), wt(xs[xs.length - 1] + 16, y + 26, label, { a: 'start', fs: 11 })); }
+
+function starDeltaCard() {
+  const U = window.CMS.ui, s = U.state('el.sd', { kw: 15, V: 400, pf: 0.86, eff: 91 });
+  const I = { kw: U.num(s.kw, { min: 0.1 }), V: U.num(s.V, { min: 1 }), pf: U.num(s.pf, { min: 0.1, max: 1 }), eff: U.num(s.eff, { min: 10, max: 100 }) }, out = el('div'), wrap = el('div', { class: 'chart-wrap' });
+  function draw() {
+    const F = flc(s.kw, s.V, s.pf, s.eff), svg = svgBox(440, 'Star-delta starter power circuit'), k = [], xs = [50, 80, 110], cols = [C3.L1, C3.L2, C3.L3];
+    let y = supplyStack(xs, k, 30, ['Q1 isolator', 'F1 fuses']);
+    contactRow(xs, y, cols, 'KM1 main', k); y += 40;
+    xs.forEach((x, i) => k.push(wl([[x, y], [x, y + 8]], cols[i]))); k.push(box(40, y + 8, 80, 22), wt(80, y + 24, '⌇ ⌇ ⌇', { fs: 12 }), wt(126, y + 24, `F2 overload ${fmt(F / Math.sqrt(3), 1)} A`, { a: 'start', fs: 11 })); y += 30;
+    const bus = [y + 14, y + 28, y + 42]; // L1, L2, L3 buses feeding winding starts
+    xs.forEach((x, i) => k.push(wl([[x, y], [x, bus[i]], [600, bus[i]]], cols[i])));
+    const wx = [250, 330, 410], top = bus[2] + 22, bot = top + 60, nm = ['U', 'V', 'W'];
+    wx.forEach((x, i) => { k.push(wl([[x, bus[i]], [x, top]], cols[i]), dot(x, bus[i], INK), rzig(x, top, x, bot), wt(x - 12, top + 10, nm[i] + '1', { a: 'end', fs: 10 }), wt(x - 12, bot, nm[i] + '2', { a: 'end', fs: 10 })); });
+    k.push(box(222, top - 6, 216, 72, { dash: '5 4', c: DIM }), wt(330, top - 12, `motor windings, ${s.kw} kW (rated Δ at ${s.V} V)`, { fs: 11, c: DIM }));
+    // star contactor KM2: shorts U2 V2 W2
+    wx.forEach(x => k.push(wl([[x, bot], [x, bot + 18]], INK), ...vContact(x, bot + 18, false, null).slice(0, 6)));
+    k.push(wl([[wx[0], bot + 58], [wx[2], bot + 58]], INK), dot(wx[0], bot + 58, INK), dot(wx[1], bot + 58, INK), dot(wx[2], bot + 58, INK), wt(wx[0] - 16, bot + 46, 'KM2 star', { a: 'end', fs: 11 }), wt(wx[0] - 16, bot + 60, '(shorts the ends)', { a: 'end', fs: 10, c: DIM }));
+    // delta contactor KM3: U2→L2, V2→L3, W2→L1
+    const dx = [520, 560, 600], dto = [1, 2, 0], ly = [bot + 10, bot + 18, bot + 26];
+    dx.forEach((x, i) => { const b = bus[dto[i]];
+      k.push(dot(x, b, INK), wl([[x, b], [x, top]], cols[dto[i]]), ...vContact(x, top, false, null).slice(0, 6), wl([[x, top + 40], [x, ly[i]], [wx[i], ly[i]]], INK), dot(wx[i], ly[i], INK)); });
+    k.push(wt(560, bot + 48, 'KM3 delta', { fs: 11 }), wt(560, bot + 62, 'U2→L2, V2→L3, W2→L1', { fs: 10, c: DIM }));
+    svg.append(...k); wrap.replaceChildren(svg);
+    out.replaceChildren(U.tiles(tile('Full-load current', fmt(F, 1), 'A', 'line, running in delta'), tile('Overload setting', fmt(F / Math.sqrt(3), 1), 'A', '0.58 × FLC (in the winding circuit)'),
+      tile('KM1 and KM3', `AC-3 ≥ ${fmt(Math.ceil(F / Math.sqrt(3)), 0)}`, 'A', '0.58 × FLC'), tile('KM2 (star)', `AC-3 ≥ ${fmt(Math.ceil(F / 3), 0)}`, 'A', '0.33 × FLC'),
+      tile('Starting current', `${fmt(F * 2, 0)}–${fmt(F * 2.7, 0)}`, 'A', '⅓ of DOL; torque also ⅓')),
+      U.note('Sequence: Start energises KM1 and KM2 (star). After the timer (typically 5–10 s, when the motor is near speed) KM2 drops out and KM3 pulls in (delta). KM2 and KM3 must be electrically interlocked (NC auxiliary contacts in each other\'s coil circuits) and preferably mechanically interlocked, with a short changeover delay (~50 ms) so they never close together. The motor must be rated delta at the line voltage (e.g. 400 V Δ / 690 V Y). Only suits light starting loads.'));
+  }
+  U.bind('el.sd', s, I, draw); draw();
+  return U.card('Star-delta starter', 'power circuit', U.controls(field('Motor (kW)', I.kw), field('Line voltage (V)', I.V), field('Power factor', I.pf), field('Efficiency (%)', I.eff)), wrap, out);
+}
+
+function reversingCard() {
+  const U = window.CMS.ui, s = U.state('el.rev', { kw: 4, V: 400 }), I = { kw: U.num(s.kw, { min: 0.1 }), V: U.num(s.V, { min: 1 }) }, out = el('div'), wrap = el('div', { class: 'chart-wrap' });
+  function draw() {
+    const F = flc(s.kw, s.V, 0.84, 87), svg = svgBox(470, 'Reversing starter'), k = [], xs = [80, 110, 140], cols = [C3.L1, C3.L2, C3.L3];
+    let y = supplyStack(xs, k, 30, ['Q1 isolator', 'F1 fuses']);
+    const yb = y + 12; xs.forEach((x, i) => k.push(wl([[x, y], [x, yb]], cols[i]), dot(x, yb, INK), wl([[x, yb], [x + 160, yb]], cols[i], { w: 1.8 })));
+    // forward KM1 straight down
+    contactRow(xs, yb + 10, cols, '', k); xs.forEach((x, i) => k.push(wl([[x, yb], [x, yb + 10]], cols[i])));
+    k.push(wt(110, yb + 66, 'KM1 forward', { fs: 11 }));
+    // reverse KM2 at +160, outputs swap L1 and L3
+    const rx = xs.map(x => x + 160);
+    rx.forEach((x, i) => k.push(wl([[x, yb], [x, yb + 10]], cols[i]), ...vContact(x, yb + 10, false, null, { c: cols[i] }).slice(0, 6)));
+    k.push(wl([[rx[0] - 10, yb + 32], [rx[2] + 10, yb + 32]], DIM, { w: 1, dash: '3 3' }), wt(270, yb + 66, 'KM2 reverse', { fs: 11 }));
+    const yj = yb + 90, map = [2, 1, 0];
+    xs.forEach((x, i) => k.push(wl([[x, yb + 50], [x, yj + 12 * i]], cols[i]), dot(x, yj + 12 * i, INK)));
+    rx.forEach((x, i) => { const to = map[i]; k.push(wl([[x, yb + 50], [x, yj + 12 * to], [xs[to], yj + 12 * to]], cols[i])); });
+    k.push(wt(rx[2] + 14, yj + 14, 'L1 and L3 swapped', { a: 'start', fs: 11, c: DIM }));
+    const yo = yj + 36; xs.forEach((x, i) => k.push(wl([[x, yj + 12 * i], [x, yo]], INK)));
+    k.push(box(70, yo, 80, 22), wt(110, yo + 16, '⌇ ⌇ ⌇', { fs: 12 }), wt(158, yo + 16, `F2 overload ${fmt(F, 1)} A`, { a: 'start', fs: 11 }));
+    xs.forEach(x => k.push(wl([[x, yo + 22], [x, yo + 44]], INK)));
+    k.push(sv('circle', { cx: 110, cy: yo + 74, r: 30, fill: 'none', stroke: INK, 'stroke-width': 2 }), wt(110, yo + 72, 'M', { fw: 700, fs: 15 }), wt(110, yo + 88, '3~', { fs: 11 }));
+    // control notes as a mini ladder on the right
+    const cx = 400; k.push(wt(cx, 40, 'Control interlocks', { a: 'start', fw: 600 }));
+    ['Forward: Stop → Fwd ∥ KM1 → KM2 NC → KM1 coil', 'Reverse: Stop → Rev ∥ KM2 → KM1 NC → KM2 coil', 'Mechanical interlock KM1 ↔ KM2', 'Optional: NC of the opposite button', 'for direct reversing', '(∥ = hold-in contact in parallel)'].forEach((t, i) => k.push(wt(cx, 64 + i * 18, t, { a: 'start', fs: 10.5, c: i < 3 ? INK : DIM })));
+    svg.append(...k); wrap.replaceChildren(svg);
+    out.replaceChildren(U.tiles(tile('Full-load current', fmt(F, 1), 'A', 'pf 0.84, η 87% assumed'), tile('KM1 / KM2', `AC-3 ≥ ${fmt(Math.ceil(F), 0)}`, 'A', 'AC-4 if plugging or inching'), tile('Overload', fmt(F, 1), 'A')),
+      U.note('Swapping any two phases reverses a three-phase motor. Each contactor\'s NC auxiliary contact sits in the other\'s coil circuit so both can never close (that would short L1 to L3). Let the motor stop before reversing unless it is rated for plugging.'));
+  }
+  U.bind('el.rev', s, I, draw); draw();
+  return U.card('Forward / reverse starter', 'with interlocks', U.controls(field('Motor (kW)', I.kw), field('Line voltage (V)', I.V)), wrap, out);
+}
+
+function loopCard() {
+  const U = window.CMS.ui, s = U.state('el.loop', { Vs: 24, Vmin: 10, Rin: 250, L: 100, A: 0.5, lo: 0, hi: 200, pv: 120 });
+  const I = { Vs: U.num(s.Vs), Vmin: U.num(s.Vmin), Rin: U.num(s.Rin), L: U.num(s.L, { min: 0 }), A: U.num(s.A, { min: 0.05 }), lo: U.num(s.lo), hi: U.num(s.hi), pv: U.num(s.pv) }, out = el('div'), wrap = el('div', { class: 'chart-wrap' });
+  function draw() {
+    const Rc = 2 * 0.0172 * s.L / s.A, Rmax = (s.Vs - s.Vmin) / 0.02, Rt = Rc + +s.Rin, ma = 4 + 16 * (s.pv - s.lo) / (s.hi - s.lo || 1);
+    const svg = svgBox(250, '4–20 mA loop'), k = [];
+    k.push(box(30, 60, 120, 110), wt(90, 82, 'Loop supply', { fw: 600, fs: 12 }), wt(90, 100, `${s.Vs} V DC`, { fs: 12 }), wt(140, 128, '+', { fs: 14, fw: 700 }), wt(140, 160, '−', { fs: 14, fw: 700 }),
+      wl([[150, 124], [270, 124], [270, 70]], W.P), box(250, 30, 140, 60), wt(320, 52, '2-wire transmitter', { fw: 600, fs: 12 }), wt(320, 70, `${s.lo}–${s.hi} → 4–20 mA`, { fs: 11, c: DIM }), wt(262, 84, '+', { fs: 12, fw: 700 }), wt(378, 84, '−', { fs: 12, fw: 700 }),
+      wl([[370, 90], [370, 124], [500, 124]], W.M), box(500, 90, 140, 110), wt(570, 112, 'Controller / PLC AI', { fw: 600, fs: 12 }), wt(512, 128, '+', { fs: 12, fw: 700 }), wt(512, 184, '−', { fs: 12, fw: 700 }),
+      rzig(570, 130, 570, 180), wt(588, 158, `${s.Rin} Ω`, { a: 'start', fs: 11 }), wl([[500, 124], [570, 124], [570, 130]], W.M), wl([[570, 180], [570, 186], [500, 186]], W.M),
+      wl([[500, 186], [150, 186], [150, 160]], W.M), wt(320, 206, `loop current ${fmt(Math.max(0, ma), 2)} mA → ${fmt(Math.max(0, ma) * s.Rin / 1000, 2)} V across ${s.Rin} Ω`, { fs: 11 }),
+      sv('path', { d: 'M200 124 l-8 -5 v10 z', fill: INK }), wt(200, 116, 'I', { fs: 11 }), wt(320, 236, `cable ${s.L} m × 2 cores, ${s.A} mm² = ${fmt(Rc, 1)} Ω`, { fs: 11, c: DIM }));
+    svg.append(...k); wrap.replaceChildren(svg);
+    out.replaceChildren(U.tiles(tile('Current at PV', fmt(ma, 2), 'mA', `PV ${s.pv}`), tile('Loop resistance', fmt(Rt, 0), 'Ω', `${s.Rin} Ω input + ${fmt(Rc, 1)} Ω cable`), tile('Max loop resistance', fmt(Rmax, 0), 'Ω', '(Vs − Vmin) ÷ 20 mA'), tile('Voltage at transmitter (20 mA)', fmt(s.Vs - 0.02 * Rt, 1), 'V', `needs ≥ ${s.Vmin} V`)),
+      Rt <= Rmax ? U.verdict(`Loop resistance ${fmt(Rt, 0)} Ω ≤ ${fmt(Rmax, 0)} Ω: the transmitter can drive full scale.`, 'good') : U.verdict(`Loop resistance ${fmt(Rt, 0)} Ω > ${fmt(Rmax, 0)} Ω: raise the supply, use a lower input resistance or thicker cable.`, 'bad'),
+      U.note('Under 3.8 mA or over 20.5 mA usually means a fault (NAMUR NE 43: < 3.6 or > 21 mA). One loop, one supply: the current is the same everywhere in the loop, so meters can be added in series. Use twisted, screened pair with the screen earthed at one end.'));
+  }
+  U.bind('el.loop', s, I, draw); draw();
+  return U.card('4–20 mA current loop', 'two-wire transmitter', U.controls(field('Supply (V)', I.Vs), field('Transmitter min voltage (V)', I.Vmin), field('Input resistor (Ω)', I.Rin), field('Cable length (m)', I.L), field('Core size (mm²)', I.A), field('Range low', I.lo), field('Range high', I.hi), field('Process value', I.pv)), wrap, out);
+}
+
+function sensorWiringCard() {
+  const U = window.CMS.ui, s = U.state('el.npn', { t: 'pnp' }), wrap = el('div', { class: 'chart-wrap' }), out = el('div');
+  function draw() {
+    store.set('el.npn', s);
+    const pnp = s.t === 'pnp', svg = svgBox(240, 'Sensor wiring'), k = [];
+    k.push(box(250, 20, 180, 54, { fill: 'none' }), wt(340, 44, '+24 V DC', { fw: 600 }), wt(340, 62, '0 V', { c: DIM, fs: 11 }));
+    k.push(box(40, 100, 150, 110), wt(115, 122, `${pnp ? 'PNP (sourcing)' : 'NPN (sinking)'} sensor`, { fw: 600, fs: 12 }), wt(115, 140, '3-wire, e.g. inductive prox', { fs: 10.5, c: DIM }));
+    // output transistor sketch
+    k.push(wt(115, 196, pnp ? 'switches +24 V to the output' : 'switches the output to 0 V', { fs: 10.5, c: DIM }));
+    k.push(box(470, 100, 170, 110), wt(555, 122, `PLC input card (${pnp ? 'sinking' : 'sourcing'})`, { fw: 600, fs: 12 }), wt(484, 156, 'I0.0', { a: 'start', fs: 11 }), wt(484, 190, 'COM', { a: 'start', fs: 11 }), rzig(600, 150, 600, 190), wt(616, 174, 'input', { a: 'start', fs: 10, c: DIM }));
+    k.push(wl([[190, 120], [230, 120], [230, 47], [250, 47]], W.L), wt(200, 114, 'BN', { fs: 10, a: 'start' }));
+    k.push(wl([[190, 200], [215, 200], [215, 66], [250, 66]], W.N), wt(196, 216, 'BU', { fs: 10, a: 'start' }));
+    k.push(wl([[190, 160], [470, 160], [470, 152], [480, 152]], '#cfcfcf'), wt(320, 154, 'BK signal', { fs: 10 }), wl([[520, 152], [600, 152], [600, 150]], INK, { w: 1.4 }));
+    if (pnp) k.push(wl([[480, 186], [450, 186], [450, 232], [440, 232], [440, 74]], W.N), wt(446, 228, 'COM → 0 V', { a: 'end', fs: 10, c: DIM }));
+    else k.push(wl([[480, 186], [450, 186], [450, 232], [420, 232], [420, 74]], W.L), wt(446, 228, 'COM → +24 V', { a: 'end', fs: 10, c: DIM }));
+    k.push(wl([[520, 186], [600, 186], [600, 190]], INK, { w: 1.4 }));
+    svg.append(...k); wrap.replaceChildren(svg);
+    out.replaceChildren(U.note(pnp ? 'PNP: the output goes to +24 V when active, so current flows from the sensor into the input and back to 0 V: the input card must be sinking (common to 0 V). PNP is the norm in Europe. A broken signal wire reads as "off".'
+      : 'NPN: the output pulls to 0 V when active, so the input card must be sourcing (common to +24 V). Common in Asian equipment. Do not mix NPN and PNP sensors on one input group with a shared common.'),
+      U.note('Colours per IEC 60947-5-2: BN brown +V, BU blue 0 V, BK black output (WH white second output on 4-wire). NO/NC describes the output state with no target present.'));
+  }
+  draw();
+  return U.card('PNP / NPN sensor wiring', 'to PLC inputs', U.chips(s, 't', [['pnp', 'PNP sensor'], ['npn', 'NPN sensor']], draw), wrap, out);
+}
+
+function rtdWiringCard() {
+  const U = window.CMS.ui, s = U.state('el.rtdw', { w: '3', L: 20, A: 0.5 }), I = { L: U.num(s.L, { min: 0 }), A: U.num(s.A, { min: 0.05 }) }, wrap = el('div', { class: 'chart-wrap' }), out = el('div');
+  function draw() {
+    const n = +s.w, Rl = 0.0172 * s.L / s.A, err = n === 2 ? 2 * Rl / 0.385 : 0, svg = svgBox(220, 'RTD wiring'), k = [];
+    k.push(box(40, 60, 70, 110, { dash: '5 4', c: DIM }), rzig(75, 70, 75, 160), wt(75, 190, 'Pt100', { fs: 11, fw: 600 }));
+    k.push(box(470, 40, 170, 150), wt(555, 62, 'Transmitter / input', { fw: 600, fs: 12 }));
+    const tops = n === 2 ? [70] : n === 3 ? [70] : [70, 70], bots = n === 2 ? [160] : n === 3 ? [160, 160] : [160, 160], cols = ['#d23c3c', '#d23c3c', '#e8e8e8', '#e8e8e8'];
+    const wires = n === 2 ? [[70, 'A'], [160, 'B']] : n === 3 ? [[70, 'A'], [160, 'B'], [160, 'b']] : [[70, 'A'], [70, 'a'], [160, 'B'], [160, 'b']];
+    wires.forEach(([yy, lab], i) => { const y = 90 + i * (n === 2 ? 60 : n === 3 ? 34 : 26), c = yy === 70 ? '#d23c3c' : '#e8e8e8';
+      k.push(wl([[75, yy], [130 + i * 8, yy], [130 + i * 8, y], [470, y]], c, { w: 2 }), dot(75, yy, INK), wt(484, y + 4, lab, { a: 'start', fs: 11, fw: 700 })); });
+    k.push(wt(290, 205, `${n} wires × ${s.L} m, ${s.A} mm²: ${fmt(Rl, 3)} Ω each`, { fs: 11, c: DIM }));
+    svg.append(...k); wrap.replaceChildren(svg);
+    out.replaceChildren(U.tiles(tile('Lead resistance', fmt(Rl, 3), 'Ω', 'per wire'), tile('Reading error', n === 2 ? '+' + fmt(err, 2) : '≈ 0', '°C', n === 2 ? 'both leads add to the RTD' : n === 3 ? 'cancels if leads are equal' : 'measured separately')),
+      U.note(n === 2 ? '2-wire: both leads are in series with the sensor and read as extra temperature (Pt100: 0.385 Ω per °C). Only for short leads or high-resistance sensors (Pt1000).' : n === 3 ? '3-wire: the instrument measures one lead and subtracts it, assuming the other matches. Industrial standard. Colours IEC 60751: red on one end, white on the other (two whites for 3-wire).' : '4-wire: current flows through one pair, voltage is measured on the other, so lead resistance has no effect. Use for lab accuracy and long runs.'));
+  }
+  U.bind('el.rtdw', s, I, draw);
+  return U.card('RTD connections', '2, 3 and 4-wire', U.chips(s, 'w', [['2', '2-wire'], ['3', '3-wire'], ['4', '4-wire']], () => { store.set('el.rtdw', s); draw(); }), U.controls(field('Lead length (m)', I.L), field('Core size (mm²)', I.A)), wrap, (draw(), out));
+}
+
+function boardCard() {
+  const U = window.CMS.ui, s = U.state('el.cu', { t: 'rcbo' }), wrap = el('div', { class: 'chart-wrap' }), out = el('div');
+  const CIRC = [['Lighting', 6, 'B', '1.5'], ['Sockets (ring)', 32, 'B', '2.5'], ['Cooker', 32, 'B', '6'], ['Shower', 40, 'B', '10'], ['Immersion heater', 16, 'B', '2.5'], ['Workshop heater', 20, 'C', '4']];
+  function draw() {
+    store.set('el.cu', s);
+    const rcbo = s.t === 'rcbo', svg = svgBox(300, 'Distribution board'), k = [];
+    k.push(wt(30, 30, 'Supply L', { a: 'start', fs: 11, fw: 700 }), wl([[40, 40], [40, 70]], W.L), wl([[30, 104], [30, 280]], W.N, { w: 1 }));
+    k.push(box(20, 70, 40, 40), wt(40, 94, '100A', { fs: 10 }), wt(70, 92, 'main switch', { a: 'start', fs: 10, c: DIM }));
+    const n = CIRC.length, x0 = 110, dx = 90;
+    if (rcbo) {
+      k.push(wl([[40, 110], [40, 130], [x0 + dx * (n - 1) + 20, 130]], W.L, { w: 3 }), wt(x0 + 200, 124, 'busbar', { fs: 10, c: DIM }));
+      CIRC.forEach(([nm, A, t, cs], i) => { const x = x0 + i * dx + 20; k.push(wl([[x, 130], [x, 150]], W.L), box(x - 18, 150, 36, 48), wt(x, 170, `${t}${A}`, { fs: 11, fw: 700 }), wt(x, 188, '30mA', { fs: 9, c: DIM }), wl([[x, 198], [x, 230]], W.L), wt(x, 248, nm, { fs: 10 }), wt(x, 262, `${cs} mm²`, { fs: 10, c: DIM })); });
+      k.push(wt(340, 290, 'RCBO on every circuit: a fault trips only its own circuit', { fs: 11, c: DIM }));
+    } else {
+      k.push(wl([[40, 110], [40, 130], [x0 + 260, 130]], W.L, { w: 3 }));
+      [[0, 3], [3, 6]].forEach(([a, b], g) => { const rx = x0 + g * 270 + 60; k.push(wl([[rx, 130], [rx, 140]], W.L), box(rx - 30, 140, 60, 30), wt(rx, 160, 'RCD 30mA', { fs: 10, fw: 700 }), wl([[rx, 170], [rx, 180], [x0 + a * dx + 20, 180], [x0 + (b - 1) * dx + 20, 180]], W.L, { w: 3 }));
+        for (let i = a; i < b; i++) { const [nm, A, t, cs] = CIRC[i], x = x0 + i * dx + 20; k.push(wl([[x, 180], [x, 190]], W.L), box(x - 16, 190, 32, 34), wt(x, 212, `${t}${A}`, { fs: 11, fw: 700 }), wl([[x, 224], [x, 236]], W.L), wt(x, 250, nm, { fs: 10 }), wt(x, 264, `${cs} mm²`, { fs: 10, c: DIM })); } });
+      k.push(wt(340, 290, 'Split load: one fault trips every circuit on that RCD', { fs: 11, c: DIM }));
+    }
+    svg.append(...k); wrap.replaceChildren(svg);
+    out.replaceChildren(U.note('Example single-phase board (UK practice): breaker type/rating over the cable size, typical for each circuit. Real ratings depend on the installation method, length and Zs: use the Wire & cable tab and the earth fault loop check. Neutrals and earths go to separate bars; with split-load boards each circuit\'s neutral must land on the bar of its own RCD.'));
+  }
+  draw();
+  return U.card('Distribution board', 'single-phase consumer unit', U.chips(s, 't', [['rcbo', 'RCBO per circuit'], ['split', 'Split load (2 RCDs)']], draw), wrap, out);
+}
+
+function psuCard() {
+  const U = window.CMS.ui, s = U.state('el.psu', { Vac: 12, I: 1, C: 4700, f: 50 }), I = { Vac: U.num(s.Vac, { min: 1 }), I: U.num(s.I, { min: 0 }), C: U.num(s.C, { min: 1 }), f: U.num(s.f, { min: 1 }) }, out = el('div'), wrap = el('div', { class: 'chart-wrap' });
+  function draw() {
+    const Vpk = Math.SQRT2 * s.Vac - 1.4, dV = s.I / (2 * s.f * s.C * 1e-6), Vmin = Vpk - dV, svg = svgBox(220, 'Rectifier power supply'), k = [];
+    k.push(term(30, 60), term(30, 160), wt(20, 64, 'L', { a: 'end', fs: 11, fw: 700 }), wt(20, 164, 'N', { a: 'end', fs: 11, fw: 700 }), wl([[35, 60], [70, 60], [70, 80]], W.L), wl([[35, 160], [70, 160], [70, 140]], W.N));
+    for (let i = 0; i < 4; i++) k.push(sv('path', { d: `M70 ${82 + i * 14} a7 7 0 0 1 0 14`, fill: 'none', stroke: INK, 'stroke-width': 1.8 }), sv('path', { d: `M110 ${82 + i * 14} a7 7 0 0 0 0 14`, fill: 'none', stroke: INK, 'stroke-width': 1.8 }));
+    k.push(wl([[86, 76], [86, 144]], INK, { w: 1.2 }), wl([[94, 76], [94, 144]], INK, { w: 1.2 }), wt(90, 180, `230 V : ${s.Vac} V`, { fs: 10 }), wl([[110, 80], [110, 60], [200, 60]], INK), wl([[110, 140], [110, 160], [200, 160]], INK));
+    const cx = 250, cy = 110, r = 50, D = (x1, y1, x2, y2) => { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, a = Math.atan2(y2 - y1, x2 - x1); return [wl([[x1, y1], [x2, y2]], INK, { w: 1.4 }), sv('path', { d: 'M-6 -6 L-6 6 L6 0 Z M6 -6 L6 6', fill: INK, stroke: INK, 'stroke-width': 1.6, transform: `translate(${mx} ${my}) rotate(${a * 180 / Math.PI})` })]; };
+    k.push(...D(cx - r, cy, cx, cy - r), ...D(cx, cy + r, cx + r, cy), ...D(cx - r, cy, cx, cy + r), ...D(cx, cy - r, cx + r, cy));
+    // AC to the top and bottom nodes; DC + from the right node, − from the left node
+    k.push(wl([[200, 60], [cx, 60], [cx, cy - r]], INK), wl([[200, 160], [cx, 160], [cx, cy + r]], INK));
+    k.push(wl([[cx + r, cy], [420, cy], [420, 70], [600, 70]], W.P), wl([[cx - r, cy], [cx - r - 10, cy], [cx - r - 10, 190], [600, 190]], W.M));
+    k.push(wl([[440, 70], [440, 118]], INK), wl([[426, 118], [454, 118]], INK, { w: 2.4 }), sv('path', { d: 'M426 128 Q440 122 454 128', fill: 'none', stroke: INK, 'stroke-width': 2.4 }), wl([[440, 126], [440, 190]], INK), wt(462, 126, `${s.C} µF`, { a: 'start', fs: 11 }), wt(432, 112, '+', { fs: 11 }));
+    k.push(rzig(560, 70, 560, 190), wt(576, 134, `load ${s.I} A`, { a: 'start', fs: 11 }), wt(600, 62, `+${fmt(Vpk, 1)} V peak`, { a: 'end', fs: 11, fw: 600 }));
+    svg.append(...k); wrap.replaceChildren(svg);
+    out.replaceChildren(U.tiles(tile('Peak DC', fmt(Vpk, 1), 'V', '√2 × Vac − 2 diode drops'), tile('Ripple', fmt(dV, 2), 'V p-p', 'I ÷ (2fC)'), tile('Minimum voltage', fmt(Vmin, 1), 'V', Vmin > 0 ? 'regulator dropout must fit above this' : 'capacitor too small'),
+      tile('Diode rating', `≥ ${fmt(Math.SQRT2 * s.Vac * 1.5, 0)} V, ${fmt(s.I * 1.5, 1)} A`, '', 'PIV and current with margin'), tile('Capacitor', `≥ ${fmt(Math.ceil(Vpk * 1.25), 0)}`, 'V', 'ripple current rated')),
+      U.note('Transformer secondary voltage is RMS at rated load; off-load it can be 10–20% higher. Choose the capacitor for the ripple you can accept: C = I ÷ (2f·ΔV). For a regulated output add a linear regulator (input ≥ output + dropout at the ripple trough) or use an SMPS module.'));
+  }
+  U.bind('el.psu', s, I, draw); draw();
+  return U.card('Rectifier power supply', 'transformer, bridge, smoothing', U.controls(field('Secondary voltage (V)', I.Vac, 'RMS'), field('Load (A)', I.I), field('Capacitor (µF)', I.C), field('Mains (Hz)', I.f)), wrap, out);
+}
+
+function relayDriverCard() {
+  const U = window.CMS.ui, s = U.state('el.rly', { Vo: 3.3, Vc: 12, Rc: 400 }), I = { Vo: U.num(s.Vo, { min: 0.8 }), Vc: U.num(s.Vc, { min: 1 }), Rc: U.num(s.Rc, { min: 1 }) }, out = el('div'), wrap = el('div', { class: 'chart-wrap' });
+  function draw() {
+    const Ic = s.Vc / s.Rc, Ib = Ic / 10, Rb = (s.Vo - 0.7) / Ib, Rstd = [...E.E12.map(v => v), ...E.E12.map(v => v * 10), ...E.E12.map(v => v * 100), ...E.E12.map(v => v * 1000), ...E.E12.map(v => v * 10000)].filter(v => v <= Rb).pop() || 100;
+    const svg = svgBox(240, 'Relay driver'), k = [];
+    k.push(box(30, 120, 110, 50), wt(85, 142, 'MCU / PLC', { fw: 600, fs: 12 }), wt(85, 160, `${s.Vo} V output`, { fs: 10.5, c: DIM }), wl([[140, 145], [180, 145]], INK), rzig(180, 145, 260, 145), wt(220, 132, `Rb ${eng(Rstd, 'Ω')}`, { fs: 11 }),
+      wl([[260, 145], [300, 145]], INK), sv('circle', { cx: 320, cy: 145, r: 22, fill: 'none', stroke: INK, 'stroke-width': 1.6 }), wl([[304, 133], [304, 157]], INK, { w: 2.4 }), wl([[304, 138], [330, 122]], INK), wl([[304, 152], [330, 168]], INK), sv('path', { d: 'M330 168 l-9 -1 l5 -7 z', fill: INK }),
+      wl([[330, 122], [330, 100]], INK), wl([[330, 168], [330, 200]], INK), ...ground(330, 200), wt(356, 150, 'NPN', { a: 'start', fs: 11 }),
+      box(310, 50, 40, 50), wt(330, 80, 'K1', { fs: 11, fw: 700 }), wl([[330, 50], [330, 26], [520, 26]], W.P), wt(530, 30, `+${s.Vc} V`, { a: 'start', fs: 11, fw: 600 }),
+      wl([[330, 100], [420, 100], [420, 90]], INK), wl([[420, 34], [420, 26]], INK), sv('path', { d: 'M412 82 L428 82 L420 64 Z', fill: INK }), wl([[411, 62], [429, 62]], INK, { w: 2 }), wl([[420, 82], [420, 90]], INK), wl([[420, 62], [420, 34]], INK), wt(436, 70, 'flyback diode', { a: 'start', fs: 11 }), wt(436, 86, '(1N4148 / 1N4007)', { a: 'start', fs: 10, c: DIM }));
+    svg.append(...k); wrap.replaceChildren(svg);
+    out.replaceChildren(U.tiles(tile('Coil current', fmt(Ic * 1000, 1), 'mA'), tile('Base current', fmt(Ib * 1000, 2), 'mA', 'forced β = 10 for saturation'), tile('Base resistor', eng(Rstd, 'Ω'), '', `E12 below ${eng(Rb, 'Ω')}`), tile('Output pin load', fmt((s.Vo - 0.7) / Rstd * 1000, 2), 'mA', 'check the pin limit')),
+      U.note('The diode across the coil (cathode to +V) clamps the voltage spike when the transistor turns off; without it the transistor fails. Use a transistor rated above the coil current (e.g. BC337 to 500 mA) or a logic-level MOSFET. PLC transistor outputs usually have the diode built in; check before adding one.'));
+  }
+  U.bind('el.rly', s, I, draw); draw();
+  return U.card('Relay driver', 'transistor with flyback diode', U.controls(field('Output high (V)', I.Vo), field('Coil voltage (V)', I.Vc), field('Coil resistance (Ω)', I.Rc)), wrap, out);
+}
+
 function diagramsView(root) {
-  root.replaceChildren(el('div', { class: 'tk-grid' }, el('div', { class: 'tk-col' }, threePhaseCard(), faultCard()), el('div', { class: 'tk-col' }, dolCard())));
+  root.replaceChildren(el('div', { class: 'tk-grid' },
+    el('div', { class: 'tk-col' }, threePhaseCard(), starDeltaCard(), loopCard(), rtdWiringCard(), psuCard(), faultCard()),
+    el('div', { class: 'tk-col' }, dolCard(), reversingCard(), sensorWiringCard(), boardCard(), relayDriverCard())));
 }
 
 window.CMS.reheat = () => heaterView($('#view-heaters'));

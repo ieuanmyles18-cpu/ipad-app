@@ -36,13 +36,26 @@ An **Electrical** mode has:
 - **Wire & cable**: cable size from current rating (BS 7671 Table 4D1A methods A/B/C, ambient and grouping factors) and voltage drop; AWG/mm²/diameter conversion with resistance and Onderdonk fusing current; IPC-2221 PCB trace width.
 - **Power**: single and three-phase P/S/Q, motor full-load and starting current, power factor correction capacitors, energy and running cost.
 - **Sensors & control**: thermocouple mV ↔ °C (types K, J, T, N, E) with cold-junction compensation and colour codes, Pt100/Pt1000 RTDs with tolerance classes and lead error, battery pack runtime and charging, and **PID tuning suggestions** for a heated tool or oven (from heater power and thermal mass, or from a step test: SIMC, Ziegler–Nichols or Cohen–Coon) with a simulated warm-up.
-- **Diagrams**: three-phase heater bank (star or delta), direct-on-line motor starter with emergency stop, and an earth fault loop (Zs) check.
+- **Diagrams**: three-phase heater bank (star or delta), direct-on-line, star-delta and reversing motor starters, 4–20 mA loop (2- and 4-wire, with loop resistance check), NPN/PNP sensor wiring, 2/3/4-wire RTD wiring, consumer unit / distribution board, linear power supply (ripple and regulator dissipation), transistor relay driver with flyback diode, and an earth fault loop (Zs) check.
 
-Each section has a **Glossary** tab (371 terms: composite, mechanical and electrical terms and abbreviations such as OML, IML, CPT, GD&T, MMC, SSR, RCD, plus general engineering and quality terms such as RCA, ECO, ECR, NCR, FAI, FMEA and 8D), searchable and filterable by topic. Abbreviations in the section's pages are underlined with dots: tap one for its meaning in that field.
+Each section also has a **Reference** tab (the black book pages):
+
+- **Formula book**: 114 formulas by topic (stress, beams, torsion, buckling, pressure vessels, fasteners, springs, thermal, dynamics, gears, fluids, machining, electrical, composites) with a copy button.
+- **Mechanical**: thread and tap-drill charts (metric coarse/fine, UNC/UNF, BSP/NPT, number and letter drills), standard parts (keys, circlips, bearings, AS568 and metric O-rings, preferred numbers), stock and sheet gauges, ISO 2768 general tolerances, surface finish (Ra/Rz/N grades by process), steel, stainless and aluminium equivalents with Al tempers, how to read a drawing (line types, first/third angle projection, a feature control frame explained), fastener installation (rivet, insert) and machining faults.
+- **Composite**: stacking-notation decoder ([0/±45/90]2s expanded, with symmetry and balance checks), warp clock, vacuum bag stack, typical autoclave cure cycle and composite defect fault finding (porosity, dry spots, delamination, wrinkles…).
+- **Electrical**: protection devices (fuse classes, MCB curves B/C/D), IP and NEMA ratings, cable colour codes (harmonised, old UK, US), resistor and capacitor marking decoder (including EIA-96 and SMD), connector pinouts and electrical fault finding.
+- **Galvanic compatibility** for metals and carbon fibre (anodic index difference against the environment), in Mechanical and Composite.
+- **Quick conversions** at the top of the Units tab.
+
+Each section has a **Glossary** tab (512 terms, including 141 drawing symbols drawn in place: GD&T, surface texture, welding, general drawing, electrical, fluid power and composite ply symbols; composite, mechanical and electrical terms and abbreviations such as OML, IML, CPT, GD&T, MMC, SSR, RCD, plus general engineering and quality terms such as RCA, ECO, ECR, NCR, FAI, FMEA and 8D), searchable and filterable by topic. Abbreviations in the section's pages are underlined with dots: tap one for its meaning in that field.
+
+**My book** (the Book button) is your own layer on top: tap ☆ on any card to make it a favourite or ✎ to pin a note to it; keep free notes, your own glossary terms (they show in the glossary and as tap-to-explain abbreviations) and your own values table (company materials, settings, part numbers, all searchable); fill in **8D**, **5 Whys** and **fishbone** quality records on the iPad; print your favourites as one reference sheet or print a quality record (or save either as a PDF). It stays on the device; export and import it as a file to back it up.
 
 Across the app: **search** (⌘K or the magnifier) finds any tab, calculator, material, adhesive or resin; **Jobs** saves every input under a name, reopens it later, exports or imports it as a file and prints the current page (or saves it as a PDF); the **in** button shows imperial equivalents under metric inputs and results; tap a calculator card's title to collapse it. **Data** opens the register of how each data set was checked (verified, sourced, partly verified, not verified, typical values or model). If a script fails or a tab draws nothing, a banner says so instead of leaving a blank page.
 
 Mechanical values were checked against RS Components documents on docs.rs-online.com: properties that match an RS document are tagged **RS** and link to it in the detail sheet; the rest come from the standard named. The bolt toolkit also shows the Bosch reference torque table (μ 0.12) hosted by RS next to the VDI 2230 calculation.
+
+Reference tables, formulas and fault-finding guides are generated by `scripts/build_reference.py`, `scripts/build_formulas.py` and `scripts/build_troubleshoot.py`; they are compiled from the standards named but not yet checked against the documents (see Data checks).
 
 Every value lives in `data/*.json` with its source document, revision and test conditions.
 Supplier data is typical, not design allowables: confirm against current data sheets before design use.

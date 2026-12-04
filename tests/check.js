@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, '..');
   let fail = 0; const ok = (name, got, want, tol = 1e-4) => { const good = Math.abs(got - want) <= tol * Math.max(1, Math.abs(want)); if (!good) fail++; console.log(good ? 'OK  ' : 'FAIL', name, got, good ? '' : `(want ${want})`); };
   // unit converter: drive the card
   await p.click('.modes [data-mode=mechanical]'); await p.locator('button[data-view=units]').click();
-  const card = p.locator('#view-units .card').first();
+  const card = p.locator('#view-units .card', { has: p.locator('select') }).first();
   const conv = async (cat, from, v, to) => { await card.locator('select').nth(0).selectOption(cat); await card.locator('select').nth(1).selectOption(from); await card.locator('input[type=number]').first().fill(String(v));
     const t = await card.locator('.tile', { has: p.locator('.k', { hasText: new RegExp(`^${to.replace(/[()|.*+?^$[\]\\]/g, '\\$&')}$`) }) }).locator('.v').innerText(); return parseFloat(t.replace(/,/g, '')); };
   ok('1 in = 25.4 mm', await conv('Length', 'in', 1, 'mm'), 25.4);

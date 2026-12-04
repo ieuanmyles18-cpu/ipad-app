@@ -5,7 +5,7 @@ const { el, store, showTip, hideTip } = window.CMS;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const VIEW = { composite: 'glc', mechanical: 'glm', electrical: 'gle' };
 const SEC_NAME = { composite: 'Composite', mechanical: 'Mechanical', electrical: 'Electrical', general: 'General engineering & quality' };
-let TERMS = [];
+let TERMS = [], BASE = [];
 
 const modeNow = () => Object.keys(VIEW).find(m => $(`.modes [data-mode=${m}]`)?.getAttribute('aria-pressed') === 'true' || $(`.modes [data-mode=${m}]`)?.getAttribute('aria-selected') === 'true')
   || (store.get('mode') in VIEW ? store.get('mode') : 'composite');
@@ -19,10 +19,10 @@ function render(sec) {
   const q = el('input', { type: 'search', placeholder: 'Search terms, e.g. OML, preload, RCD', value: st.q, class: 'gl-q', 'aria-label': 'Search the glossary' });
   const cat = el('select', { 'aria-label': 'Topic' });
   const list = el('div', { class: 'gl-list' }), count = el('span', { class: 'hint' });
-  const scopes = [['sec', SEC_NAME[sec]], ['general', 'General & quality'], ['all', 'All sections']];
+  const scopes = [['sec', SEC_NAME[sec]], ['sym', 'Symbols'], ['general', 'General & quality'], ['all', 'All sections']];
   const chipRow = el('div', { class: 'chips' }, scopes.map(([v, t]) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(st.scope === v), text: t,
     onclick: e => { st.scope = v; st.cat = ''; [...e.currentTarget.parentNode.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); fillCats(); draw(); } })));
-  const pool = () => TERMS.filter(t => st.scope === 'all' ? true : st.scope === 'general' ? t.sec === 'general' : t.sec === sec || t.sec === 'general');
+  const pool = () => TERMS.filter(t => st.scope === 'all' ? true : st.scope === 'general' ? t.sec === 'general' : st.scope === 'sym' ? t.sym && (t.sec === sec || t.sec === 'general') : t.sec === sec || t.sec === 'general');
   function fillCats() {
     const cats = [...new Set(pool().map(t => (st.scope === 'all' || (st.scope === 'sec' && t.sec === 'general') ? (t.sec === 'general' ? 'General · ' : SEC_NAME[t.sec] + ' · ') : '') + t.cat))].sort();
     cat.replaceChildren(el('option', { value: '', text: 'All topics' }), ...cats.map(c => el('option', { value: c, text: c, selected: c === st.cat })));
@@ -45,7 +45,7 @@ function render(sec) {
       const L = /^[a-z]/i.test(t.t) ? t.t[0].toUpperCase() : '#';
       if (!words.length && L !== letter) { letter = L; rows.push(el('div', { class: 'gl-letter', text: L })); }
       rows.push(el('div', { class: 'gl-row', id: `gl-${sec}-${slug(t)}` },
-        el('div', { class: 'gl-term' }, el('b', { text: t.t }), t.full ? el('span', { class: 'gl-full', text: t.full }) : null),
+        el('div', { class: 'gl-term' + (t.sym ? ' has-sym' : '') }, t.sym ? window.CMS.symSvg?.(t.sym) : null, el('div', {}, el('b', { text: t.t }), t.full ? el('span', { class: 'gl-full', text: t.full }) : null)),
         el('div', { class: 'gl-def' }, t.def ? el('span', { text: t.def }) : null,
           el('span', { class: 'gl-cat', text: st.scope === 'all' || t.sec === 'general' ? `${SEC_NAME[t.sec]} · ${t.cat}` : t.cat }))));
     }
@@ -72,7 +72,7 @@ function show(term) {
   window.CMS.setView(VIEW[sec]);
   const g = host._gl; if (!g) return;
   g.st.scope = term.sec === 'general' && sec !== modeNow() ? 'general' : 'sec';
-  [...g.chipRow.children].forEach((b, i) => b.setAttribute('aria-pressed', String(['sec', 'general', 'all'][i] === g.st.scope)));
+  [...g.chipRow.children].forEach((b, i) => b.setAttribute('aria-pressed', String(['sec', 'sym', 'general', 'all'][i] === g.st.scope)));
   g.st.q = term.t.split(' / ')[0]; g.q.value = g.st.q; g.st.cat = ''; g.fillCats(); g.draw();
   requestAnimationFrame(() => { const r = $(`#gl-${sec}-${slug(term)}`); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('gl-flash'); setTimeout(() => r.classList.remove('gl-flash'), 1600); } });
 }
@@ -86,7 +86,7 @@ function buildIndex() {
   for (const sec of Object.keys(VIEW)) {
     const m = new Map();
     for (const t of TERMS) {
-      if (t.sec !== sec && t.sec !== 'general') continue;
+      if ((t.sec !== sec && t.sec !== 'general') || t.sym) continue;
       for (const tok of t.t.split(/\s*\/\s*|\s+\(|\)/).map(s => s.trim())) {
         if (!/^[A-Z][A-Za-z0-9&+]{1,6}$/.test(tok)) continue;
         if ((tok.match(/[A-Z]/g) || []).length < 2 && !MIXED.has(tok)) continue;
@@ -98,7 +98,7 @@ function buildIndex() {
     RX[sec] = keys.length ? new RegExp(`(^|[^A-Za-z0-9])(${keys.join('|')})(?![A-Za-z0-9])`, 'g') : null;
   }
 }
-const SKIP = 'input,textarea,select,option,button,abbr,a,script,style,svg,h2,.tile .v,.gl-card,dialog,.problem';
+const SKIP = 'input,textarea,select,option,button,abbr,a,script,style,svg,h2,code,.tile .v,.gl-card,dialog,.problem';
 let busy = false;
 function link() {
   const sec = modeNow(), rx = RX[sec];
@@ -132,10 +132,14 @@ document.addEventListener('click', e => {
 }, true);
 
 fetch('data/glossary.json').then(r => r.json()).then(d => {
-  TERMS = d.terms;
-  for (const sec of Object.keys(VIEW)) render(sec);
-  buildIndex();
-  window.CMS.glossary = { terms: () => TERMS, show };
+  BASE = d.terms;
+  const refresh = () => {
+    TERMS = [...BASE, ...(store.get('book.terms', []) || []).map(t => ({ ...t, cat: 'My terms' }))];
+    for (const sec of Object.keys(VIEW)) render(sec);
+    buildIndex();
+  };
+  refresh();
+  window.CMS.glossary = { terms: () => TERMS, show, refresh };
   new MutationObserver(soon).observe($('main'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
   link();
 }).catch(e => { (window.__errs = window.__errs || []).push('Glossary: ' + e.message); });

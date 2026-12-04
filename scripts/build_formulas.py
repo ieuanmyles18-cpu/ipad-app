@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Builds data/formulas.json, the formula book. Each line: section | topic | name | formula | variables | note."""
+import json, os
+SRC = r'''
+mechanical | Stress & strain | Direct stress | σ = F / A | F force (N), A area (mm²) → σ (MPa) |
+mechanical | Stress & strain | Strain | ε = ΔL / L | ΔL change in length, L original length |
+mechanical | Stress & strain | Young's modulus | E = σ / ε | elastic range only |
+mechanical | Stress & strain | Shear stress | τ = F / A | A area in shear |
+mechanical | Stress & strain | Shear modulus | G = E / (2(1 + ν)) | ν Poisson's ratio | isotropic materials
+mechanical | Stress & strain | Poisson contraction | ε_lat = −ν·ε | |
+mechanical | Stress & strain | Von Mises (plane stress) | σv = √(σx² − σxσy + σy² + 3τxy²) | | compare with yield strength
+mechanical | Stress & strain | Factor of safety | FOS = strength / stress | |
+mechanical | Stress & strain | Margin of safety | MS = allowable / (applied × FOS) − 1 | | MS ≥ 0 passes
+mechanical | Bending | Bending stress | σ = M·y / I = M / Z | M moment (N·mm), y distance from neutral axis, I second moment (mm⁴), Z section modulus (mm³) |
+mechanical | Bending | Rectangle I | I = b·h³ / 12 | b width, h depth (bending about the width) |
+mechanical | Bending | Solid round I | I = π·d⁴ / 64 | d diameter |
+mechanical | Bending | Tube I | I = π(D⁴ − d⁴) / 64 | D outside, d inside |
+mechanical | Bending | Hollow rectangle I | I = (B·H³ − b·h³) / 12 | outer B × H, inner b × h |
+mechanical | Bending | Section modulus | Z = I / y_max | y_max distance to outer fibre |
+mechanical | Bending | Parallel axis theorem | I = I_c + A·d² | I_c about own centroid, d distance between axes |
+mechanical | Beams | Cantilever, end load | δ = P·L³ / (3EI),  M = P·L | at the free end / root |
+mechanical | Beams | Cantilever, UDL | δ = w·L⁴ / (8EI),  M = w·L² / 2 | w load per length |
+mechanical | Beams | Simply supported, central load | δ = P·L³ / (48EI),  M = P·L / 4 | at mid-span |
+mechanical | Beams | Simply supported, UDL | δ = 5w·L⁴ / (384EI),  M = w·L² / 8 | at mid-span |
+mechanical | Beams | Fixed both ends, central load | δ = P·L³ / (192EI),  M = P·L / 8 | at ends and centre |
+mechanical | Beams | Fixed both ends, UDL | δ = w·L⁴ / (384EI),  M = w·L² / 12 | max moment at ends |
+mechanical | Torsion | Shear stress in a shaft | τ = T·r / J | T torque, r radius, J polar moment |
+mechanical | Torsion | Polar moment, solid | J = π·d⁴ / 32 | |
+mechanical | Torsion | Polar moment, tube | J = π(D⁴ − d⁴) / 32 | |
+mechanical | Torsion | Angle of twist | θ = T·L / (G·J) | θ in radians |
+mechanical | Torsion | Shaft diameter for torque | d = ∛(16T / (π·τ_allow)) | |
+mechanical | Buckling | Euler critical load | P_cr = π²·E·I / (K·L)² | K = 1 pinned–pinned, 0.5 fixed–fixed, 0.7 fixed–pinned, 2 fixed–free |
+mechanical | Buckling | Slenderness ratio | λ = K·L / r,  r = √(I / A) | | Euler applies for slender struts only
+mechanical | Pressure vessels | Thin cylinder hoop stress | σh = p·r / t | p pressure, r mean radius, t wall | valid for r/t > 10
+mechanical | Pressure vessels | Thin cylinder axial stress | σa = p·r / (2t) | |
+mechanical | Pressure vessels | Thin sphere | σ = p·r / (2t) | |
+mechanical | Pressure vessels | Thick cylinder (Lamé), bore | σh = p(ro² + ri²) / (ro² − ri²) | internal pressure only |
+mechanical | Fasteners | Tensile stress area | As = (π/4)(d − 0.9382·p)² | d nominal diameter, p pitch |
+mechanical | Fasteners | Torque–preload | T = K·F·d | K ≈ 0.2 dry, 0.15 lubricated |
+mechanical | Fasteners | Preload target | F ≈ 0.75 × proof load | | for reusable joints
+mechanical | Fasteners | Thread engagement (rule) | Le ≈ 1 × d steel, 1.5 × d cast iron, 2 × d aluminium | | tapped holes
+mechanical | Springs | Helical spring rate | k = G·d⁴ / (8·D³·n) | d wire, D mean coil diameter, n active coils |
+mechanical | Springs | Spring shear stress | τ = K_w · 8F·D / (π·d³) | K_w Wahl factor = (4C−1)/(4C−4) + 0.615/C, C = D/d |
+mechanical | Thermal | Thermal expansion | ΔL = α·L·ΔT | α CTE (1/K) |
+mechanical | Thermal | Restrained thermal stress | σ = E·α·ΔT | fully restrained |
+mechanical | Thermal | Heat to raise temperature | Q = m·c·ΔT | c specific heat (J/kg·K) |
+mechanical | Thermal | Conduction | Q̇ = k·A·ΔT / t | k conductivity, t thickness |
+mechanical | Thermal | Convection | Q̇ = h·A·ΔT | h ≈ 5–25 W/m²K still air, 10–100 forced air |
+mechanical | Thermal | Radiation | Q̇ = ε·σ·A(T⁴ − T∞⁴) | σ = 5.67×10⁻⁸ W/m²K⁴, T in kelvin |
+mechanical | Dynamics | Newton's second law | F = m·a | |
+mechanical | Dynamics | Kinetic energy | KE = ½·m·v² | |
+mechanical | Dynamics | Potential energy | PE = m·g·h | g = 9.81 m/s² |
+mechanical | Dynamics | Rotational power | P = T·ω,  ω = 2π·n / 60 | P (W), T (N·m), n (rpm) |
+mechanical | Dynamics | Torque from power | T (N·m) = 9550 · P (kW) / n (rpm) | |
+mechanical | Dynamics | Centripetal force | F = m·v² / r = m·ω²·r | |
+mechanical | Dynamics | Moment of inertia, disc | J = ½·m·r² | |
+mechanical | Dynamics | Friction | F = μ·N | |
+mechanical | Gears & drives | Gear ratio | i = z2 / z1 = n1 / n2 | z teeth, n speed |
+mechanical | Gears & drives | Pitch diameter | d = m·z | m module (mm) |
+mechanical | Gears & drives | Centre distance | a = m(z1 + z2) / 2 | |
+mechanical | Gears & drives | Belt length (open) | L ≈ 2C + π(D + d)/2 + (D − d)² / (4C) | C centre distance |
+mechanical | Gears & drives | Pulley ratio | n1·d1 = n2·d2 | |
+mechanical | Fluids | Hydrostatic pressure | p = ρ·g·h | |
+mechanical | Fluids | Continuity | Q = A·v | |
+mechanical | Fluids | Bernoulli | p + ½ρv² + ρgh = constant | along a streamline, no losses |
+mechanical | Fluids | Reynolds number | Re = ρ·v·D / μ | laminar < 2300 < turbulent (pipes) |
+mechanical | Fluids | Darcy–Weisbach | Δp = f·(L/D)·½ρv² | f = 64/Re laminar |
+mechanical | Fluids | Cylinder force | F = p·A | 1 bar = 0.1 N/mm² |
+mechanical | Machining | Spindle speed | n = 1000·Vc / (π·D) | Vc m/min, D mm |
+mechanical | Machining | Feed rate (milling) | vf = fz · z · n | |
+mechanical | Machining | Material removal rate | Q = ap · ae · vf / 1000 | cm³/min |
+mechanical | Machining | Turning finish | Ra ≈ f² / (32·r) | f feed/rev, r nose radius |
+composite | Micromechanics | Rule of mixtures (fibre direction) | E1 = Ef·Vf + Em(1 − Vf) | |
+composite | Micromechanics | Transverse modulus (inverse ROM) | 1/E2 = Vf/Ef + (1 − Vf)/Em | | underestimates; Halpin–Tsai is better
+composite | Micromechanics | Density | ρc = ρf·Vf + ρm(1 − Vf) | |
+composite | Micromechanics | Vf from resin content | Vf = (1 − Wr)/ρf ÷ [(1 − Wr)/ρf + Wr/ρm] | Wr resin weight fraction |
+composite | Micromechanics | Cured ply thickness | CPT = FAW / (ρf · Vf · 1000) | FAW g/m², ρf g/cm³ → mm |
+composite | Micromechanics | Laminate thickness | t = n · CPT | |
+composite | Micromechanics | Areal mass | m = FAW / (1 − Wr) | g/m², prepreg |
+composite | Laminates | Ply off-axis modulus | 1/Ex = cos⁴θ/E1 + (1/G12 − 2ν12/E1)sin²θcos²θ + sin⁴θ/E2 | |
+composite | Laminates | Laminate stiffness | A = Σ Q̄k·tk,  B = ½Σ Q̄k(zk² − zk−1²),  D = ⅓Σ Q̄k(zk³ − zk−1³) | classical laminate theory |
+composite | Laminates | Hot matrix knock-down | F = √((Tg − T)/(Tg − T0)) | Chamis, empirical |
+composite | Laminates | Spring-in (estimate) | Δθ = θ·(α_T − α_L)·ΔT / (1 + α_T·ΔT) | through-thickness vs in-plane CTE |
+composite | Bonding | Average lap shear | τ = F / (b · L) | b width, L overlap |
+composite | Bonding | Volkersen parameter | λ² = (G_a / t_a) · (1/(E1·t1) + 1/(E2·t2)) | peak / average shear rises with λL |
+composite | Process | Arrhenius rate | k = A·e^(−Ea / RT) | rule of thumb: rate doubles per 10 °C |
+composite | Process | Vacuum pressure | p = p_atm − p_bag | full vacuum ≈ 1 bar consolidation |
+electrical | Circuits | Ohm's law | V = I·R | |
+electrical | Circuits | Power | P = V·I = I²R = V²/R | |
+electrical | Circuits | Series resistance | R = R1 + R2 + … | |
+electrical | Circuits | Parallel resistance | 1/R = 1/R1 + 1/R2 + … | two: R1R2/(R1+R2) |
+electrical | Circuits | Voltage divider | Vout = Vin · R2 / (R1 + R2) | unloaded |
+electrical | Circuits | Resistance of a wire | R = ρ·L / A | ρ Ω·mm²/m: Cu 0.0172, Al 0.0282 |
+electrical | Circuits | Resistance with temperature | R = R20(1 + α(T − 20)) | Cu α = 0.00393 /K |
+electrical | AC | Reactance | XL = 2πfL,  XC = 1 / (2πfC) | |
+electrical | AC | Impedance (series RLC) | Z = √(R² + (XL − XC)²) | |
+electrical | AC | Resonance | f0 = 1 / (2π√(LC)) | |
+electrical | AC | RMS of a sine | Vrms = Vpk / √2 | |
+electrical | AC | Single-phase power | P = V·I·cos φ | |
+electrical | AC | Three-phase power | P = √3 · VL · IL · cos φ | VL line voltage |
+electrical | AC | Star voltages | Vph = VL / √3,  Iph = IL | |
+electrical | AC | Delta currents | Iph = IL / √3,  Vph = VL | |
+electrical | AC | Apparent power | S = √(P² + Q²) | kVA |
+electrical | AC | PF correction capacitor | Q = P(tan φ1 − tan φ2),  C = Q / (2πf·V²) | single-phase; per phase for three-phase |
+electrical | Transients | RC time constant | τ = R·C | 63% in 1τ, 99% in 5τ |
+electrical | Transients | RL time constant | τ = L / R | |
+electrical | Transients | Capacitor energy | E = ½·C·V² | |
+electrical | Transients | Inductor energy | E = ½·L·I² | |
+electrical | Installation | Voltage drop | Vd = (mV/A/m) · I · L / 1000 | from cable tables |
+electrical | Installation | Earth fault current | If = U0 / Zs | |
+electrical | Installation | Adiabatic CPC check | S = √(I²t) / k | k = 115 PVC copper |
+electrical | Motors | Motor full-load current | I = P / (√3 · V · cos φ · η) | |
+electrical | Motors | Synchronous speed | ns = 120·f / p | p poles |
+electrical | Motors | Slip | s = (ns − n) / ns | |
+electrical | Electronics | LED series resistor | R = (Vs − Vf) / If | |
+electrical | Electronics | Rectifier ripple | ΔV ≈ I / (2·f·C) | full-wave |
+electrical | Electronics | Battery runtime | t = C·DoD·V·η / P | |
+electrical | Electronics | Decibels | dB = 20·log10(V2/V1) = 10·log10(P2/P1) | |
+'''
+F = []
+for ln in SRC.strip().splitlines():
+    p = [x.strip() for x in ln.split('|')]
+    while len(p) < 6: p.append('')
+    F.append(dict(sec=p[0], cat=p[1], name=p[2], f=p[3], v=p[4], n=p[5]))
+p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'formulas.json')
+json.dump(dict(_about='Formula book: standard engineering relations, compiled for quick reference.', formulas=F), open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
+print(len(F), 'formulas')

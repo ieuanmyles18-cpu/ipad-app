@@ -28,6 +28,9 @@ function buildIndex() {
   idx.push({ t: 'Data checks', sub: 'How each data set has been verified', open: openChecks });
   const G = window.CMS.glossary;
   if (G) for (const g of G.terms()) idx.push({ t: g.t, sub: `Glossary · ${g.full ? g.full + ' · ' : ''}${g.sec === 'general' ? 'general' : g.sec}`, open: () => { $('#sheet').close(); G.show(g); } });
+  const B = window.CMS.book;
+  if (B) { for (const v of B.values()) idx.push({ t: v.item, sub: `My values · ${v.cat ? v.cat + ' · ' : ''}${v.value} ${v.unit}`, open: () => B.open('values') });
+    idx.push({ t: 'My book', sub: 'Favourites, notes, my terms, my values, 8D / 5 Whys / fishbone', open: () => B.open() }); }
   if (T) for (const a of T.adhesives()) idx.push({ t: `${a.brand} ${a.product}${a.variant ? ' ' + a.variant : ''}`, sub: `Adhesive · ${a.chemistry || ''}`, view: 'adhesives' });
   for (const r of $$('#cat-resins tbody tr')) { const c = r.children; if (c.length > 1) idx.push({ t: `${c[0].textContent} ${c[1].textContent}`, sub: 'Resin system', view: 'catalog' }); }
   return idx;
@@ -46,7 +49,7 @@ function openSearch() {
 }
 
 // ---------- jobs ----------
-const snapshot = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cms.') && k !== 'cms.jobs' && k !== 'cms.boot') o[k] = localStorage.getItem(k); } return o; };
+const snapshot = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cms.') && !k.startsWith('cms.book.') && k !== 'cms.jobs' && k !== 'cms.boot') o[k] = localStorage.getItem(k); } return o; };
 const jobs = () => store.get('jobs', []);
 function restore(job) {
   for (const k of Object.keys(snapshot())) localStorage.removeItem(k);
@@ -133,6 +136,12 @@ const CHECKS = [
   ['partial', 'Thermocouple tables (K, J, T, N, E)', 'Entered at 100 °C steps without access to the NIST tables (the site is blocked here). Spot check: type K at 120 °C is 0.32 °C from NIST. Within about ±0.5 °C; not for calibration.'],
   ['unverified', 'BS 7671 cable ratings (Table 4D1A)', 'Entered from the standard\'s table without the document to hand. Check against your current edition before relying on them.'],
   ['unverified', 'Hardness conversion table', 'Approximate ISO 18265 / ASTM E140 values for steels, entered without the standard to hand.'],
+  ['unverified', 'Reference tables (threads, drills, sheet gauges, keys, circlips, bearings, O-rings, ISO 2768, finish, IP / NEMA, fuse curves, colour codes, pinouts)', 'Compiled from the named standards and common catalogue tables without the documents to hand (scripts/build_reference.py). Good for a quick look-up; confirm critical sizes against the standard or the part maker.'],
+  ['unverified', 'Material equivalents', 'Nearest common equivalents across EN, AISI/SAE, UNS and JIS. Equivalent grades are similar, not identical: check the specification before substituting.'],
+  ['unverified', 'Formula book', 'Standard textbook relations written out by hand (scripts/build_formulas.py), with the Volkersen bond formula re-derived. Not yet cross-checked line by line against a handbook.'],
+  ['guide', 'Galvanic series', 'Typical potentials in flowing sea water from published galvanic series; real behaviour depends on electrolyte, area ratio and finish.'],
+  ['guide', 'Fault-finding guides', 'Common causes and fixes from general shop practice. A starting list for root cause analysis, not a procedure.'],
+  ['guide', 'Drawing symbols', 'Drawn to show the shape of each symbol (ISO 1101 / ASME Y14.5, ISO 2553 / AWS A2.4, ISO 1302, IEC 60617, ISO 1219). Not to drawing-standard proportions.'],
   ['guide', 'CNC cutting data', 'Typical starting values for good carbide tooling from general handbook ranges: the tool maker\'s data take precedence.'],
   ['guide', 'Heater element alloys, tool thermal properties', 'Typical handbook values; supplier resistance–temperature tables are more accurate.'],
   ['guide', 'Glossary', 'Short working definitions written for this app, not quoted from standards. Where a standard defines a term (ASME Y14.5, BS 7671, AS9102), the standard governs.'],
