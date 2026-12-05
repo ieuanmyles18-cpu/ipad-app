@@ -256,6 +256,13 @@ radiation | Radio | First Fresnel zone radius | r = 17.32·√(d₁·d₂ / (d·
 radiation | Radio | Earth bulge | h = d₁·d₂ / 17 | d km, h m, k = 4/3 | midpoint d² / 68
 radiation | Radio | Radio horizon | d = 4.12·(√h₁ + √h₂) | h m, d km | k = 4/3 refraction
 radiation | Radio | Quarter-wave antenna | L = 0.95·c / (4f) | 0.95 end correction for thin wire | 868 MHz → 82 mm
+radiation | Ionising | Gamma dose rate from a source | Ḣ = Γ·A / d² | Γ dose-rate constant (mSv/h per GBq at 1 m), A activity (GBq), d distance (m) | Ir-192 0.13, Co-60 0.35
+radiation | Ionising | Shield transmission | T = ½^(x / HVL) | x thickness, HVL half-value layer (same units) | TVL ≈ 3.32 × HVL
+radiation | Ionising | Attenuation coefficient | μ = ln 2 / HVL | T = e^(−μx) | narrow beam; broad beams need a build-up factor
+radiation | Ionising | Radioactive decay | A = A₀·½^(t / T½) | T½ half-life | 10 half-lives leave 0.1%
+radiation | Ionising | Dose | H = Ḣ·t | Ḣ dose rate (µSv/h), t time (h) |
+radiation | Ionising | Distance to a dose-rate boundary | d = √(Γ·A·T / Ḣlimit) | Ḣlimit e.g. 7.5 µSv/h | with the shield transmission T
+radiation | Light | Illuminance off-axis (point source) | E = I(θ)·cos³θ / h² | h height above the plane, θ angle from vertical | edge of a beam
 '''
 F = []
 for ln in SRC.strip().splitlines():

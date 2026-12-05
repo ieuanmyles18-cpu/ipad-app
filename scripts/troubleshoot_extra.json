@@ -1355,6 +1355,54 @@
      "lamp"
     ]
    ]
+  },
+  {
+   "sec": "radiation",
+   "area": "Ionising",
+   "problem": "Dose rate outside a shielded area or radiography enclosure higher than expected",
+   "causes": [
+    "source not fully back in its container or shielded position",
+    "gaps, joints, cable ducts or doors in the shielding",
+    "scatter over the top of walls (skyshine) or round corners",
+    "source or tube pointing at the barrier instead of away",
+    "activity or tube output higher than planned",
+    "survey meter wrong type, flat or out of calibration"
+   ],
+   "fixes": [
+    "stop work, keep people out and confirm the source position with the survey meter",
+    "survey every joint, duct and door and add overlap or shielding",
+    "add a roof or higher walls, or move the work",
+    "use collimators and point the beam away from occupied areas",
+    "recalculate with the actual activity and output",
+    "check the meter battery, response and calibration date"
+   ],
+   "flow": [
+    [
+     "Does the survey meter read high everywhere, even well away?",
+     "Assume the source is exposed: withdraw, keep the barrier, call the RPS or RPA",
+     "rsource"
+    ],
+    [
+     "Is the reading highest at a joint, duct or door?",
+     "Leak path: overlap the shielding or add a baffle",
+     "hvl"
+    ],
+    [
+     "Does it rise over the top of the wall or round a corner?",
+     "Scatter: add a roof or extend the walls and collimate the beam",
+     "controlled"
+    ],
+    [
+     "Is the dose rate higher than the calculation by the ratio of distances squared?",
+     "Check the distance and activity used: the inverse square law is unforgiving close in",
+     "invsq"
+    ],
+    [
+     "Is the meter in calibration and suited to the energy?",
+     "Meter is fine: recalculate the shielding with the real source and output",
+     "sievert"
+    ]
+   ]
   }
  ],
  "flows": {

@@ -64,28 +64,43 @@ const toLam = (v, u) => { const [, k, t] = UNITS[u]; return t === 'l' ? v * k : 
 const bandOf = lam => BANDS.find(b => lam >= b[2] && lam < b[3]) || (lam < 1e-14 ? BANDS[0] : BANDS[BANDS.length - 1]);
 function spectrumSvg(lam) {
   const W = 600, L = 20, R = 580, lo = -14, hi = 5, X = m => L + (Math.log10(m) - lo) / (hi - lo) * (R - L), k = [title(16, 18, 'The electromagnetic spectrum (wavelength, log scale)')];
-  const y0 = 40, hgt = 34;
-  for (const b of BANDS) { const x1 = X(b[2]), x2 = X(b[3]); k.push(sv('rect', { x: x1, y: y0, width: x2 - x1, height: hgt, fill: b[4], 'fill-opacity': b[0] === 'bvis' ? 0.0 : 0.35, stroke: b[4], 'stroke-width': 0.8 })); }
-  // visible band as a rainbow
+  // a wave that stretches from gamma (short, left) to radio (long, right)
+  let wp = '', ph = 0; for (let x = L; x <= 480; x++) { const per = 3 + ((x - L) / (480 - L)) ** 2.2 * 70; ph += 2 * Math.PI / per; wp += `${x === L ? 'M' : 'L'}${x} ${(46 - 7 * Math.sin(ph)).toFixed(1)} `; }
+  k.push(sv('path', { d: wp, fill: 'none', stroke: '#9aa7b8', 'stroke-width': 1.3 }), T(L, 66, '← shorter waves, more energy per photon', { a: 'start', s: 10 }), T(R, 66, 'longer waves, less energy →', { a: 'end', s: 10 }));
+  const y0 = 84, hgt = 34;
+  for (const b of BANDS) { const x1 = X(b[2]), x2 = X(b[3]); k.push(sv('rect', { x: x1, y: y0, width: x2 - x1, height: hgt, fill: b[4], 'fill-opacity': b[0] === 'bvis' ? 0 : 0.35, stroke: b[4], 'stroke-width': 0.8 })); }
   const gi = 'rb' + (++gid), stops = []; for (let n = 380; n <= 780; n += 20) stops.push(sv('stop', { offset: `${(n - 380) / 4}%`, 'stop-color': lamRGB(n) }));
-  const gdef = sv('defs', {}, sv('linearGradient', { id: gi, x1: 0, x2: 1, y1: 0, y2: 0 }, ...stops)); k.unshift(gdef);
+  k.unshift(sv('defs', {}, sv('linearGradient', { id: gi, x1: 0, x2: 1, y1: 0, y2: 0 }, ...stops)));
   k.push(sv('rect', { x: X(3.8e-7), y: y0, width: X(7.8e-7) - X(3.8e-7), height: hgt, fill: `url(#${gi})` }));
   const lab = { bgamma: 'γ', bxray: 'X-ray', buv: 'UV', bvis: '', bir: 'infrared', bmicro: 'microwave', bradio: 'radio' };
+  // ionising boundary
+  const xi = X(1e-7); k.push(ln(xi, y0 - 6, xi, y0 + hgt + 6, { c: RED, d: '3 2', w: 1.4 }), T(xi - 3, y0 + 9, '← ionising', { a: 'end', s: 8.5, c: RED }));
   for (const b of BANDS) { const x1 = X(b[2]), x2 = X(b[3]); if (lab[b[0]]) k.push(T((x1 + x2) / 2, y0 + 21, lab[b[0]], { c: INK, s: 11, w: 600 })); k.push(ii((x1 + x2) / 2, y0 + hgt + 14, b[0])); }
   for (let e = lo + 3; e <= hi - 3; e += 3) k.push(ln(X(10 ** e), y0 + hgt, X(10 ** e), y0 + hgt + 4, { c: '#5b6676' }), T(X(10 ** e), y0 - 4, len(10 ** e), { s: 10 }));
-  // frequency scale
-  for (const [f, t] of [[3e20, '300 EHz'], [3e17, '300 PHz'], [3e14, '300 THz'], [3e11, '300 GHz'], [3e8, '300 MHz'], [3e5, '300 kHz']]) { const x = X(C / f); if (x > L && x < R) k.push(T(x, y0 + hgt + 32, t, { s: 9.5, c: '#7d8a9c' })); }
-  k.push(T(L, y0 + hgt + 32, 'f:', { a: 'start', s: 9.5, c: '#7d8a9c' }));
-  // marker
+  for (const [f, t] of [[3e20, '300 EHz'], [3e17, '300 PHz'], [3e14, '300 THz'], [3e11, '300 GHz'], [3e8, '300 MHz'], [3e5, '300 kHz']]) { const x = X(C / f); if (x > L + 20 && x < R) k.push(T(x, y0 + hgt + 32, t, { s: 9.5, c: '#7d8a9c' })); }
+  for (const [m, t] of [[1.24e-12, '1 MeV'], [1.24e-9, '1 keV'], [1.24e-6, '1 eV'], [1.24e-3, '1 meV']]) k.push(T(X(m), y0 + hgt + 47, t, { s: 9.5, c: '#a98bff' }));
+  k.push(T(L, y0 + hgt + 32, 'f:', { a: 'start', s: 9.5, c: '#7d8a9c' }), T(L, y0 + hgt + 47, 'E:', { a: 'start', s: 9.5, c: '#a98bff' }));
+  // things about the size of the wavelength
+  const iy = 196, S = STEEL, icons = [
+    [3e-14, 'nucleus', x => [[-3, -2], [3, -2], [0, 3], [0, -4]].map(([a, b], i) => sv('circle', { cx: x + a, cy: iy + b, r: 3, fill: i % 2 ? '#ff8a65' : '#5aa0ff' }))],
+    [1e-10, 'atom', x => [sv('circle', { cx: x, cy: iy, r: 2.2, fill: '#ff8a65' }), sv('ellipse', { cx: x, cy: iy, rx: 10, ry: 4, fill: 'none', stroke: S }), sv('ellipse', { cx: x, cy: iy, rx: 10, ry: 4, fill: 'none', stroke: S, transform: `rotate(60 ${x} ${iy})` }), sv('ellipse', { cx: x, cy: iy, rx: 10, ry: 4, fill: 'none', stroke: S, transform: `rotate(-60 ${x} ${iy})` })]],
+    [1e-7, 'virus', x => [sv('circle', { cx: x - 4, cy: iy, r: 6, fill: '#5fd38d', 'fill-opacity': 0.25, stroke: GREEN }), ...Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return ln(x - 4 + 6 * Math.cos(a), iy + 6 * Math.sin(a), x - 4 + 9.5 * Math.cos(a), iy + 9.5 * Math.sin(a), { c: GREEN }); })]],
+    [1e-5, 'cell', x => [sv('ellipse', { cx: x, cy: iy, rx: 12, ry: 8, fill: '#ff8a65', 'fill-opacity': 0.15, stroke: '#ff8a65' }), sv('circle', { cx: x + 2, cy: iy, r: 3, fill: '#ff8a65' })]],
+    [1e-3, 'sand grain', x => [sv('polygon', { points: `${x - 6},${iy + 3} ${x - 3},${iy - 5} ${x + 5},${iy - 4} ${x + 7},${iy + 2} ${x + 1},${iy + 6}`, fill: '#d9b77a', stroke: '#b8955a' })]],
+    [1.7, 'person', x => [sv('circle', { cx: x, cy: iy - 9, r: 3.5, fill: 'none', stroke: S, 'stroke-width': 1.4 }), ...[[0, -5, 0, 5], [-6, -2, 6, -2], [0, 5, -4, 12], [0, 5, 4, 12]].map(([a, b, c, d]) => ln(x + a, iy + b, x + c, iy + d, { c: S, w: 1.4 }))]],
+    [100, 'building', x => [sv('rect', { x: x - 7, y: iy - 12, width: 14, height: 24, fill: '#56657c', stroke: S }), ...[0, 1, 2].flatMap(r => [sv('rect', { x: x - 4, y: iy - 9 + r * 7, width: 3, height: 3, fill: '#ffe28a' }), sv('rect', { x: x + 1, y: iy - 9 + r * 7, width: 3, height: 3, fill: '#ffe28a' })])]],
+  ];
+  k.push(T(L, 178, 'about the size of:', { a: 'start', s: 10 }));
+  for (const [m, t, draw] of icons) { const x = Math.max(L + 12, X(m)); k.push(...draw(x), T(x, iy + 26, t, { s: 10 })); }
+  // magnified visible band
+  const vy = 252, vx1 = 60, vx2 = 540, VX = nm => vx1 + (nm - 380) / 400 * (vx2 - vx1), xv = (X(3.8e-7) + X(7.8e-7)) / 2;
+  k.push(ln(xv, y0 + hgt + 22, xv, vy - 14, { c: '#5b6676', d: '2 3' }), head(xv, vy - 20, xv, vy - 6, '#7d8a9c', 6), sv('rect', { x: vx1, y: vy, width: vx2 - vx1, height: 26, fill: `url(#${gi})`, rx: 3 }));
+  for (const nm of [400, 450, 500, 550, 600, 650, 700, 750]) k.push(T(VX(nm), vy + 40, `${nm}`, { s: 10 }));
+  k.push(T(vx1 - 6, vy + 17, 'UV', { a: 'end', s: 10.5, c: VIOLET }), T(vx2 + 6, vy + 17, 'IR', { a: 'start', s: 10.5, c: RED }), T(300, vy + 56, 'visible light magnified, nm: violet · blue · green · yellow · orange · red', { s: 10.5 }));
   const mx = X(Math.min(Math.max(lam, 1.01e-14), 0.99e5));
   k.push(sv('polygon', { points: `${mx},${y0 - 2} ${mx - 6},${y0 - 12} ${mx + 6},${y0 - 12}`, fill: INK }), ln(mx, y0, mx, y0 + hgt, { c: INK, w: 2 }));
-  // magnified visible band
-  const vy = 140, vx1 = 60, vx2 = 540, VX = nm => vx1 + (nm - 380) / 400 * (vx2 - vx1);
-  k.push(ln(X(3.8e-7), y0 + hgt, vx1, vy, { c: '#5b6676', d: '2 3' }), ln(X(7.8e-7), y0 + hgt, vx2, vy, { c: '#5b6676', d: '2 3' }), sv('rect', { x: vx1, y: vy, width: vx2 - vx1, height: 26, fill: `url(#${gi})`, rx: 3 }));
-  for (const nm of [400, 450, 500, 550, 600, 650, 700, 750]) k.push(T(VX(nm), vy + 40, `${nm}`, { s: 10 }));
-  k.push(T(vx1 - 6, vy + 17, 'UV', { a: 'end', s: 10.5, c: VIOLET }), T(vx2 + 6, vy + 17, 'IR', { a: 'start', s: 10.5, c: RED }), T(300, vy + 56, 'visible light, nm: violet · blue · green · yellow · orange · red', { s: 10.5 }));
   const nm = lam * 1e9; if (nm >= 380 && nm <= 780) k.push(sv('polygon', { points: `${VX(nm)},${vy - 2} ${VX(nm) - 6},${vy - 12} ${VX(nm) + 6},${vy - 12}`, fill: INK }));
-  return mk(W, 210, 'Electromagnetic spectrum with the visible band magnified', k);
+  return mk(W, 318, 'Electromagnetic spectrum with sizes for scale and the visible band magnified', k);
 }
 function spectrumCard() {
   const st = state('rad.spec', { v: 550, u: 'nm' });
@@ -119,42 +134,55 @@ function beamCard() {
   const I = { w: num(st.w, { min: 0.1 }), eff: num(st.eff, { min: 1, max: 250 }), ang: num(st.ang, { min: 1, max: 179 }), d: num(st.d, { min: 0.05 }), task: sel(st.task, TASKS.map(([v, t]) => [v, `${v} lx: ${t}`])) };
   const out = el('div'), fig = figBox(), ch = chartBox();
   function render() {
-    const lm = st.w * st.eff, th = st.ang * Math.PI / 180, omega = 2 * Math.PI * (1 - Math.cos(th / 2)), cd = lm / omega, Ec = cd / st.d ** 2, r = st.d * Math.tan(th / 2), Eavg = lm / (Math.PI * r * r);
-    out.replaceChildren(tiles(tile('Light output', fmt(lm, 0), 'lm', `${st.w} W × ${st.eff} lm/W`), tile('Intensity', fmt(cd, 0), 'cd', `in a ${st.ang}° beam`), tile('At the centre', fmt(Ec, 0), 'lux', `${st.d} m away`), tile('Spot diameter', fmt(2 * r, 2), 'm', `average ${fmt(Eavg, 0)} lux`)),
-      Ec < +st.task ? verdict(`Below the ${st.task} lux suggested for this task: move it closer, narrow the beam or use more light.`, 'warn') : verdict(`Meets the ${st.task} lux suggested for this task at the centre of the spot.`, 'good'));
-    const k = [title(16, 18, 'Beam from the lamp to the work')], lx = 200, ly = 40, fy = 200, sc = Math.min(1, 140 / Math.max(r, 0.01) / ((fy - ly) / st.d)), half = Math.min(260, r / st.d * (fy - ly));
+    const lm = st.w * st.eff, th = st.ang * Math.PI / 180, omega = 2 * Math.PI * (1 - Math.cos(th / 2)), cd = lm / omega, Ec = cd / st.d ** 2, r = st.d * Math.tan(th / 2), Eavg = lm / (Math.PI * r * r), Ee = cd / 2 * Math.cos(th / 2) ** 3 / st.d ** 2;
+    out.replaceChildren(tiles(tile('Light output', fmt(lm, 0), 'lm', `${st.w} W × ${st.eff} lm/W`), tile('Intensity', fmt(cd, 0), 'cd', `in a ${st.ang}° beam`), tile('At the centre', fmt(Ec, 0), 'lux', `${st.d} m away`), tile('At the spot edge', fmt(Ee, 0), 'lux', 'half intensity, further and slanted'), tile('Spot diameter', fmt(2 * r, 2), 'm', `average ${fmt(Eavg, 0)} lux`)),
+      Ec < +st.task ? verdict(`Below the ${st.task} lux suggested for this task: move it closer, narrow the beam or use more light.`, 'warn') : Ee < +st.task ? verdict(`Meets ${st.task} lux at the centre but only ${fmt(Ee, 0)} lux at the edge of the spot: keep the work near the middle or add a second lamp.`, 'warn') : verdict(`Meets the ${st.task} lux suggested for this task across the spot.`, 'good'));
+    const k = [], lx = 200, ly = 40, fy = 200, half = Math.min(170, r / st.d * (fy - ly)), gi = 'bm' + (++gid);
+    k.push(sv('defs', {}, sv('linearGradient', { id: gi, x1: 0, x2: 1, y1: 0, y2: 0 }, sv('stop', { offset: '0%', 'stop-color': '#fff2b3', 'stop-opacity': 0.05 }), sv('stop', { offset: '50%', 'stop-color': '#fff2b3', 'stop-opacity': 0.35 }), sv('stop', { offset: '100%', 'stop-color': '#fff2b3', 'stop-opacity': 0.05 }))), title(16, 18, 'Beam from the lamp to the work'));
     k.push(sv('rect', { x: 0, y: fy, width: 600, height: 40, fill: GROUND }), ln(0, fy, 600, fy, { c: GROUNDS }));
-    k.push(sv('polygon', { points: `${lx - 10},${ly + 6} ${lx + 10},${ly + 6} ${lx + half},${fy} ${lx - half},${fy}`, fill: '#fff2b3', 'fill-opacity': 0.14, stroke: '#ffe28a', 'stroke-dasharray': '4 4' }));
+    k.push(sv('polygon', { points: `${lx - 10},${ly + 6} ${lx + 10},${ly + 6} ${lx + half},${fy} ${lx - half},${fy}`, fill: `url(#${gi})`, stroke: '#ffe28a', 'stroke-dasharray': '4 4' }));
+    for (const f of [-0.6, -0.3, 0.3, 0.6]) k.push(ln(lx + f * 8, ly + 8, lx + f * half, fy - 2, { c: '#ffe28a', w: 0.8, d: '1 5' }));
+    // brightness strip across the spot: cos³ fall-off towards the edge
+    const sw = Math.max(2 * half, 60), nseg = 24; for (let i = 0; i < nseg; i++) { const u = (i + 0.5) / nseg * 2 - 1, a = Math.atan(Math.abs(u) * Math.tan(th / 2) * sw / Math.max(2 * half, 1)), rel = Math.abs(u) * sw / 2 <= half ? (1 - 0.5 * (Math.abs(u) * sw / 2 / Math.max(half, 1)) ** 2) * Math.cos(a) ** 3 : 0; k.push(sv('rect', { x: lx - sw / 2 + i * sw / nseg, y: fy + 1, width: sw / nseg + 0.3, height: 7, fill: '#ffe28a', 'fill-opacity': Math.max(0.03, rel * 0.9) })); }
     k.push(sv('rect', { x: lx - 18, y: ly - 10, width: 36, height: 16, rx: 4, fill: '#56657c', stroke: STEEL }), sv('ellipse', { cx: lx, cy: ly + 7, rx: 10, ry: 3, fill: '#fff2b3' }));
-    k.push(sv('path', { d: `M${lx} ${ly + 40} m${-Math.sin(th / 2) * 34} ${Math.cos(th / 2) * 34 - 34} A34 34 0 0 0 ${lx + Math.sin(th / 2) * 34} ${ly + 6 + Math.cos(th / 2) * 34}`, fill: 'none', stroke: AMBER, opacity: 0 }));
     k.push(T(lx, ly + 50, `${st.ang}°`, { c: AMBER }), ln(lx, ly + 6, lx, fy, { c: '#7d8a9c', d: '2 3' }));
-    k.push(dimL(lx + half + 20 > 580 ? 40 : lx + half + 20, ly + 6, lx + half + 20 > 580 ? 40 : lx + half + 20, fy, `${st.d} m`), dimL(lx - half, fy + 18, lx + half, fy + 18, `spot Ø${fmt(2 * r, 2)} m`, { ly: fy + 34, tc: '#e8ecf2' }));
-    k.push(T(450, 80, `${fmt(Ec, 0)} lux`, { a: 'start', c: '#ffe28a', w: 700, s: 16 }), T(450, 98, 'at the centre', { a: 'start' }), T(450, 124, `${fmt(cd, 0)} cd`, { a: 'start', c: INK }), T(450, 140, `${fmt(lm, 0)} lm in total`, { a: 'start', s: 10.5 }));
+    k.push(dimL(lx + half + 24, ly + 6, lx + half + 24, fy, `${st.d} m`), dimL(lx - half, fy + 20, lx + half, fy + 20, `spot Ø${fmt(2 * r, 2)} m`, { ly: fy + 35, tc: '#e8ecf2' }));
+    k.push(T(lx, fy - 8, `${fmt(Ec, 0)} lx`, { c: '#ffe28a', w: 700 }), T(lx - half + 16, fy - 8, `${fmt(Ee, 0)}`, { a: 'start', c: '#c9b26a', s: 10 }), T(lx + half - 16, fy - 8, `${fmt(Ee, 0)}`, { a: 'end', c: '#c9b26a', s: 10 }));
+    k.push(T(450, 80, `${fmt(Ec, 0)} lux`, { a: 'start', c: '#ffe28a', w: 700, s: 16 }), T(450, 98, `centre · ${fmt(Ee, 0)} at the edge`, { a: 'start' }), T(450, 124, `${fmt(cd, 0)} cd`, { a: 'start', c: INK }), T(450, 140, `${fmt(lm, 0)} lm in total`, { a: 'start', s: 10.5 }));
     k.push(ii(lx + 30, ly - 4, 'lamp'), ii(lx + 24, ly + 46, 'beamangle'), ii(436, 76, 'lux'));
-    fig.replaceChildren(mk(600, 240, 'Lamp beam, spot size and illuminance', k));
+    fig.replaceChildren(mk(600, 242, 'Lamp beam, spot size and illuminance', k));
     const ds = Array.from({ length: 40 }, (_, i) => st.d * (0.25 + 2.75 * i / 39));
     lineChart(ch.svg, [{ label: 'Centre lux', pts: ds.map(d => [d, cd / d ** 2]) }], { xlab: 'Distance (m)', ylab: 'Illuminance (lux)', unit: 'lx', ylo: 0, H: 190, hlines: [{ y: +st.task, label: `${st.task} lux needed`, color: '#7d8a9c' }], points: [{ x: st.d, y: Ec, label: 'you' }] });
   }
   bind('rad.beam', st, I, render); render();
   return card('Lamp beam and lux', 'lumens, candela, lux and spot size', controls(field('Lamp power (W)', I.w), field('Efficacy (lm/W)', I.eff, 'LED 100–200, halogen 15–25'), field('Beam angle (°)', I.ang), field('Distance (m)', I.d), field('Task', I.task)), fig, out, h4('Lux falls with the square of distance'), ch.node,
-    note('Candela = lumens ÷ beam solid angle; lux = candela ÷ distance² on the beam axis. Suggested task levels are typical of lighting guides (EN 12464-1 and CIBSE): check the standard for your workplace.'));
+    note('Candela = lumens ÷ beam solid angle; lux = candela ÷ distance² on the beam axis. The strip under the spot shows the brightness across it. Suggested task levels are typical of lighting guides (EN 12464-1 and CIBSE): check the standard for your workplace.'));
 }
+const lerpCol = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * Math.max(0, Math.min(1, t)))).join(',')})`; };
 function roomCard() {
-  const st = state('rad.room', { L: 10, W: 6, E: 500, lm: 4000, uf: 0.6, mf: 0.8 });
-  const I = { L: num(st.L, { min: 1 }), W: num(st.W, { min: 1 }), E: num(st.E, { min: 10 }), lm: num(st.lm, { min: 50 }), uf: num(st.uf, { min: 0.1, max: 1 }), mf: num(st.mf, { min: 0.3, max: 1 }) };
+  const st = state('rad.room', { L: 10, W: 6, E: 500, lm: 4000, uf: 0.6, mf: 0.8, hm: 2.5 });
+  const I = { L: num(st.L, { min: 1 }), W: num(st.W, { min: 1 }), E: num(st.E, { min: 10 }), lm: num(st.lm, { min: 50 }), uf: num(st.uf, { min: 0.1, max: 1 }), mf: num(st.mf, { min: 0.3, max: 1 }), hm: num(st.hm ?? 2.5, { min: 0.5, max: 20 }) };
   const out = el('div'), fig = figBox();
   function render() {
-    const A = st.L * st.W, need = st.E * A / (st.lm * st.uf * st.mf), cols = Math.max(1, Math.round(Math.sqrt(need * st.L / st.W))), rows = Math.max(1, Math.ceil(need / cols)), n = rows * cols, Ereal = n * st.lm * st.uf * st.mf / A;
-    out.replaceChildren(tiles(tile('Fittings needed', String(Math.ceil(need)), '', `${fmt(need, 1)} by calculation`), tile('Layout', `${cols} × ${rows}`, '', `${n} fittings, spacing ${fmt(st.L / cols, 2)} × ${fmt(st.W / rows, 2)} m`), tile('Average lux', fmt(Ereal, 0), 'lx', `target ${st.E}`), tile('Lighting power density', fmt(n * st.lm / 130 / A, 1), 'W/m²', 'at 130 lm/W')));
-    const k = [title(16, 18, `Plan of the room: ${cols} × ${rows} fittings`)], sc = Math.min(500 / st.L, 150 / st.W), x0 = 50, y0 = 40, w = st.L * sc, h = st.W * sc;
-    k.push(sv('rect', { x: x0, y: y0, width: w, height: h, fill: '#232a33', stroke: STEEL }));
-    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { const cx = x0 + (i + 0.5) * w / cols, cy = y0 + (j + 0.5) * h / rows; k.push(sv('circle', { cx, cy, r: Math.min(16, w / cols / 2.2, h / rows / 2.2), fill: '#ffe28a', 'fill-opacity': 0.12 }), sv('rect', { x: cx - 8, y: cy - 3, width: 16, height: 6, rx: 2, fill: '#fff2b3' })); }
-    k.push(dimL(x0, y0 + h + 14, x0 + w, y0 + h + 14, `${st.L} m`, { ly: y0 + h + 30 }), dimL(x0 - 14, y0, x0 - 14, y0 + h, `${st.W} m`, { lx: x0 - 18, a: 'end' }), ii(x0 + w + 16, y0 + 10, 'lumenmethod'));
-    fig.replaceChildren(mk(600, y0 + h + 40, 'Room lighting layout', k));
+    const hm = st.hm || 2.5, A = st.L * st.W, need = st.E * A / (st.lm * st.uf * st.mf), cols = Math.max(1, Math.round(Math.sqrt(need * st.L / st.W))), rows = Math.max(1, Math.ceil(need / cols)), n = rows * cols, Ereal = n * st.lm * st.uf * st.mf / A;
+    const P = []; for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) P.push([(i + 0.5) * st.L / cols, (j + 0.5) * st.W / rows]);
+    const nx = 40, ny = Math.max(6, Math.min(30, Math.round(nx * st.W / st.L))), g = [];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = (i + 0.5) * st.L / nx, y = (j + 0.5) * st.W / ny; let e = 0; for (const [px, py] of P) { const r2 = (x - px) ** 2 + (y - py) ** 2 + hm * hm; e += hm * hm / (r2 * r2); } g.push(e); }
+    const mean = g.reduce((a, b) => a + b, 0) / g.length, sc = Ereal / mean, emin = Math.min(...g) * sc, emax = Math.max(...g) * sc, U0 = emin / Ereal, sx = st.L / cols, sy = st.W / rows;
+    out.replaceChildren(tiles(tile('Fittings needed', String(Math.ceil(need)), '', `${fmt(need, 1)} by calculation`), tile('Layout', `${cols} × ${rows}`, '', `${n} fittings, spacing ${fmt(sx, 2)} × ${fmt(sy, 2)} m`), tile('Average lux', fmt(Ereal, 0), 'lx', `target ${st.E}`), tile('Uniformity U₀', fmt(U0, 2), '', `min ${fmt(emin, 0)} lx ÷ average; 0.4–0.7 by task`), tile('Lighting power density', fmt(n * st.lm / 130 / A, 1), 'W/m²', 'at 130 lm/W')),
+      U0 < 0.4 ? verdict(Math.max(sx, sy) > 1.5 * hm ? `Uneven: spacing ${fmt(Math.max(sx, sy), 1)} m is more than 1.5 × the ${hm} m mounting height. Use more, smaller fittings or wider-beam ones.` : 'Dim towards the walls: add a row near the walls or fittings with a wider spread.', 'warn') : null);
+    const k = [title(16, 18, `Lux across the work plane: ${cols} × ${rows} fittings`)], s = Math.min(430 / st.L, 160 / st.W), x0 = 50, y0 = 40, w = st.L * s, h = st.W * s;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) k.push(sv('rect', { x: x0 + i * w / nx, y: y0 + j * h / ny, width: w / nx + 0.4, height: h / ny + 0.4, 'shape-rendering': 'crispEdges', fill: lerpCol('#1d232c', '#ffe28a', (g[j * nx + i] * sc - emin * 0.6) / (emax - emin * 0.6)) }));
+    k.push(sv('rect', { x: x0, y: y0, width: w, height: h, fill: 'none', stroke: STEEL }));
+    for (const [px, py] of P) { const cx = x0 + px * s, cy = y0 + py * s; k.push(sv('rect', { x: cx - 7, y: cy - 2.5, width: 14, height: 5, rx: 2, fill: '#fffbe6', stroke: '#5b4a16', 'stroke-width': 0.6 })); }
+    const lx = x0 + w + 30; k.push(sv('defs', {}, sv('linearGradient', { id: 'rl' + (++gid), x1: 0, x2: 0, y1: 1, y2: 0 }, sv('stop', { offset: '0%', 'stop-color': '#1d232c' }), sv('stop', { offset: '100%', 'stop-color': '#ffe28a' }))));
+    k.push(sv('rect', { x: lx, y: y0, width: 12, height: h, fill: `url(#rl${gid})`, stroke: '#5b6676' }), T(lx + 18, y0 + 9, `${fmt(emax, 0)} lx`, { a: 'start', s: 10 }), T(lx + 18, y0 + h, `${fmt(emin * 0.6, 0)} lx`, { a: 'start', s: 10 }));
+    k.push(dimL(x0, y0 + h + 14, x0 + w, y0 + h + 14, `${st.L} m`, { ly: y0 + h + 30 }), dimL(x0 - 14, y0, x0 - 14, y0 + h, `${st.W} m`, { lx: x0 - 18, a: 'end' }), ii(lx + 6, y0 + h + 16, 'lumenmethod'), ii(x0 + w - 12, y0 + h + 30, 'uniformity'));
+    fig.replaceChildren(mk(600, y0 + h + 42, 'Room lighting layout with an illuminance map', k));
   }
   bind('rad.room', st, I, render); render();
-  return card('Room lighting', 'lumen method: how many fittings', controls(field('Room length (m)', I.L), field('Room width (m)', I.W), field('Target (lux)', I.E), field('Lumens per fitting', I.lm), field('Utilisation factor', I.uf, '0.4 dark, tall room – 0.7 light, low room'), field('Maintenance factor', I.mf, 'dirt and lamp ageing, 0.7–0.9')), fig, out,
-    note('N = E·A / (Φ·UF·MF). Keep spacing below about 1.5 × the mounting height above the work for even light.'));
+  return card('Room lighting', 'lumen method, layout and how even the light is', controls(field('Room length (m)', I.L), field('Room width (m)', I.W), field('Target (lux)', I.E), field('Lumens per fitting', I.lm), field('Utilisation factor', I.uf, '0.4 dark, tall room – 0.7 light, low room'), field('Maintenance factor', I.mf, 'dirt and lamp ageing, 0.7–0.9'), field('Mounting height above the work (m)', I.hm)), fig, out,
+    note('N = E·A / (Φ·UF·MF). The map treats each fitting as a downlight (light ∝ cos θ) and scales it to the lumen-method average; it leaves out light reflected from walls, so the edges are a little pessimistic.'));
 }
 function colourCard() {
   const st = state('rad.cct', { K: 4000 });
@@ -180,26 +208,44 @@ const MEDIA = [[1, 'Air'], [1.333, 'Water'], [1.49, 'Acrylic (PMMA)'], [1.52, 'G
 function refractCard() {
   const st = state('rad.snell', { n1: 1.52, n2: 1, a: 30 });
   const I = { n1: sel(st.n1, MEDIA), n2: sel(st.n2, MEDIA), a: num(st.a, { min: 0, max: 89.9 }) };
-  const out = el('div'), fig = figBox();
+  const out = el('div'), fig = figBox(), fib = figBox();
   function render() {
     const n1 = +st.n1, n2 = +st.n2, a = st.a * Math.PI / 180, s2 = n1 * Math.sin(a) / n2, tir = s2 > 1, b = tir ? NaN : Math.asin(s2), crit = n1 > n2 ? Math.asin(n2 / n1) * 180 / Math.PI : null, R0 = ((n1 - n2) / (n1 + n2)) ** 2, na = n1 > n2 ? Math.sqrt(n1 * n1 - n2 * n2) : null;
     out.replaceChildren(tiles(tile('Refracted angle', tir ? '—' : fmt(b * 180 / Math.PI, 1), tir ? '' : '°', tir ? 'total internal reflection' : 'from the normal'), tile('Critical angle', crit == null ? '—' : fmt(crit, 1), crit == null ? '' : '°', crit == null ? 'only going into a lower index' : 'beyond it, all light reflects'),
-      tile('Reflected at normal incidence', fmt(R0 * 100, 1), '%'), na ? tile('Numerical aperture', fmt(na, 3), '', `acceptance cone ±${fmt(Math.asin(Math.min(1, na)) * 180 / Math.PI, 1)}° in air`) : null));
+      tile('Reflected at normal incidence', fmt(R0 * 100, 1), '%'), na ? tile('Numerical aperture', fmt(Math.min(na, 1), 3), '', `acceptance cone ±${fmt(Math.asin(Math.min(1, na)) * 180 / Math.PI, 1)}° in air`) : null));
     const cx = 300, cy = 120, R = 95, k = [title(16, 18, tir ? 'Total internal reflection' : 'Refraction at the boundary')];
     k.push(sv('rect', { x: 120, y: 30, width: 360, height: 90, fill: '#5aa0ff', 'fill-opacity': 0.06 + Math.min(0.3, (n1 - 1) * 0.25) }), sv('rect', { x: 120, y: 120, width: 360, height: 90, fill: '#5aa0ff', 'fill-opacity': 0.06 + Math.min(0.3, (n2 - 1) * 0.25) }));
     k.push(ln(120, cy, 480, cy, { c: STEEL, w: 1.5 }), ln(cx, 26, cx, 214, { c: '#7d8a9c', d: '4 4' }), T(128, 46, `${MEDIA.find(m => m[0] === n1)?.[1] || ''} n = ${n1}`, { a: 'start', c: INK }), T(128, 204, `${MEDIA.find(m => m[0] === n2)?.[1] || ''} n = ${n2}`, { a: 'start', c: INK }));
+    // critical-angle cone
+    if (crit != null) { const c = crit * Math.PI / 180; k.push(sv('path', { d: `M${cx} ${cy} L${cx - R * Math.sin(c)} ${cy - R * Math.cos(c)} A${R} ${R} 0 0 1 ${cx + R * Math.sin(c)} ${cy - R * Math.cos(c)} Z`, fill: GREEN, 'fill-opacity': 0.07, stroke: GREEN, 'stroke-opacity': 0.5, 'stroke-dasharray': '3 3' }), T(cx + R * Math.sin(c) + 4, cy - R * Math.cos(c) + 12, `θc ${fmt(crit, 1)}°`, { a: 'start', s: 10, c: GREEN })); }
     const ix = cx - R * Math.sin(a), iy = cy - R * Math.cos(a);
-    k.push(arrow(ix, iy, cx, cy, '#ffe28a', 2.4), arrow(cx, cy, cx + R * Math.sin(a), cy - R * Math.cos(a), '#ffe28a', tir ? 2.4 : 1));
+    k.push(arrow(ix, iy, cx, cy, '#ffe28a', 2.4), arrow(cx, cy, cx + R * Math.sin(a), cy - R * Math.cos(a), '#ffe28a', tir ? 2.4 : 1 + R0 * 6));
     if (!tir) k.push(arrow(cx, cy, cx + R * Math.sin(b), cy + R * Math.cos(b), '#ffe28a', 2.4), T(cx + 8, cy + 78, `${fmt(b * 180 / Math.PI, 1)}°`, { a: 'start', c: AMBER }));
     k.push(T(cx - 8, cy - 70, `${st.a}°`, { a: 'end', c: AMBER }), T(cx + 4, 22, 'normal', { a: 'start', s: 10 }));
     k.push(ii(cx - 14, 18, 'normalline'), ii(cx + R * Math.sin(a) + 14, cy - R * Math.cos(a), tir ? 'tir' : 'reflection'), ii(470, cy - 12, 'refindex'));
     fig.replaceChildren(mk(600, 220, 'Snell refraction diagram', k));
+    if (crit == null) { fib.replaceChildren(); return; }
+    // optical fibre: core n1, cladding n2
+    const f = [title(16, 18, `Inside a light guide or fibre: core n = ${n1}, cladding n = ${n2}`)], ex = 150, ey = 120, top = 92, bot = 148, acc = Math.asin(Math.min(1, na)), beta = Math.asin(Math.sin(acc) / n1);
+    f.push(sv('rect', { x: ex, y: 62, width: 430, height: 116, rx: 4, fill: '#5aa0ff', 'fill-opacity': 0.07, stroke: '#5b6676' }), sv('rect', { x: ex, y: top, width: 430, height: bot - top, fill: '#5aa0ff', 'fill-opacity': 0.22 }), T(575, 74, 'cladding', { a: 'end', s: 10 }), T(575, top + 14, 'core', { a: 'end', s: 10, c: INK }));
+    const ca = Math.min(acc, 0.7), cl = 95; f.push(sv('polygon', { points: `${ex},${ey} ${ex - cl},${ey - cl * Math.tan(ca)} ${ex - cl},${ey + cl * Math.tan(ca)}`, fill: AMBER, 'fill-opacity': 0.1, stroke: AMBER, 'stroke-dasharray': '3 3', 'stroke-opacity': 0.6 }), T(ex - cl + 2, ey + Math.min(56, cl * Math.tan(ca)) + 14, `acceptance ±${fmt(acc * 180 / Math.PI, 0)}°`, { a: 'start', s: 10, c: AMBER }));
+    // accepted ray: enters at 85% of the acceptance angle and bounces by TIR
+    const a1 = Math.min(acc, 0.7) * 0.85, b1 = Math.asin(Math.sin(a1) / n1), sx = ex - 50, sy = ey - 50 * Math.tan(a1);
+    let px = ex, py = ey, dir = -1, pts = `${sx},${sy} ${px},${py}`, bounces = [];
+    while (px < 578) { const ty = dir < 0 ? top : bot, dx = Math.abs(ty - py) / Math.tan(Math.max(b1, 0.02)); if (px + dx > 578) { pts += ` 578,${py + dir * (578 - px) * Math.tan(b1)}`; break; } px += dx; py = ty; pts += ` ${px},${py}`; bounces.push([px, py]); dir = -dir; }
+    f.push(sv('polyline', { points: pts, fill: 'none', stroke: '#ffe28a', 'stroke-width': 2 }));
+    // rejected ray: steeper, leaks into the cladding
+    const a2 = Math.min(acc + 0.35, 1.3), b2 = Math.asin(Math.min(0.999, Math.sin(a2) / n1)), qx = ex + (ey - top) / Math.tan(b2), inc = Math.PI / 2 - b2, so = n1 / n2 * Math.sin(inc);
+    if (so < 1) { const out_ = Math.asin(so), ox = qx + (top - 62) * Math.tan(out_); f.push(sv('polyline', { points: `${ex - 50},${ey + 50 * Math.tan(a2)} ${ex},${ey} ${qx},${top} ${Math.min(ox, 575)},62`, fill: 'none', stroke: RED, 'stroke-width': 1.4, 'stroke-dasharray': '5 3' }), T(Math.min(ox, 520) + 6, 56, 'too steep: leaks out', { a: 'start', s: 10, c: RED })); }
+    f.push(T(360, 196, 'inside the cone: total internal reflection carries the light along', { s: 10.5, c: '#ffe28a' }));
+    if (bounces[0]) f.push(ii(bounces[0][0], bounces[0][1] - 14, 'tir'));
+    f.push(ii(ex - cl + 10, ey - Math.min(56, cl * Math.tan(ca)) - 10, 'numaperture'));
+    fib.replaceChildren(mk(600, 206, 'Light guided along an optical fibre', f));
   }
   bind('rad.snell', st, I, render); render();
-  return card('Refraction and fibre optics', 'Snell\'s law, critical angle, numerical aperture', controls(field('Light starts in', I.n1), field('Goes into', I.n2), field('Angle from the normal (°)', I.a)), fig, out,
-    note('n₁·sin θ₁ = n₂·sin θ₂. Going from a higher to a lower index beyond the critical angle, all light reflects: that keeps light inside an optical fibre, a light guide or a prism.'));
+  return card('Refraction and fibre optics', 'Snell\'s law, critical angle, numerical aperture', controls(field('Light starts in', I.n1), field('Goes into', I.n2), field('Angle from the normal (°)', I.a)), fig, out, fib,
+    note('n₁·sin θ₁ = n₂·sin θ₂. Going from a higher to a lower index beyond the critical angle (green cone edge), all light reflects: that keeps light inside an optical fibre, a light guide or a prism. Try Fibre core into Fibre cladding.'));
 }
-
 // =====================================================================
 // INFRARED
 // =====================================================================
@@ -293,6 +339,7 @@ function uvCureCard() {
       note('Dose (mJ/cm²) = irradiance (mW/cm²) × time (s). Use the adhesive maker\'s dose and wavelength, and measure the irradiance with a radiometer at the part: lamps fade with age and dirty windows.'));
     const k = [title(16, 18, 'Lamp, distance and the cure spot')], lx = 160, ly = 44, py = 190, dpx = Math.min(130, 20 + st.d * 1.2);
     k.push(sv('rect', { x: lx - 30, y: ly - 14, width: 60, height: 18, rx: 4, fill: '#56657c', stroke: STEEL }), sv('polygon', { points: `${lx - 20},${ly + 4} ${lx + 20},${ly + 4} ${lx + 60},${ly + 4 + dpx} ${lx - 60},${ly + 4 + dpx}`, fill: VIOLET, 'fill-opacity': 0.2, stroke: VIOLET, 'stroke-dasharray': '4 4' }));
+    for (const f of [-0.7, -0.35, 0, 0.35, 0.7]) k.push(...arrow(lx + f * 18, ly + 6, lx + f * 55, ly + dpx, VIOLET, 1));
     k.push(sv('rect', { x: lx - 90, y: ly + 4 + dpx, width: 180, height: 12, fill: '#c9d2de', 'fill-opacity': 0.4, stroke: STEEL }), T(lx, ly + 34 + dpx, 'part and adhesive', { s: 10.5 }));
     k.push(dimL(lx + 110, ly + 4, lx + 110, ly + 4 + dpx, `${st.d} mm`));
     const bx = 330, bw = 240; k.push(T(bx, 60, 'Dose builds up with time', { a: 'start', c: INK }), sv('rect', { x: bx, y: 74, width: bw, height: 22, rx: 4, fill: '#2c323b' }), sv('rect', { x: bx, y: 74, width: bw, height: 22, rx: 4, fill: VIOLET, 'fill-opacity': 0.6 }), T(bx + bw / 2, 89, `${st.dose} mJ/cm² after ${t < 120 ? fmt(t, 1) + ' s' : fmt(t / 60, 1) + ' min'}`, { c: '#0d0f12', w: 700 }),
@@ -336,6 +383,119 @@ function germCard() {
 }
 
 // =====================================================================
+// GAMMA RAYS AND X-RAYS (ionising)
+// =====================================================================
+// g: dose-rate constant, mSv/h per GBq at 1 m (approximate); half: half-life in days; hvl: broad-beam half-value layers in mm
+const ISO = {
+  co60: { name: 'Cobalt-60', g: 0.351, half: 5.27 * 365.25, e: '1.17 and 1.33 MeV', use: 'radiography of thick steel, sterilisation, radiotherapy', hvl: { lead: 12, steel: 21, concrete: 62, tungsten: 7.3, water: 140 } },
+  cs137: { name: 'Caesium-137', g: 0.092, half: 30.1 * 365.25, e: '0.662 MeV', use: 'level and density gauges, calibration sources', hvl: { lead: 6.5, steel: 16, concrete: 48, tungsten: 4, water: 90 } },
+  ir192: { name: 'Iridium-192', g: 0.13, half: 73.8, e: '0.31–0.61 MeV', use: 'site radiography of welds in steel about 10–70 mm', hvl: { lead: 4.8, steel: 13, concrete: 43, tungsten: 3, water: 75 } },
+  se75: { name: 'Selenium-75', g: 0.054, half: 119.8, e: '0.12–0.40 MeV', use: 'radiography of thinner steel about 5–30 mm', hvl: { lead: 1, steel: 8, concrete: 30, tungsten: 0.8, water: 60 } },
+  i131: { name: 'Iodine-131', g: 0.059, half: 8.02, e: '0.364 MeV', use: 'medical treatment of the thyroid', hvl: { lead: 3, steel: 11, concrete: 41, tungsten: 2, water: 70 } },
+  am241: { name: 'Americium-241', g: 0.0031, half: 432.2 * 365.25, e: '0.060 MeV (plus alpha)', use: 'smoke detectors (tiny amounts), thickness gauges', hvl: { lead: 0.12, steel: 0.8, concrete: 11, tungsten: 0.1, water: 34 } },
+};
+const SHIELD = [['none', 'No shield'], ['lead', 'Lead'], ['tungsten', 'Tungsten'], ['steel', 'Steel'], ['concrete', 'Concrete'], ['water', 'Water']];
+const doseRate = (iso, A, d, mat, t) => { const s = ISO[iso], T_ = mat === 'none' || !t ? 1 : 0.5 ** (t / s.hvl[mat]); return { u: s.g * A / (d * d) * 1000, T: T_, r: s.g * A / (d * d) * 1000 * T_ }; }; // µSv/h
+const fRate = u => u >= 1000 ? [fmt(u / 1000, u >= 1e4 ? 0 : 2), 'mSv/h'] : [fmt(u, u >= 100 ? 0 : u >= 1 ? 1 : 3), 'µSv/h'];
+const fDose = u => u >= 1000 ? [fmt(u / 1000, 2), 'mSv'] : [fmt(u, u >= 100 ? 0 : u >= 1 ? 1 : 3), 'µSv'];
+const fDays = d => d < 1 ? `${fmt(d * 24, 1)} h` : d < 365.25 ? `${fmt(d, d < 10 ? 1 : 0)} days` : `${fmt(d / 365.25, d < 3650 ? 1 : 0)} years`;
+function person(x, y, s = 1, c = STEEL) { return [sv('circle', { cx: x, cy: y - 26 * s, r: 6 * s, fill: 'none', stroke: c, 'stroke-width': 1.6 }), ...[[0, -20, 0, 2], [-10, -14, 10, -14], [0, 2, -7, 18], [0, 2, 7, 18]].map(([a, b, c2, d]) => ln(x + a * s, y + b * s, x + c2 * s, y + d * s, { c, w: 1.6 }))]; }
+function trefoil(x, y, r) { const k = [sv('circle', { cx: x, cy: y, r: r + 3, fill: '#ffd400' }), sv('circle', { cx: x, cy: y, r: r * 0.22, fill: '#111' })]; for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 3, a1 = a - Math.PI / 6, a2 = a + Math.PI / 6, r1 = r * 0.32, r2 = r; k.push(sv('path', { d: `M${x + r1 * Math.cos(a1)} ${y + r1 * Math.sin(a1)} L${x + r2 * Math.cos(a1)} ${y + r2 * Math.sin(a1)} A${r2} ${r2} 0 0 1 ${x + r2 * Math.cos(a2)} ${y + r2 * Math.sin(a2)} L${x + r1 * Math.cos(a2)} ${y + r1 * Math.sin(a2)} A${r1} ${r1} 0 0 0 ${x + r1 * Math.cos(a1)} ${y + r1 * Math.sin(a1)} Z`, fill: '#111' })); } return k; }
+function shieldCard() {
+  const st = state('rad.shield', { iso: 'ir192', A: 1000, d: 10, mat: 'lead', t: 10, hrs: 1 });
+  const I = { iso: sel(st.iso, Object.entries(ISO).map(([k, s]) => [k, s.name])), A: num(st.A, { min: 0.0001 }), d: num(st.d, { min: 0.05 }), mat: sel(st.mat, SHIELD), t: num(st.t, { min: 0 }), hrs: num(st.hrs, { min: 0 }) };
+  const out = el('div'), fig = figBox(), ch = chartBox();
+  function render() {
+    const s = ISO[st.iso], R_ = doseRate(st.iso, st.A, st.d, st.mat, st.t), nh = st.mat === 'none' ? 0 : st.t / s.hvl[st.mat], dose = R_.r * st.hrs, dAt = lim => Math.sqrt(s.g * st.A * 1000 * R_.T / lim), dc = dAt(7.5), dp = dAt(0.5);
+    out.replaceChildren(tiles(tile('Unshielded', ...fRate(R_.u), `${st.A} GBq at ${st.d} m`), tile('With the shield', ...fRate(R_.r), st.mat === 'none' ? 'no shield' : `${st.t} mm ${st.mat}`), tile('Gets through', R_.T >= 0.01 ? fmt(R_.T * 100, 1) : R_.T.toExponential(1), '%', `${fmt(nh, 1)} half-value layers`),
+      tile('Dose in that time', ...fDose(dose), `${st.hrs} h at ${st.d} m`), tile('7.5 µSv/h boundary', fmt(dc, dc < 10 ? 1 : 0), 'm', 'controlled area (UK IRR17)'), tile('0.5 µSv/h', fmt(dp, dp < 10 ? 1 : 0), 'm', 'about 1 mSv a year over 2000 h')),
+      R_.r > 1000 ? verdict('High dose rate: only classified, trained workers inside a barrier, with dosimeters and a survey meter. Use more distance, shielding and less time.', 'bad') : R_.r > 7.5 ? verdict('Above 7.5 µSv/h: a controlled area. Keep people out with barriers and signs, monitor the boundary.', 'warn') : verdict('Below 7.5 µSv/h at this distance with this shield.', 'good'));
+    // diagram: source → shield (half-value layers) → person; distance strip with zones underneath
+    const k = [title(16, 18, `${s.name} source, shield and person`)], sx = 70, sy = 100, shx = 200, bw = st.mat === 'none' ? 0 : Math.max(8, Math.min(90, nh * 14)), px = 470;
+    k.push(...trefoil(sx, sy, 15), T(sx, sy + 34, `${st.A} GBq`, { c: INK, s: 10.5 }));
+    const thick = Math.min(9, 2 + Math.log10(1 + R_.u)), after = Math.max(0.5, thick * Math.sqrt(R_.T));
+    for (const dy of [-24, 0, 24]) { k.push(ln(sx + 20, sy + dy * 0.4, shx, sy + dy, { c: VIOLET, w: thick, d: null }), ln(shx + bw, sy + dy, px - 24, sy + dy * 0.6, { c: VIOLET, w: after })); k.push(head(px - 34, sy + dy * 0.6, px - 22, sy + dy * 0.6, VIOLET, 6 + after)); }
+    if (bw) { k.push(sv('rect', { x: shx, y: sy - 50, width: bw, height: 100, fill: { lead: '#7c8794', tungsten: '#9aa2ad', steel: '#6d7f95', concrete: '#a69d8a', water: '#4d8fd9' }[st.mat], stroke: STEEL }));
+      for (let i = 1; i < Math.min(nh, 40); i++) k.push(ln(shx + i / nh * bw, sy - 50, shx + i / nh * bw, sy + 50, { c: '#0d0f12', w: 0.6, d: '2 2' }));
+      k.push(T(shx + bw / 2, sy - 58, `${st.t} mm ${st.mat}`, { c: INK, s: 10.5 }), T(shx + bw / 2, sy + 64, `${fmt(nh, 1)} × HVL ${s.hvl[st.mat]} mm`, { s: 10 }), ii(shx + bw + 12, sy - 44, 'hvl')); }
+    k.push(...person(px, sy + 10, 1.2), T(px + 26, sy - 14, fRate(R_.r).join(' '), { a: 'start', c: R_.r > 7.5 ? AMBER : GREEN, w: 700, s: 13 }), T(px + 26, sy + 2, 'at the person', { a: 'start', s: 10 }), T(px + 26, sy + 16, `unshielded ${fRate(R_.u).join(' ')}`, { a: 'start', s: 10 }));
+    k.push(ii(sx - 24, sy - 22, 'rsource'), ii(px - 10, sy - 40, 'sievert'));
+    // distance strip, log scale 0.1 m – 1 km
+    const zy = 186, X = d => 40 + (Math.log10(d) + 1) / 4 * 520, cx = v => Math.max(40, Math.min(560, X(v)));
+    k.push(sv('rect', { x: 40, y: zy, width: cx(dc) - 40, height: 14, fill: RED, 'fill-opacity': 0.45 }), sv('rect', { x: cx(dc), y: zy, width: cx(dp) - cx(dc), height: 14, fill: AMBER, 'fill-opacity': 0.4 }), sv('rect', { x: cx(dp), y: zy, width: 560 - cx(dp), height: 14, fill: GREEN, 'fill-opacity': 0.35 }));
+    for (const d of [0.1, 1, 10, 100, 1000]) k.push(T(X(d), zy + 28, d >= 1000 ? '1 km' : `${d} m`, { s: 10 }));
+    const yx = cx(st.d); k.push(sv('polygon', { points: `${yx},${zy - 1} ${yx - 6},${zy - 11} ${yx + 6},${zy - 11}`, fill: INK }), T(yx, zy - 14, 'person', { s: 10, c: INK }), T(40, zy + 42, 'distance from the source (log scale): red over 7.5 µSv/h · amber over 0.5 µSv/h · green below', { a: 'start', s: 10 }), ii(574, zy + 7, 'controlled'), ii(30, zy - 10, 'invsq'));
+    fig.replaceChildren(mk(600, 240, 'Gamma source shielding and controlled area', k));
+    const tmax = Math.max(st.t * 2, (st.mat === 'none' ? 5 : 5 * s.hvl[st.mat])), mat = st.mat === 'none' ? 'lead' : st.mat, ts = Array.from({ length: 50 }, (_, i) => tmax * i / 49);
+    lineChart(ch.svg, [{ label: `Dose rate behind ${mat}`, pts: ts.map(t => [t, Math.max(1e-6, doseRate(st.iso, st.A, st.d, mat, t).r)]) }], { xlab: `${mat[0].toUpperCase() + mat.slice(1)} thickness (mm)`, ylab: 'µSv/h at the person (log)', unit: 'µSv/h', logy: true, H: 200, hlines: [{ y: 7.5, label: '7.5 µSv/h', color: AMBER }, { y: 0.5, label: '0.5 µSv/h', color: GREEN }], points: st.mat === 'none' ? [] : [{ x: st.t, y: R_.r, label: 'you' }] });
+  }
+  bind('rad.shield', st, I, render); render();
+  return card('Gamma shielding and distance', 'dose rate, half-value layers and the controlled area', controls(field('Source', I.iso), field('Activity (GBq)', I.A, '1 Ci = 37 GBq'), field('Distance to the person (m)', I.d), field('Shield', I.mat), field('Shield thickness (mm)', I.t), field('Time there (h)', I.hrs)),
+    fig, out, h4('Each half-value layer halves the dose rate'), ch.node,
+    note('Dose rate = Γ × activity ÷ distance², then halved for every half-value layer of shield. Γ and HVL values are approximate broad-beam figures for planning only: a qualified radiation protection adviser sets controlled areas from measured dose rates, and scatter around shields is not included. Time, distance and shielding: keep all three in your favour.'));
+}
+function decayCard() {
+  const st = state('rad.decay', { iso: 'ir192', half: ISO.ir192.half, A0: 3700, t: 60, tu: 'd' });
+  const I = { iso: sel(st.iso, [...Object.entries(ISO).map(([k, s]) => [k, s.name]), ['own', 'Your own half-life']]), half: num(st.half, { min: 0.0001 }), A0: num(st.A0, { min: 0.0001 }), t: num(st.t, { min: 0 }), tu: sel(st.tu, [['d', 'days'], ['y', 'years']]) };
+  I.iso.addEventListener('change', () => { if (ISO[I.iso.value]) { st.half = +ISO[I.iso.value].half.toFixed(2); I.half.value = st.half; store.set('rad.decay', st); render(); } });
+  const out = el('div'), fig = figBox(), ch = chartBox();
+  // a fixed shuffle so the same atoms stay decayed as time moves on
+  const ORDER = Array.from({ length: 100 }, (_, i) => i); { let s = 7; for (let i = 99; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [ORDER[i], ORDER[j]] = [ORDER[j], ORDER[i]]; } }
+  function render() {
+    const td = st.t * (st.tu === 'y' ? 365.25 : 1), n = td / st.half, f = 0.5 ** n, A = st.A0 * f;
+    out.replaceChildren(tiles(tile('Activity now', A >= 1 ? fmt(A, A >= 100 ? 0 : 1) : fmt(A * 1000, 1), A >= 1 ? 'GBq' : 'MBq', `${fmt(A / 37, 2)} Ci`), tile('Left', f >= 0.01 ? fmt(f * 100, 1) : f.toExponential(1), '%', `${fmt(n, 2)} half-lives`), tile('Half-life', fDays(st.half)), tile('Down to 10%', fDays(st.half * 3.32), '', 'and to 1% in ' + fDays(st.half * 6.64))));
+    const k = [title(16, 18, `Radioactive decay after ${fDays(td)}`)], left = Math.round(f * 100), dead = new Set(ORDER.slice(0, 100 - left));
+    for (let i = 0; i < 100; i++) { const x = 34 + (i % 20) * 14, y = 44 + Math.floor(i / 20) * 14; k.push(sv('circle', { cx: x, cy: y, r: 5, fill: dead.has(i) ? '#3a414c' : '#ffd400', stroke: dead.has(i) ? '#4b5462' : '#b89a00' })); }
+    k.push(T(34 - 5, 128, `${left} of 100 atoms still radioactive`, { a: 'start', c: INK, s: 11 }), T(34 - 5, 144, 'each one decays at random; half go every half-life', { a: 'start', s: 10 }), ii(320, 48, 'halflife'));
+    // half-life staircase
+    const bx = 350, by = 130, bw = 210, bh = 80; k.push(ln(bx, by, bx + bw, by, { c: '#5b6676' }), ln(bx, by, bx, by - bh, { c: '#5b6676' }));
+    for (let i = 0; i < 5; i++) { const hgt = bh * 0.5 ** i; k.push(sv('rect', { x: bx + 4 + i * 41, y: by - hgt, width: 34, height: hgt, rx: 2, fill: '#ffd400', 'fill-opacity': 0.35 + (n >= i && n < i + 1 ? 0.5 : 0), stroke: n >= i && n < i + 1 ? INK : 'none' }), T(bx + 21 + i * 41, by + 14, `${i}`, { s: 10 }), T(bx + 21 + i * 41, by - hgt - 4, `${100 / 2 ** i}%`, { s: 9.5 })); }
+    k.push(T(bx + bw / 2, by + 28, 'half-lives', { s: 10 }), ii(bx + bw + 12, by - bh + 8, 'activity'));
+    fig.replaceChildren(mk(600, 164, 'Radioactive decay dots and half-life steps', k));
+    const tmax = Math.max(5 * st.half, td * 1.2), ys = st.half >= 730 || st.tu === 'y', sc = ys ? 365.25 : 1, ts = Array.from({ length: 80 }, (_, i) => tmax * i / 79);
+    lineChart(ch.svg, [{ label: 'Activity', pts: ts.map(t => [t / sc, st.A0 * 0.5 ** (t / st.half)]), fill: true }], { xlab: `Time (${ys ? 'years' : 'days'})`, ylab: 'Activity (GBq)', unit: 'GBq', ylo: 0, H: 190, marks: [1, 2, 3, 4].filter(i => i * st.half <= tmax).map(i => ({ x: i * st.half / sc, label: `${i} T½` })), points: [{ x: td / sc, y: A, label: 'now' }] });
+  }
+  bind('rad.decay', st, I, render); render();
+  return card('Radioactive decay', 'activity left after a time', controls(field('Isotope', I.iso), field('Half-life (days)', I.half), field('Activity at the start (GBq)', I.A0), field('Time since', I.t), field('Unit', I.tu)), fig, out, h4('Activity over time'), ch.node,
+    note('A = A₀ × ½^(t / T½). Industrial radiography sources such as Ir-192 are replaced every few months as they weaken; long-lived sources (Cs-137, Am-241) stay hazardous for decades and must go back to the supplier or a licensed disposal route.'));
+}
+const DOSES = [[0.1, 'eating a banana'], [5, 'dental X-ray'], [14, 'chest X-ray'], [40, 'long-haul flight'], [1000, 'public limit /yr'], [2700, 'UK background /yr'], [6600, 'CT scan (chest)'], [20000, 'worker limit /yr'], [1e6, 'radiation sickness']];
+function doseCard() {
+  const st = state('rad.dose', { rate: 2, hrs: 8, days: 1 });
+  const I = { rate: num(st.rate, { min: 0 }), hrs: num(st.hrs, { min: 0 }), days: num(st.days, { min: 0 }) };
+  const out = el('div'), fig = figBox();
+  function render() {
+    const D = st.rate * st.hrs * st.days; // µSv
+    out.replaceChildren(tiles(tile('Your dose', ...fDose(D), `${st.rate} µSv/h × ${st.hrs} h × ${st.days} days`), tile('Share of the public limit', fmt(D / 1000 * 100, D < 10 ? 2 : 0), '%', '1 mSv a year from work activities'), tile('Share of the worker limit', fmt(D / 20000 * 100, D < 200 ? 2 : 1), '%', '20 mSv a year (classified workers)'), tile('Like', D < 1 ? 'less than a day of background' : `${fmt(D / (2700 / 365), 1)} days`, D < 1 ? '' : '', 'of UK natural background')));
+    const k = [title(16, 18, 'Your dose on a scale of everyday doses (log)')], X = u => 30 + (Math.log10(Math.max(u, 0.01)) + 2) / 9 * 540, y = 116;
+    const gi = 'dz' + (++gid); k.push(sv('defs', {}, sv('linearGradient', { id: gi, x1: 0, x2: 1, y1: 0, y2: 0 }, sv('stop', { offset: '0%', 'stop-color': GREEN, 'stop-opacity': 0.5 }), sv('stop', { offset: '55%', 'stop-color': AMBER, 'stop-opacity': 0.5 }), sv('stop', { offset: '100%', 'stop-color': RED, 'stop-opacity': 0.6 }))));
+    k.push(sv('rect', { x: 30, y, width: 540, height: 12, rx: 6, fill: `url(#${gi})` }));
+    for (let e = -2; e <= 7; e++) k.push(ln(X(10 ** e), y + 12, X(10 ** e), y + 16, { c: '#5b6676' }), T(X(10 ** e), y + 27, e < 3 ? `${10 ** e >= 1 ? 10 ** e : (10 ** e).toString()} µSv` : e < 6 ? `${10 ** (e - 3)} mSv` : `${10 ** (e - 6)} Sv`, { s: 9.5 }));
+    DOSES.forEach(([u, t], i) => { const x = X(u), lane = -1 - (i % 4), ly = y + lane * 17 - 2; k.push(ln(x, ly + 3, x, y, { c: '#7d8a9c', d: '1 2' }), sv('circle', { cx: x, cy: y + 6, r: 2.5, fill: INK }), T(x, ly, t, { s: 9.5, c: '#c4ccd6' })); });
+    const xd = X(D); k.push(sv('polygon', { points: `${xd},${y + 14} ${xd - 7},${y + 44} ${xd + 7},${y + 44}`, fill: '#ffd400' }), T(Math.min(Math.max(xd, 60), 540), y + 60, `you: ${fDose(D).join(' ')}`, { c: '#ffd400', w: 700 }), ii(584 - 14, y + 6, 'sievert'));
+    fig.replaceChildren(mk(600, 188, 'Dose comparison scale', k));
+  }
+  bind('rad.dose', st, I, render); render();
+  return card('Dose and what it compares with', 'dose rate × time against everyday doses', controls(field('Dose rate (µSv/h)', I.rate, 'from a survey meter or the shielding card'), field('Hours per day', I.hrs), field('Days', I.days)), fig, out,
+    note('Typical published values (UK Health Security Agency); medical doses vary with the machine and the patient. Dose limits do not apply to medical exposure or natural background. Keep doses as low as reasonably practicable (ALARP) even below the limits.'));
+}
+function penetrationCard() {
+  const k = [title(16, 18, 'How far each type of radiation gets')], rows = [['ralpha', 'α alpha', RED, 200], ['rbeta', 'β beta', BLUE, 300], ['rgamma', 'γ gamma, X-ray', VIOLET, null], ['rneutron', 'n neutron', GREEN, 508]];
+  const bars = [[196, 6, '#e8e2d0', 'paper'], [294, 12, '#aab6c6', 'aluminium, a few mm'], [390, 24, '#7c8794', 'lead, several cm'], [490, 44, '#a69d8a', 'concrete or water']];
+  for (const [x, w, c] of bars) k.push(sv('rect', { x, y: 42, width: w, height: 158, fill: c, 'fill-opacity': 0.75, rx: 2 }));
+  rows.forEach(([key, lab, c, stop], i) => {
+    const y = 58 + i * 40; k.push(sv('circle', { cx: 32, cy: y, r: 6, fill: c }), T(44, y + 4, lab, { a: 'start', c: INK, s: 11 }), ii(140, y - 10, key));
+    if (stop) { k.push(sv('path', { d: Array.from({ length: Math.floor((stop - 150) / 10) }, (_, j) => `${j ? 'L' : 'M'}${150 + j * 10} ${y + (j % 2 ? -4 : 4)}`).join(' '), fill: 'none', stroke: c, 'stroke-width': 2 }), sv('circle', { cx: stop - 4, cy: y, r: 3, fill: c })); }
+    else { k.push(ln(150, y, 390, y, { c, w: 3.5 }), ln(414, y, 490, y, { c, w: 1.8, d: null }), ln(534, y, 584, y, { c, w: 0.9, d: '3 3' }), head(560, y, 584, y, c, 6), T(452, y - 6, 'weaker', { s: 9.5, c }), T(560, y - 6, 'trace', { s: 9.5, c })); }
+  });
+  for (const [x, w, , t] of bars) k.push(T(x + w / 2, 214, t, { s: 9.5 }));
+  const fig = figBox(); fig.append(mk(600, 222, 'Penetration of alpha, beta, gamma and neutron radiation', k));
+  return card('Alpha, beta, gamma and neutrons', 'what stops each one', fig,
+    table(['Radiation', 'What it is', 'Stopped by', 'Main hazard'], [['Alpha (α)', 'helium nucleus, slow and heavy', 'paper or the outer skin', 'inside the body: breathed in or swallowed'], ['Beta (β)', 'fast electron', 'a few mm of aluminium or plastic (then low-Z first to limit X-rays)', 'skin and eyes; inside the body'], ['Gamma (γ) and X-rays', 'high-energy photons', 'never fully: reduced by lead, tungsten, steel, concrete', 'whole body from outside'], ['Neutron (n)', 'uncharged particle from reactors and some sources', 'water, polyethylene, concrete (hydrogen slows them)', 'whole body; makes materials radioactive']]),
+    note('Gamma rays and X-rays are the same kind of radiation as light, just much more energetic: X-rays come from electrons hitting a target in an X-ray tube, gamma rays from the nucleus of a radioactive atom.'));
+}
+function isoTableCard() { return card('Common gamma sources', 'half-life, energy, dose-rate constant and half-value layers', table(['Isotope', 'Half-life', 'Gamma energy', 'mSv/h per GBq at 1 m', 'HVL lead', 'HVL steel', 'HVL concrete', 'Used for'], Object.values(ISO).map(s => [s.name, fDays(s.half), s.e, s.g, `${s.hvl.lead} mm`, `${s.hvl.steel} mm`, `${s.hvl.concrete} mm`, s.use])), note('Approximate broad-beam values for planning; tenth-value layer TVL ≈ 3.3 × HVL. Use the source certificate and measured dose rates.')); }
+// =====================================================================
 // RADIO AND TELEMETRY
 // =====================================================================
 const dBm2mW = d => 10 ** (d / 10), mW2dBm = m => 10 * Math.log10(m);
@@ -348,10 +508,29 @@ const LINKS = {
   vid58: { name: '5.8 GHz analogue video', f: 5800, tx: 25.4, gt: 2, gr: 8, loss: 1, sens: -90 },
   wifi: { name: 'Wi-Fi 2.4 GHz', f: 2437, tx: 20, gt: 2, gr: 2, loss: 2, sens: -80 },
 };
+function budgetSvg(st, L, pr) {
+  const steps = [['Transmitter', st.tx, 1], ['Tx antenna', st.gt], ['Cable', -st.loss / 2], ['Path loss', -L], ['Rx antenna', st.gr], ['Cable', -st.loss / 2], ['Received', pr, 1]];
+  let run = 0; const vals = steps.map(([n, v, abs]) => { const from = abs ? null : run; run = abs ? v : run + v; return [n, v, abs, from, run]; });
+  const all = vals.flatMap(v => [v[4], v[3] ?? v[4]]).concat([st.sens, 0]), vmax = Math.max(...all) + 6, vmin = Math.min(...all) - 8, Y = v => 42 + (vmax - v) / (vmax - vmin) * 150;
+  const k = [title(16, 18, 'Link budget: where the signal goes (dBm)')], x0 = 70, cw = 70;
+  for (let v = Math.ceil(vmin / 20) * 20; v <= vmax; v += 20) k.push(ln(x0 - 6, Y(v), 580, Y(v), { c: '#2a2e35' }), T(x0 - 10, Y(v) + 4, `${v}`, { a: 'end', s: 10 }));
+  k.push(ln(x0 - 6, Y(st.sens), 580, Y(st.sens), { c: AMBER, d: '5 4', w: 1.3 }), T(x0 + 2, Y(st.sens) - 5, `receiver sensitivity ${st.sens} dBm`, { a: 'start', s: 10, c: AMBER }));
+  vals.forEach(([n, v, abs, from, to], i) => {
+    const x = x0 + 8 + i * cw, y1 = abs ? 0 : Y(Math.max(from, to)), y2 = abs ? 0 : Y(Math.min(from, to)), top = Math.min(y1, y2), hh = Math.max(2, Math.abs(y2 - y1));
+    const col = abs ? (i === 0 ? '#ffe28a' : (pr - st.sens >= st.margin ? GREEN : pr >= st.sens ? AMBER : RED)) : v >= 0 ? GREEN : RED;
+    k.push(sv('rect', { x, y: abs ? Y(Math.max(to, 0)) : top, width: cw - 18, height: abs ? Math.max(2, Y(Math.min(to, 0)) - Y(Math.max(to, 0))) : hh, rx: 3, fill: col, 'fill-opacity': abs ? 0.75 : 0.55 }));
+    if (i < vals.length - 1) k.push(ln(x + cw - 18, Y(to), x + cw, Y(to), { c: '#7d8a9c', d: '2 2' }));
+    const lab = abs ? `${fmt(to, 0)}` : `${v >= 0 ? '+' : '−'}${fmt(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)}`, ly = abs ? (to >= 0 ? Y(to) - 5 : Y(to) + 13) : top - 5;
+    k.push(T(x + (cw - 18) / 2, ly, lab, { c: INK, s: 10.5, w: 600 }), T(x + (cw - 18) / 2, 210, n, { s: 10 }));
+  });
+  const xr = x0 + 8 + 6 * cw + cw - 10; if (pr > st.sens) k.push(dimL(xr, Y(pr), xr, Y(st.sens), `${fmt(pr - st.sens, 0)} dB`, { lx: xr + 4, ly: (Y(pr) + Y(st.sens)) / 2 + 4, a: 'start', s: 10 }));
+  k.push(ii(x0 + 8 + 3 * cw + cw - 10, Y(vals[3][3]) + 14, 'linkbudget'));
+  return mk(600, 222, 'Link budget waterfall', k);
+}
 function linkCard() {
   const st = state('rad.link', Object.assign({ preset: 'elrs24', d: 2, h1: 1.5, h2: 50, margin: 10 }, LINKS.elrs24));
   const I = { f: num(st.f, { min: 1 }), tx: num(st.tx), gt: num(st.gt), gr: num(st.gr), loss: num(st.loss, { min: 0 }), sens: num(st.sens), d: num(st.d, { min: 0.001 }), h1: num(st.h1, { min: 0 }), h2: num(st.h2, { min: 0 }), margin: num(st.margin, { min: 0 }) };
-  const out = el('div'), fig = figBox(), ch = chartBox();
+  const out = el('div'), fig = figBox(), ch = chartBox(), wf = figBox();
   function render() {
     const eirp = st.tx + st.gt - st.loss / 2, L = fspl(st.d, st.f), pr = eirp - L + st.gr - st.loss / 2, m = pr - st.sens, budget = st.tx + st.gt + st.gr - st.loss - st.sens - st.margin, dmax = 10 ** ((budget - 20 * Math.log10(st.f) - 32.44) / 20);
     const fG = st.f / 1000, r1 = 8.657 * Math.sqrt(st.d / fG), bulgeM = st.d * st.d / 67.97, losMid = (st.h1 + st.h2) / 2 - bulgeM, clear = losMid / r1, horiz = 4.12 * (Math.sqrt(st.h1) + Math.sqrt(st.h2));
@@ -371,6 +550,7 @@ function linkCard() {
     k.push(dimL(xm + 4, ym, xm + 4, ym - rpx, `r₁ ${fmt(r1, 1)} m`, { lx: xm + 10, ly: ym - rpx / 2 }), T(xm, bulgeY(xm) + 16, `Earth bulge ${fmt(bulgeM, 1)} m`, { s: 10, c: INK }));
     k.push(ii(x0 + 16, a1 - 4, 'antenna'), ii(x0 + (x1 - x0) * 0.3, a1 + (a2 - a1) * 0.3 - 0.917 * rpx - 12, 'fresnel'), ii(xm + 78, bulgeY(xm) + 12, 'earthbulge'), ii(x1 - 16, a2 - 4, 'rxsens'));
     fig.replaceChildren(mk(600, 256, 'Radio link line of sight and Fresnel zone', k));
+    wf.replaceChildren(budgetSvg(st, L, pr));
     const ds = Array.from({ length: 50 }, (_, i) => 0.05 * (Math.max(dmax * 3, st.d * 2) / 0.05) ** (i / 49));
     lineChart(ch.svg, [{ label: 'Received', pts: ds.map(d => [d, eirp - fspl(d, st.f) + st.gr - st.loss / 2]) }], { xlab: 'Distance (km, log scale)', ylab: 'Received (dBm)', unit: 'dBm', logx: true, xticks: [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100], H: 200, hlines: [{ y: st.sens, label: 'sensitivity' }, { y: st.sens + st.margin, label: 'with margin', color: AMBER }], points: [{ x: st.d, y: pr, label: 'you' }] });
   }
@@ -378,7 +558,7 @@ function linkCard() {
   return card('Radio link budget', 'range, margin, Fresnel zone and horizon', presetRow('rad.link', st, I, LINKS, render),
     controls(field('Frequency (MHz)', I.f), field('Transmit power (dBm)', I.tx, '20 dBm = 100 mW'), field('Transmit antenna (dBi)', I.gt), field('Receive antenna (dBi)', I.gr), field('Cable and connector loss (dB)', I.loss, 'both ends'), field('Receiver sensitivity (dBm)', I.sens, 'data sheet, at your data rate'),
       field('Distance (km)', I.d), field('Antenna height, ground (m)', I.h1), field('Antenna height, craft (m)', I.h2), field('Margin wanted (dB)', I.margin, '10–20 for reliable links')),
-    fig, out, h4('Received power against distance'), ch.node,
+    fig, out, wf, h4('Received power against distance'), ch.node,
     note('Free-space loss = 20·log₁₀(d km) + 20·log₁₀(f MHz) + 32.44 dB. Every 6 dB of extra margin doubles the free-space range. Ground, trees, bodies and antenna nulls add loss, so keep a healthy margin and check the legal power limit for your band and country.'));
 }
 function dbmCard() {
@@ -425,7 +605,8 @@ function luxTableCard() { return card('Suggested light levels', 'maintained illu
 $('#view-spectrum').replaceChildren(grid(col(spectrumCard()), col(bandsCard())));
 $('#view-light').replaceChildren(grid(col(beamCard(), colourCard()), col(roomCard(), refractCard(), luxTableCard())));
 $('#view-infrared').replaceChildren(grid(col(thermalCard(), irHeaterCard()), col(irThermoCard(), emissCard())));
+$('#view-gamma').replaceChildren(grid(col(shieldCard(), doseCard()), col(penetrationCard(), decayCard(), isoTableCard())));
 $('#view-uv').replaceChildren(grid(col(uvCureCard()), col(uvSafetyCard(), germCard(), uvTableCard())));
 $('#view-radio').replaceChildren(grid(col(linkCard()), col(dbmCard(), antennaCard(), rbandsCard())));
-window.CMS.radiation = { planck, wien, fspl, kRGB, refCards: () => [bandsCard(), emissCard(), uvTableCard(), luxTableCard(), rbandsCard()] };
+window.CMS.radiation = { planck, wien, fspl, kRGB, doseRate, refCards: () => [bandsCard(), emissCard(), uvTableCard(), isoTableCard(), luxTableCard(), rbandsCard()] };
 })();

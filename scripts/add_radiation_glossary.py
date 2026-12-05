@@ -72,6 +72,33 @@ Dipole | | Radio | Antenna of two quarter-wave elements fed in the centre; 2.15 
 Patch antenna | | Radio | Flat directional antenna with moderate gain (6–9 dBi), common on ground stations and goggles.
 Multipath | | Radio | Signals arriving by several reflected paths that add and cancel, causing fades and video break-up.
 Duty cycle limit | | Radio | Regulatory limit on the share of time a device may transmit in a band, e.g. 1% at 868 MHz in Europe.
+Becquerel | Bq | Ionising | Activity: one radioactive decay per second. Sources are rated in GBq or TBq.
+Curie | Ci | Ionising | Older unit of activity: 1 Ci = 37 GBq.
+Gray | Gy | Ionising | Absorbed dose: one joule of radiation energy absorbed per kilogram.
+Sievert | Sv | Ionising | Dose weighted for the radiation type and the organs exposed; usually mSv or µSv.
+Dose rate | | Ionising | Dose per unit time, e.g. µSv/h, measured with a survey meter.
+Half-life | T½ | Ionising | Time for half of the radioactive atoms in a source to decay.
+Half-value layer | HVL | Ionising | Thickness of a material that halves the gamma or X-ray dose rate.
+Tenth-value layer | TVL | Ionising | Thickness that cuts the dose rate to a tenth; about 3.3 HVL.
+Gamma constant | Γ | Ionising | Dose rate at 1 m from a source per unit activity, e.g. mSv/h per GBq.
+Build-up factor | | Ionising | Correction for scattered radiation that makes broad-beam shielding less effective than narrow-beam figures suggest.
+Alpha particle | α | Ionising | Helium nucleus; stopped by paper or skin, hazardous inside the body.
+Beta particle | β | Ionising | Fast electron from a nucleus; stopped by a few mm of aluminium or plastic.
+Gamma ray | γ | Ionising | High-energy photon from a nucleus; reduced, never fully stopped, by dense shielding.
+Neutron | n | Ionising | Uncharged particle; slowed by hydrogen-rich materials such as water and polyethylene.
+Bremsstrahlung | | Ionising | X-rays made when fast electrons are slowed in matter, as in an X-ray tube or when betas hit lead.
+Compton scattering | | Ionising | Main way medium-energy gamma rays lose energy: they bounce off electrons and change direction.
+Photoelectric effect | | Ionising | A photon is absorbed by an atom, ejecting an electron; dominant at low energies in heavy elements.
+Industrial radiography | | Ionising | Imaging the inside of welds, castings and assemblies with X-rays or gamma rays on film or a digital detector.
+Controlled area | | Ionising | Area where special procedures are needed to limit dose; under UK IRR17 typically where the dose rate can exceed 7.5 µSv/h.
+Supervised area | | Ionising | Area kept under review where doses could exceed public levels but do not need a controlled area.
+RPA | Radiation protection adviser | Ionising | Qualified expert an employer consults on radiation safety (UK IRR17).
+RPS | Radiation protection supervisor | Ionising | Person appointed on site to make sure the local rules are followed.
+Dosimeter | | Ionising | Badge or electronic device worn to record a person's dose.
+Survey meter | | Ionising | Hand-held instrument that shows the dose rate; used to check sources and boundaries.
+ALARP | As low as reasonably practicable | Ionising | Principle that doses are kept as low as reasonably practicable, not just under the limits.
+Contamination | | Ionising | Radioactive material where it should not be (on surfaces, skin or inside the body), unlike external irradiation.
+Time, distance, shielding | | Ionising | The three ways to cut external dose: spend less time, stand further away, put dense material in between.
 '''
 p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'glossary.json')
 d = json.load(open(p))
