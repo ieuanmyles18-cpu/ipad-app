@@ -406,7 +406,7 @@ function stealthCard() {
 const col = (...k) => el('div', { class: 'tk-col' }, ...k);
 // ---------- "Your wing" card for Wings, lift & drag: edits the same shared wing ----------
 function wingCard() {
-  const I = wingInputs(), out = el('div'), fig = el('div', { class: 'chart-wrap aero-wrap' }), leg = el('div', { class: 'legend th-legend' });
+  const I = wingInputs(), out = el('div'), fig = el('div', { class: 'chart-wrap aero-wrap' }), front = el('div', { class: 'chart-wrap aero-wrap sh-front' }), leg = el('div', { class: 'legend th-legend' });
   function render() {
     const r = wingCalc(), ft2 = r.S * 10.7639;
     out.replaceChildren(tiles(tile('Wing area', fmt(r.S, r.S < 10 ? 3 : 2), 'm²', `${fmt(ft2, 2)} ft²`), tile('Aspect ratio', fmt(r.AR, 2), '', 'b²/S'), tile('Taper (tip / root)', fmt(r.lam, 2), '', `tip chord ${fmt(r.ct * 1000, 0)} mm`),
@@ -422,13 +422,14 @@ function wingCard() {
         const [q1x, q1y] = qc([0, le[0][1] + 0.25 * (te[0][1] - le[0][1])]), [q2x, q2y] = qc([le[tip][0], le[tip][1] + 0.25 * (te[tip][1] - le[tip][1])]);
         return [sv('line', { x1: q1x, y1: q1y, x2: q2x, y2: q2y, stroke: '#fbb315', 'stroke-width': 1.5, 'stroke-dasharray': '7 5' }), sv('line', { x1: 2 * 300 - q1x, y1: q1y, x2: 2 * 300 - q2x, y2: q2y, stroke: '#fbb315', 'stroke-width': 1.5, 'stroke-dasharray': '7 5' }),
           sv('line', { x1: a1, y1: b1, x2: a2, y2: b2, stroke: '#5fd38d', 'stroke-width': 3, 'stroke-linecap': 'round' }), sv('circle', { cx: a3, cy: b3, r: 5, fill: '#5fd38d', stroke: 'var(--surface-1)', 'stroke-width': 2 })]; } }));
-    if (first) fig.classList.add('animate');
+    front.replaceChildren(frontView({ pos: wing.pos, dih: +wing.dih, style: wing.style, W: 600, H: 150, span: 480, tailKind: wing.tail, tipKind: wing.tip, fuselage: fus }));
+    if (first) { fig.classList.add('animate'); front.classList.add('animate'); }
     leg.replaceChildren(el('span', {}, el('i', { class: 'swatch', style: 'border-color:#5fd38d' }), `MAC ${fmt(r.mac * 1000, 0)} mm`), el('span', {}, el('i', { class: 'swatch dot', style: 'background:#5fd38d' }), '25% MAC: typical CG and aerodynamic centre'), el('span', {}, el('i', { class: 'swatch', style: 'border-color:#fbb315;border-top-style:dashed' }), 'quarter-chord line'));
   }
   wireWing(I, render); render();
   delete I.type;
   return card('Your wing', 'shared with Shapes & layout', planformStrip(), pickRow('Tail', 'tail', TAILS), pickRow('Wing tips', 'tip', TIPS), controls(field('Span (m)', I.b, 'tip to tip'), field('Root chord (m)', I.cr), field('Taper ratio', I.lam), field('Leading-edge sweep (°)', I.sw), field('Aerofoil', I.af), field('Washout (°)', I.twist, 'tip nose-down twist')),
-    fig, leg, out, note('One wing for the whole app: planform, tail and tips picked here or in Shapes & layout carry through; lift and drag, the lift curve, stall, V–n and climb use it when "Use my wing" is ticked; Systems › Mass & balance can take its MAC.'));
+    fig, leg, front, out, note('One wing for the whole app: planform, tail and tips picked here or in Shapes & layout carry through; lift and drag, the lift curve, stall, V–n and climb use it when "Use my wing" is ticked; Systems › Mass & balance can take its MAC.'));
 }
 window.CMS.wing = { TYPES, AF, get: () => wing, calc: wingCalc, set: setWing, on: f => subs.add(f), card: wingCard };
 
