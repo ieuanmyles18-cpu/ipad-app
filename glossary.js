@@ -3,8 +3,8 @@
 (() => {
 const { el, store, showTip, hideTip } = window.CMS;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const VIEW = { composite: 'glc', mechanical: 'glm', electrical: 'gle', aero: 'gla', systems: 'gls' };
-const SEC_NAME = { composite: 'Composite', mechanical: 'Mechanical', electrical: 'Electrical', aero: 'Aerodynamics', systems: 'Systems', general: 'General engineering & quality' };
+const VIEW = { composite: 'glc', mechanical: 'glm', electrical: 'gle', aero: 'gla', systems: 'gls', energy: 'gln' };
+const SEC_NAME = { composite: 'Composite', mechanical: 'Mechanical', electrical: 'Electrical', aero: 'Aerodynamics', systems: 'Systems', energy: 'Energy', general: 'General engineering & quality' };
 let TERMS = [], BASE = [];
 
 const modeNow = () => Object.keys(VIEW).find(m => $(`.modes [data-mode=${m}]`)?.getAttribute('aria-pressed') === 'true' || $(`.modes [data-mode=${m}]`)?.getAttribute('aria-selected') === 'true')

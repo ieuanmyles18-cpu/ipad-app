@@ -839,5 +839,5 @@ function sysDiagramCard() {
   draw();
   return card('System diagrams', 'how the parts connect: tap ⓘ on any block', chips(st, 'k', Object.entries(SYSDIA).map(([k, d]) => [k, d.name]), draw), wrap, nt);
 }
-window.CMS.systems = { CHEM, FUELS, ENGINES, packCalc, refCards: () => [sysDiagramCard(), cellTableCard(), fuelTableCard(), engineTableCard(), crrTableCard()] };
+window.CMS.systems = { CHEM, FUELS, ENGINES, packCalc, rowsEditor, refCards: () => [sysDiagramCard(), cellTableCard(), fuelTableCard(), engineTableCard(), crrTableCard()] };
 })();

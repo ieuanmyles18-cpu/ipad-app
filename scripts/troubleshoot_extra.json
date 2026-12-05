@@ -831,6 +831,311 @@
     "compare peak current with the ESC rating",
     "check connectors"
    ]
+  },
+  {
+   "sec": "energy",
+   "area": "Wind",
+   "problem": "Wind turbine produces less than expected",
+   "causes": [
+    "the site is less windy than assumed (wind maps overestimate sheltered sites)",
+    "turbulence from nearby trees or buildings",
+    "tower too low",
+    "blade damage, dirt or ice",
+    "controller or inverter limiting output",
+    "yaw not following the wind"
+   ],
+   "fixes": [
+    "compare output with measured wind at hub height",
+    "raise the tower or move the turbine clear of obstacles",
+    "inspect and clean the blades",
+    "check controller settings and fault logs",
+    "check the yaw bearing and tail vane"
+   ],
+   "flow": [
+    [
+     "Is the measured hub-height wind speed lower than the design figure?",
+     "The site is the cause: estimates were too high; consider a taller tower"
+    ],
+    [
+     "Are there trees or buildings within about 150 m that rise near rotor height?",
+     "Turbulence: move or raise the turbine",
+     "windshear"
+    ],
+    [
+     "Is there damage, dirt or ice on the blades?",
+     "Clean or repair the blades",
+     "wblade"
+    ],
+    [
+     "Does the inverter or controller log faults or limiting?",
+     "Fix the fault or setting: check voltage limits and the dump load",
+     "nacelle"
+    ]
+   ]
+  },
+  {
+   "sec": "energy",
+   "area": "Wind",
+   "problem": "Wind turbine noisy or vibrating",
+   "causes": [
+    "rotor out of balance (blade damage, ice, lost balance weight)",
+    "loose tower bolts or guys",
+    "worn bearings or gearbox",
+    "blade pitch differs between blades",
+    "tower resonance at some speeds"
+   ],
+   "fixes": [
+    "stop the turbine and inspect the blades",
+    "check bolt torques and guy tension",
+    "check bearings and gearbox oil",
+    "have the pitch and balance checked",
+    "avoid running at the resonant speed (controller setting)"
+   ],
+   "flow": [
+    [
+     "Did the noise start after ice, a storm or a strike?",
+     "Stop and inspect the blades for damage",
+     "wblade"
+    ],
+    [
+     "Are tower bolts or guy wires loose?",
+     "Re-torque and re-tension to the maker's values",
+     "wtower"
+    ],
+    [
+     "Is there rumbling or rising temperature at the nacelle?",
+     "Bearing or gearbox wear: service before it fails",
+     "nacelle"
+    ]
+   ]
+  },
+  {
+   "sec": "energy",
+   "area": "Hydro",
+   "problem": "Hydro output falling",
+   "causes": [
+    "blocked intake screen",
+    "air entering the penstock (forebay level too low)",
+    "worn nozzle or runner from grit",
+    "less water in the stream",
+    "partly closed or failed valve",
+    "pipe scaling or leaks"
+   ],
+   "fixes": [
+    "clean the intake screen",
+    "keep the forebay full; check the air vent",
+    "inspect the nozzle and runner",
+    "compare with the flow record",
+    "check valves and the static and running pressure at the turbine"
+   ],
+   "flow": [
+    [
+     "Is the intake screen blocked with leaves or debris?",
+     "Clear the screen; consider a self-cleaning screen",
+     "intake"
+    ],
+    [
+     "Is the forebay level falling below the pipe inlet when running?",
+     "Air is being drawn in: reduce the flow setting or deepen the forebay",
+     "intake"
+    ],
+    [
+     "Is the running pressure at the turbine lower than usual for the same flow?",
+     "Extra pipe loss: look for a closed valve, blockage or leak",
+     "headloss"
+    ],
+    [
+     "Is the stream flow lower than usual?",
+     "Normal in dry weather: reduce the nozzle or run one turbine",
+     "weir"
+    ]
+   ]
+  },
+  {
+   "sec": "energy",
+   "area": "Hydro",
+   "problem": "Penstock pressure surge or burst",
+   "causes": [
+    "valve or nozzle closed too quickly",
+    "air trapped in the pipe",
+    "pipe rating too low for surge",
+    "loss of load with no deflector or dump load"
+   ],
+   "fixes": [
+    "slow down valve closure (more than 2L/a seconds)",
+    "fill slowly from the bottom and vent air",
+    "check the pipe pressure class against head plus surge",
+    "fit a jet deflector or dump load"
+   ],
+   "flow": [
+    [
+     "Did it happen when a valve was closed?",
+     "Close more slowly than 2 × length ÷ wave speed",
+     "penstock"
+    ],
+    [
+     "Did the generator lose its load suddenly?",
+     "Fit a jet deflector or dump-load controller",
+     "powerhouse"
+    ],
+    [
+     "Was the pipe filled quickly?",
+     "Fill slowly and vent air at the high points",
+     "penstock"
+    ]
+   ]
+  },
+  {
+   "sec": "energy",
+   "area": "Solar",
+   "problem": "Solar output lower than expected",
+   "causes": [
+    "shading (trees, chimneys, new buildings)",
+    "dirty panels",
+    "inverter clipping or fault",
+    "string fault or blown fuse",
+    "high panel temperature",
+    "expectations from the wrong yield figure"
+   ],
+   "fixes": [
+    "check for shade at different times of day",
+    "clean the panels",
+    "read the inverter log and string currents",
+    "test string voltages and fuses",
+    "improve ventilation behind the panels",
+    "compare with PVGIS for the site and month"
+   ],
+   "flow": [
+    [
+     "Is one string producing much less than the others?",
+     "String fault: check connectors, fuses and look for a damaged panel",
+     "pvstring"
+    ],
+    [
+     "Is there new or seasonal shade on the panels?",
+     "Trim trees or add optimisers",
+     "sunpath"
+    ],
+    [
+     "Does the inverter show faults or flatten off at midday?",
+     "Inverter fault or clipping: check its rating and log",
+     "inverter"
+    ],
+    [
+     "Are the panels visibly dirty?",
+     "Clean with water and a soft brush",
+     "pvpanel"
+    ]
+   ]
+  },
+  {
+   "sec": "energy",
+   "area": "Solar",
+   "problem": "Inverter trips on earth fault or insulation",
+   "causes": [
+    "damaged cable insulation or connector",
+    "water in a junction box or connector",
+    "damaged panel backsheet",
+    "wrong earthing"
+   ],
+   "fixes": [
+    "isolate and test insulation resistance string by string",
+    "dry and reseal connectors and boxes",
+    "replace the damaged panel",
+    "check earthing to the installation instructions"
+   ],
+   "flow": [
+    [
+     "Does it trip mainly on damp mornings?",
+     "Moisture: look for wet connectors and junction boxes",
+     "pvstring"
+    ],
+    [
+     "Does one string read low insulation resistance?",
+     "Find the fault on that string: connectors, cable, panels",
+     "pvstring"
+    ],
+    [
+     "Is a panel visibly damaged?",
+     "Replace the panel",
+     "pvpanel"
+    ]
+   ]
+  },
+  {
+   "sec": "energy",
+   "area": "Storage",
+   "problem": "Battery runs flat too soon",
+   "causes": [
+    "capacity lost with age or heat",
+    "loads larger than planned",
+    "not fully charging (settings or too little surplus)",
+    "cell imbalance (BMS limiting)",
+    "depth-of-discharge limit set conservatively"
+   ],
+   "fixes": [
+    "check the state of health in the BMS",
+    "measure the real daily use",
+    "check charge settings against the battery data",
+    "let the BMS balance or have it serviced",
+    "review the discharge limit"
+   ],
+   "flow": [
+    [
+     "Has the daily use grown (new loads, heating)?",
+     "Reduce the loads or add capacity",
+     "loads"
+    ],
+    [
+     "Does the battery reach full charge on sunny or windy days?",
+     "If not: check charge settings and that the inverter battery profile is right",
+     "hybridinv"
+    ],
+    [
+     "Does the BMS show large cell voltage differences?",
+     "Balance or service the battery",
+     "battbank"
+    ],
+    [
+     "Is the state of health below about 80%?",
+     "The battery is ageing: plan replacement",
+     "dod"
+    ]
+   ]
+  },
+  {
+   "sec": "energy",
+   "area": "Grid & system",
+   "problem": "Generator disconnects from the grid",
+   "causes": [
+    "grid voltage too high (local over-voltage when exporting)",
+    "frequency or loss-of-mains protection trips",
+    "loose connection or undersized cable",
+    "export limit setting"
+   ],
+   "fixes": [
+    "log the grid voltage at the inverter",
+    "check the protection settings agreed with the network operator",
+    "check terminals and cable size (volt drop)",
+    "check export limit configuration"
+   ],
+   "flow": [
+    [
+     "Does it trip on sunny or windy afternoons with high export?",
+     "Local over-voltage: check cable volt drop; ask the network operator",
+     "grid"
+    ],
+    [
+     "Does the log show loss of mains or frequency trips?",
+     "Check the protection settings and the grid quality",
+     "grid"
+    ],
+    [
+     "Are terminals warm or discoloured?",
+     "Isolate and remake the connections",
+     "meter"
+    ]
+   ]
   }
  ],
  "flows": {

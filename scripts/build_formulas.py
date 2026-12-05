@@ -195,6 +195,38 @@ systems | Mission | Fixed-wing cruise power | P = W·V / ((L/D)·η) | |
 systems | Mission | Forward-flight induced velocity | vi = vh² / √(V² + vi²) | vh hover induced velocity | Glauert, iterate
 systems | Mission | Climb power | ΔP = m·g·RoC / η | |
 systems | Mission | Fuel economy | mpg(US) = 235.2 / (L/100 km) | UK: 282.5 / (L/100 km) |
+energy | Wind | Wind power in the swept area | P = ½·ρ·A·v³ | ρ air density (kg/m³), A swept area (m²), v wind speed (m/s) | energy goes with v cubed
+energy | Wind | Turbine power | P = ½·ρ·A·Cp·v³ | Cp power coefficient | Betz limit Cp ≤ 16/27 = 0.593
+energy | Wind | Swept area | A = π·D²/4 | D rotor diameter |
+energy | Wind | Wind shear (log law) | v₂ = v₁·ln(h₂/z₀) / ln(h₁/z₀) | z₀ roughness length (m) | neutral conditions, flat ground
+energy | Wind | Wind shear (power law) | v₂ = v₁·(h₂/h₁)^α | α ≈ 0.14 open land, 0.25 woodland |
+energy | Wind | Tip speed ratio | λ = ω·R / v | ω rad/s, R rotor radius | 6–8 for three blades
+energy | Wind | Weibull scale from the mean | c = v̄ / Γ(1 + 1/k) | k shape, about 2 inland |
+energy | Wind | Mean wind power density | P/A = ½·ρ·c³·Γ(1 + 3/k) | W/m² |
+energy | Wind | Capacity factor | CF = E / (P_rated·8760) | E kWh per year |
+energy | Hydro | Hydro power | P = ρ·g·Q·H·η | Q flow (m³/s), H net head (m), η water-to-wire | ≈ 7·Q·H kW for small schemes (η ≈ 0.7)
+energy | Hydro | Net head | H_net = H_gross − h_f − h_m | h_f pipe friction, h_m fittings |
+energy | Hydro | Pipe friction (Darcy–Weisbach) | h_f = f·(L/D)·v²/(2g) | f friction factor |
+energy | Hydro | Swamee–Jain friction factor | f = 0.25 / [log₁₀(ε/(3.7D) + 5.74/Re^0.9)]² | turbulent flow |
+energy | Hydro | Fitting losses | h_m = K·v²/(2g) | K sum of loss coefficients |
+energy | Hydro | Water hammer (Joukowsky) | Δh = a·Δv / g | a pressure wave speed (m/s) | closures slower than 2L/a reduce it
+energy | Hydro | 90° V-notch weir | Q = 1.38·h^2.5 | h head over the notch (m) → Q (m³/s) |
+energy | Hydro | Rectangular weir (contracted) | Q = 1.84·(b − 0.2h)·h^1.5 | b width, h head (m) |
+energy | Hydro | Float method | Q = k·A·L / t | k 0.7–0.85 for the slower water near the bed |
+energy | Solar | Array peak power | kWp = n·W_panel / 1000 | |
+energy | Solar | Yearly energy | E = kWp·PSH·365·f_tilt·(1 − losses) | PSH peak sun hours per day |
+energy | Solar | Best fixed tilt (approx.) | β ≈ 0.76·|φ| + 3.1° | φ latitude |
+energy | Solar | Noon sun height | α = 90° − |φ| ± 23.45° | + midsummer, − midwinter |
+energy | Solar | Row pitch for no noon shade | p = L·sinβ / tanα_w + L·cosβ | L panel slope length, α_w midwinter noon height |
+energy | Solar | Cold string voltage | Voc_max = n·Voc·(1 + β_V·(T_min − 25)) | β_V per °C (negative) |
+energy | Solar | Cell temperature (NOCT) | T_c = T_a + (NOCT − 20)·G/800 | G irradiance W/m² |
+energy | Storage | Usable battery energy | E_use = E_nom·DoD | DoD depth of discharge |
+energy | Storage | Battery capacity in Ah | Ah = E·1000 / V | E kWh, V system voltage |
+energy | Storage | C-rate | C = P / E | P kW, E kWh |
+energy | Cost | Simple payback | years = cost / yearly saving | |
+energy | Cost | Net present value | NPV = −C₀ + Σ CFₜ/(1 + r)ᵗ | r discount rate |
+energy | Cost | Levelised cost of energy | LCOE = Σ costₜ/(1 + r)ᵗ ÷ Σ Eₜ/(1 + r)ᵗ | |
+energy | Cost | CO₂ avoided | t = E·intensity / 1000 | intensity kg CO₂ per kWh |
 '''
 F = []
 for ln in SRC.strip().splitlines():

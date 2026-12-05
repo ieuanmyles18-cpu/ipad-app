@@ -97,7 +97,7 @@ const ROOT = path.resolve(__dirname, '..');
       const a = window.CMS.tds.analyse(L, '', 'adh'); return { ls: a.pick.lapShear_MPa?.v, tg: a.pick.tg_C?.v, wl: a.pick.workLife_min?.v, mix: a.info.mix.v }; });
     ok('TDS paste: lap shear 3,000 psi → MPa', r.ls, 20.68, 2e-3); ok('TDS paste: Tg (°C)', r.tg, 68, 0); ok('TDS paste: pot life (min)', r.wl, 45, 0); ok('TDS paste: mix ratio A', r.mix?.[0], 2, 0); }
   // Typing must never move the focused box (iPad hides the keyboard when it does): cards that redraw their own fields
-  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h']]) {
+  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head']]) {
     await p.click(`.modes [data-mode=${m}]`); await p.locator(`button[data-view=${v}]`).click(); await p.waitForTimeout(150);
     const box = p.locator(`#view-${v} label.field`, { hasText: lab }).first().locator('input'); await box.focus(); await p.keyboard.press('End'); await p.keyboard.press('1'); await p.keyboard.press('Backspace');
     ok(`Keeps focus while typing: ${lab}`, +(await box.evaluate(i => document.activeElement === i)), 1, 0);
@@ -123,6 +123,20 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Milling diagram follows ae (3 → 5 mm on Ø10: φ 66° → 90°)', +(before.includes('66') && (await phi()).includes('90')), 1, 0);
     ok('Keeps focus while typing: milling ae', +(await box.evaluate(i => document.activeElement === i)), 1, 0);
     await p.keyboard.press('Backspace'); await p.keyboard.press('3'); }
+  // Energy: hand checks of the wind, hydro and solar models, scale presets, every marker explained
+  { await p.click('.modes [data-mode=energy]'); await p.locator('button[data-view=wind]').click(); await p.waitForTimeout(200);
+    const r = await p.evaluate(() => { const E = window.CMS.energy;
+      const w = E.windCalc({ z0: 0.03, v: 8, hub: 10, zref: 10, alt: 0, tC: 15, D: 10, cp: 0.4, rated: 1e9, vin: 0, vout: 99, k: 2, loss: 0, n: 1, tsr: 7 });
+      const h = E.hydroCalc({ Q: 100, d: 400, L: 50, H: 50, pipe: 'hdpe', K: 0, turb: 'pelton', gen: 90, run: 100 });
+      const s = E.pvCalc({ pw: 400, np: 10, area: 2, mount: 'roof', tilt: 0.76 * 51 + 3.1, az: 0, lat: 51, psh: 3, loss: 14, shade: 0, deg: 0.5 });
+      const v = [...document.querySelectorAll('#view-wind .ifo, #view-hydro .ifo, #view-solar .ifo, #view-store .ifo')];
+      return { g5: E.gamma(5), p10: w.P(10), rho: w.rho, hP: h.P, hRef: 9.80665 * 0.1 * h.Hn * 0.88 * 0.9, f: h.f, pv: s.E, n: v.length, miss: v.filter(g => !window.CMS.ui.info[g.dataset.k]).length }; });
+    ok('Gamma function Γ(5)', r.g5, 24, 1e-6); ok('ISA sea-level density for wind', r.rho, 1.225, 2e-3); ok('Wind: ½ρACpv³ at 10 m/s, Ø10, Cp 0.4 (kW)', r.p10, 19.24, 3e-3);
+    ok('Hydro: P = ρgQHη (kW)', r.hP, r.hRef, 1e-9); ok('Hydro: Swamee–Jain friction factor in range', +(r.f > 0.01 && r.f < 0.02), 1, 0);
+    ok('Solar: 4 kWp × 3 h × 365 × 0.86 at the best tilt (kWh)', r.pv, 4 * 3 * 365 * 0.86, 1e-6); ok('Energy ⓘ markers explained', r.miss, 0, 0); ok('Energy ⓘ markers', +(r.n >= 25), 1, 0);
+    const card = p.locator('#view-wind .card', { hasText: 'Wind turbine' }).first(); await card.locator('.chip', { hasText: 'Utility' }).click(); await p.waitForTimeout(100);
+    ok('Scale preset loads utility rotor (m)', +(await card.locator('label.field', { hasText: 'Rotor diameter' }).locator('input').inputValue()), 150, 0);
+    await card.locator('.chip', { hasText: 'Farm' }).click(); }
   // AI reading (own key): the schema lists every property and is strict; quotes map back to their line
   { const r = await p.evaluate(() => { const A = window.CMS.tds.ai, sa = A.schema('adh'), sp = A.schema('ply'), it = sa.properties.properties.items;
       return { na: it.properties.key.enum.length, np: sp.properties.properties.items.properties.key.enum.length, strict: sa.additionalProperties === false && it.additionalProperties === false, mix: !!sa.properties.mix && !sp.properties.mix,
