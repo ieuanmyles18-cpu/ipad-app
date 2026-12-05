@@ -1403,6 +1403,296 @@
      "sievert"
     ]
    ]
+  },
+  {
+   "sec": "heat",
+   "area": "Cooling",
+   "problem": "Engine or machine overheating",
+   "causes": [
+    "low coolant level or a leak",
+    "radiator fins blocked with dirt, insects or bent over",
+    "fan not running or fan clutch slipping",
+    "thermostat stuck shut",
+    "water pump worn or drive belt slipping",
+    "air lock in the system",
+    "coolant mix wrong or old (scale, sludge)",
+    "overload, wrong timing or a blocked exhaust adding heat"
+   ],
+   "fixes": [
+    "top up when cold, pressure-test and fix leaks",
+    "clean the fins from the engine side out, straighten bent fins",
+    "check the fan, relay, fuse and clutch",
+    "replace the thermostat",
+    "check pump flow and belt tension",
+    "bleed the system at the bleed points",
+    "flush and refill with the specified coolant",
+    "check load, timing and exhaust back-pressure"
+   ],
+   "flow": [
+    [
+     "Is the coolant level correct when cold?",
+     "Top up and pressure-test for leaks before running again",
+     "coolingloop"
+    ],
+    [
+     "Is the top hose hot but the bottom hose cold once warm?",
+     "Little flow through the radiator: thermostat stuck or radiator blocked inside",
+     "filmcoef"
+    ],
+    [
+     "Does it overheat mostly at idle or low speed?",
+     "Airflow problem: check the fan and that the fins are clean",
+     "forcedconv"
+    ],
+    [
+     "Is there air or bubbling in the expansion tank?",
+     "Bleed the air out; persistent bubbles can mean a head gasket leak",
+     "heatcap"
+    ],
+    [
+     "Is the pump turning and the belt tight?",
+     "Cooling system looks sound: check load, timing and exhaust",
+     "thermshock"
+    ]
+   ]
+  },
+  {
+   "sec": "heat",
+   "area": "Exchangers",
+   "problem": "Heat exchanger losing performance (fouling)",
+   "causes": [
+    "scale or dirt on the heat-transfer surfaces",
+    "flow lower than design (strainer blocked, valve throttled, pump worn)",
+    "air or non-condensable gas trapped on the steam or water side",
+    "bypass: leaking pass partition, baffle or gasket",
+    "temperatures differ from the design (smaller LMTD)",
+    "condensate not draining from a steam-heated unit"
+   ],
+   "fixes": [
+    "clean chemically or mechanically; open and inspect plates",
+    "clean strainers, check valves and pump duty",
+    "vent at the high point; fit an air vent on steam spaces",
+    "repair partitions, baffles or gaskets",
+    "recalculate with actual temperatures",
+    "check the steam trap and condensate line"
+   ],
+   "flow": [
+    [
+     "Have the flows dropped compared with commissioning?",
+     "Restore flow first: strainers, valves, pump",
+     "pumpth"
+    ],
+    [
+     "Has the pressure drop risen at the same flow?",
+     "Fouling or blockage inside: clean the exchanger",
+     "lmtd"
+    ],
+    [
+     "Is it a steam heater with a cold bottom or banging?",
+     "Condensate backing up: check the steam trap",
+     "steamtrap"
+    ],
+    [
+     "Is the outlet temperature close to the inlet on one side only?",
+     "Possible internal bypass: inspect partitions and gaskets",
+     "baffle"
+    ],
+    [
+     "Do the actual temperatures match the design?",
+     "Exchanger may be fine: the duty has changed; recalculate",
+     "approach"
+    ]
+   ]
+  },
+  {
+   "sec": "heat",
+   "area": "Air & steam",
+   "problem": "Condensation on cold surfaces, tools or parts",
+   "causes": [
+    "surface below the dew point of the room air",
+    "cold material brought into a warm room and unbagged too early",
+    "high humidity from people, wet processes or weather",
+    "cold water or refrigerant pipes without vapour-sealed insulation",
+    "air conditioning or heating off overnight"
+   ],
+   "fixes": [
+    "keep surfaces at least 3 K above the dew point",
+    "let stock and prepreg warm up in sealed bags",
+    "dehumidify or ventilate; move wet processes away",
+    "insulate cold pipes with a vapour barrier",
+    "control the room overnight and log temperature and humidity"
+   ],
+   "flow": [
+    [
+     "Is the surface temperature less than 3 K above the dew point?",
+     "Condensation risk: warm the surface or dry the air",
+     "dewpoint"
+    ],
+    [
+     "Was the material recently brought from a cold store?",
+     "Leave it sealed until it reaches room temperature",
+     "transient"
+    ],
+    [
+     "Is the room humidity above about 65%?",
+     "Dehumidify or ventilate the room",
+     "relhum"
+    ],
+    [
+     "Is the wet surface a cold pipe or duct?",
+     "Insulate with a sealed vapour barrier on the outside",
+     "insulation"
+    ],
+    [
+     "Did the room cool down overnight?",
+     "Keep the environment controlled continuously and log it",
+     "psychro"
+    ]
+   ]
+  },
+  {
+   "sec": "heat",
+   "area": "Electronics",
+   "problem": "Electronics or power device running hot",
+   "causes": [
+    "heatsink too small or fins orientated across the airflow",
+    "thermal paste dried, too thick or missing; pad too thick",
+    "uneven clamping or warped base",
+    "fan failed, filters or fins clogged with dust",
+    "enclosure too small or vents blocked",
+    "higher power than expected (switching losses, high ambient)"
+   ],
+   "fixes": [
+    "fit a bigger heatsink or add forced air; turn fins vertical",
+    "clean and reapply a thin layer of paste",
+    "torque the clamp evenly, check flatness",
+    "replace the fan, clean the filters and fins",
+    "add vents or a fan, spread the heat out",
+    "measure the real power and ambient; derate"
+   ],
+   "flow": [
+    [
+     "Is the fan running and the airflow path clear?",
+     "Replace the fan or clean filters and fins",
+     "heatsink"
+    ],
+    [
+     "Is the heatsink much cooler than the device case?",
+     "Poor interface: reapply paste or replace the pad, tighten evenly",
+     "tim"
+    ],
+    [
+     "Is the heatsink itself hot (over about 30 K above the air)?",
+     "Heatsink too small for the power: bigger sink or forced air",
+     "finneff"
+    ],
+    [
+     "Is the air inside the enclosure much hotter than the room?",
+     "Ventilate the enclosure or add a fan",
+     "natconv"
+    ],
+    [
+     "Is the dissipated power higher than the design figure?",
+     "Reduce losses or derate; recheck the junction temperature",
+     "rjc"
+    ]
+   ]
+  },
+  {
+   "sec": "heat",
+   "area": "Heating",
+   "problem": "Tool or part heats slowly or unevenly",
+   "causes": [
+    "heater power too low for the thermal mass and losses",
+    "large heat losses from bare surfaces",
+    "thick or low-conductivity part (high Biot number)",
+    "thermocouple in the wrong place (heater zone not the part)",
+    "poor contact between heater and tool",
+    "one heater zone failed"
+   ],
+   "fixes": [
+    "calculate the power needed and fit more heater capacity",
+    "insulate the back and sides of the tool",
+    "allow soak time and use a slower ramp; control on a lagging thermocouple",
+    "place thermocouples in the part or the thickest section",
+    "clamp heaters evenly; use heat-transfer paste",
+    "check each zone's current and resistance"
+   ],
+   "flow": [
+    [
+     "Is the heater at full power all through the ramp?",
+     "Not enough power: fit more heater capacity or insulate",
+     "heatcap"
+    ],
+    [
+     "Are the outside surfaces of the tool uninsulated?",
+     "Insulate the back and sides to cut losses",
+     "insulation"
+    ],
+    [
+     "Is the part thick or a poor conductor?",
+     "The centre lags: slow the ramp and add a soak",
+     "biot"
+    ],
+    [
+     "Do the zones read different currents?",
+     "A zone or element has failed: replace it",
+     "transient"
+    ],
+    [
+     "Is the thermocouple at the heater rather than in the part?",
+     "Move or add a thermocouple in the part",
+     "diffusivity"
+    ]
+   ]
+  },
+  {
+   "sec": "heat",
+   "area": "Heat pumps",
+   "problem": "Heat pump with low COP or high running cost",
+   "causes": [
+    "flow temperature set too high",
+    "outdoor coil iced, blocked or defrosting a lot",
+    "low refrigerant charge (leak)",
+    "low water flow (valves closed, air, strainer)",
+    "short cycling from an oversized unit or low system volume",
+    "emitters (radiators) too small for low flow temperatures"
+   ],
+   "fixes": [
+    "lower the flow temperature and use weather compensation",
+    "clear the coil and check the defrost and airflow",
+    "leak-test and recharge (certified engineer)",
+    "bleed air, open valves, clean the strainer",
+    "add a buffer or adjust the controls",
+    "upgrade emitters so the flow temperature can come down"
+   ],
+   "flow": [
+    [
+     "Is the flow temperature above about 45 °C?",
+     "Lower it: each degree lowers the COP by about 2–3%",
+     "cop"
+    ],
+    [
+     "Is the outdoor coil iced or blocked?",
+     "Clear it; check defrost and airflow",
+     "thevap"
+    ],
+    [
+     "Is the flow-return temperature difference much above 5–7 K?",
+     "Low water flow: bleed, open valves, clean strainers",
+     "pumpth"
+    ],
+    [
+     "Does it start and stop many times an hour?",
+     "Short cycling: increase the system volume or adjust the controls",
+     "thcomp"
+    ],
+    [
+     "Are the frost-line or suction pressures low?",
+     "Possible refrigerant leak: call a certified engineer",
+     "thref"
+    ]
+   ]
   }
  ],
  "flows": {

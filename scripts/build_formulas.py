@@ -263,6 +263,36 @@ radiation | Ionising | Radioactive decay | A = A₀·½^(t / T½) | T½ half-lif
 radiation | Ionising | Dose | H = Ḣ·t | Ḣ dose rate (µSv/h), t time (h) |
 radiation | Ionising | Distance to a dose-rate boundary | d = √(Γ·A·T / Ḣlimit) | Ḣlimit e.g. 7.5 µSv/h | with the shield transmission T
 radiation | Light | Illuminance off-axis (point source) | E = I(θ)·cos³θ / h² | h height above the plane, θ angle from vertical | edge of a beam
+heat | Conduction | Conduction through a layer | Q = k·A·ΔT / t | k conductivity (W/m·K), A area (m²), ΔT temperature difference (K), t thickness (m) | R = t / (k·A)
+heat | Conduction | Resistances in series (wall) | U = 1 / (1/hᵢ + Σ tⱼ/kⱼ + 1/hₒ) | h film coefficients (W/m²K), t/k each layer | Q = U·A·ΔT
+heat | Conduction | Pipe insulation resistance | R = ln(r₂/r₁) / (2π·k·L) | r₁ inner, r₂ outer radius, L length | per metre: set L = 1
+heat | Conduction | Contact / interface resistance | R = r″ / A | r″ interface resistance (K·cm²/W), A contact area (cm²) | paste ≈ 0.2, pad ≈ 1.2
+heat | Convection | Newton's law of cooling | Q = h·A·(Ts − T∞) | h film coefficient (W/m²K) | still air 5–10, water 500–10 000
+heat | Convection | Reynolds number | Re = V·L / ν | V velocity (m/s), L length (m), ν kinematic viscosity (m²/s) | air ν ≈ 1.5 × 10⁻⁵
+heat | Convection | Flat plate, laminar | Nu = 0.664·Re^½·Pr^⅓ | Nu = h·L / k | Re < 5 × 10⁵
+heat | Convection | Pipe flow, turbulent (Dittus–Boelter) | Nu = 0.023·Re^0.8·Pr^n | n = 0.4 heating, 0.3 cooling | Re > 10 000; laminar Nu ≈ 3.66
+heat | Convection | Natural convection | Ra = g·β·ΔT·L³ / (ν·α) | β = 1/T (K) for gases | vertical plate: Nu = 0.59·Ra^¼ for Ra < 10⁹
+heat | Convection | Fin efficiency | η = tanh(m·Lc) / (m·Lc), m = √(2h / (k·t)) | t fin thickness, Lc = L + t/2 | heat = h·η·A_fin·ΔT
+heat | Convection | Junction temperature | Tj = Ta + P·(Rjc + Rcs + Rsa) | P power (W), R thermal resistances (K/W) | keep Tj well under Tj max
+heat | Exchangers | Log mean temperature difference | LMTD = (ΔT₁ − ΔT₂) / ln(ΔT₁/ΔT₂) | ΔT at each end | Q = U·A·F·LMTD
+heat | Exchangers | Heat duty | Q = ṁ·cp·ΔT | ṁ mass flow (kg/s), cp (J/kg·K) | the same Q on both sides
+heat | Exchangers | Effectiveness–NTU | NTU = U·A / Cmin, ε = Q / (Cmin·(Th,in − Tc,in)) | C = ṁ·cp, Cr = Cmin/Cmax | counter-flow, Cr = 1: ε = NTU / (1 + NTU)
+heat | Exchangers | Overall U with fouling | 1/U = 1/hᵢ + Rfᵢ + t/k + Rfₒ + 1/hₒ | Rf fouling resistance (m²K/W) | water 0.0001–0.0005
+heat | Thermodynamics | Ideal gas law | p·V = m·R·T | absolute p (Pa), T (K), R air 287 J/kg·K | gauge + 1.013 bar = absolute
+heat | Thermodynamics | Adiabatic compression | T₂ = T₁·(p₂/p₁)^((γ−1)/γ) = T₁·r^(γ−1) | γ air 1.4, r volume ratio | p·V^γ = constant
+heat | Thermodynamics | Otto cycle efficiency | η = 1 − 1 / r^(γ−1) | r compression ratio | r = 10 → 60% ideal
+heat | Thermodynamics | Carnot limit | η = 1 − Tc / Th | temperatures in kelvin | no engine can beat it
+heat | Thermodynamics | Heat pump COP | COP = Q_hot / W ≤ Th / (Th − Tc) | kelvin | real ≈ 45–55% of Carnot
+heat | Air & steam | Dew point (Magnus) | Td = b·γ / (a − γ), γ = ln(RH/100) + a·T / (b + T) | a 17.62, b 243.12 °C | ±0.35 K from −45 to 60 °C
+heat | Air & steam | Moisture content | w = 0.622·pv / (p − pv) | pv vapour pressure = RH × psat | kg water per kg dry air
+heat | Air & steam | Steam needed | ṁ = Q / hfg | hfg latent heat (kJ/kg) | 7 bar g: about 2050 kJ/kg
+heat | Air & steam | Flash steam fraction | x = (hf₁ − hf₂) / hfg₂ | hf liquid enthalpy at each pressure | 7 bar g to 0 bar g ≈ 13%
+heat | Air & steam | Coolant flow | ṁ = Q / (cp·ΔT) | water cp 4180 J/kg·K | 1 kW at 5 K rise ≈ 2.9 L/min
+heat | Transient | Biot number | Bi = h·Lc / k | Lc = volume / surface area | Bi < 0.1: lumped (heats evenly)
+heat | Transient | Lumped heating | T = T∞ + (T₀ − T∞)·e^(−t/τ), τ = ρ·cp·V / (h·A) | τ time constant | 63% of the way after τ
+heat | Transient | Diffusion time | t ≈ L² / α, α = k / (ρ·cp) | L half-thickness, α diffusivity (m²/s) | twice as thick: four times as long
+heat | Transient | Thermal shock stress | σ = E·α·ΔT / (1 − ν) | E modulus, α expansion, ν Poisson's ratio | fully restrained surface
+heat | Transient | Energy to heat a part | E = m·cp·ΔT | m mass (kg) | power = E / time + losses
 '''
 F = []
 for ln in SRC.strip().splitlines():

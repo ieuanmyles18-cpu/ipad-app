@@ -5,7 +5,7 @@ const { el, sv, fmt, store } = window.CMS;
 const U = window.CMS.ui;
 const $ = s => document.querySelector(s);
 const INK = 'var(--text-primary)', DIM = 'var(--text-secondary)';
-const VIEW = { composite: 'refc', mechanical: 'refm', electrical: 'refe', aero: 'refa', systems: 'refs', energy: 'refn', radiation: 'refr' };
+const VIEW = { composite: 'refc', mechanical: 'refm', electrical: 'refe', aero: 'refa', systems: 'refs', energy: 'refn', radiation: 'refr', heat: 'reft' };
 const norm = s => String(s).toLowerCase();
 
 // ---------- generic pieces ----------
@@ -465,6 +465,8 @@ Promise.all(['data/reference.json', 'data/formulas.json', 'data/troubleshoot.jso
   const nc = window.CMS.energy?.refCards() || [];
   $('#view-refn')?.replaceChildren(el('div', { class: 'tk-grid' }, col(formulaCard('energy', F), troubleCard('energy', Tr.items)), col(...nc)));
   const rc = window.CMS.radiation?.refCards() || [];
+  const hc = window.CMS.heat?.refCards() || [];
+  $('#view-reft')?.replaceChildren(el('div', { class: 'tk-grid' }, col(formulaCard('heat', F), troubleCard('heat', Tr.items)), col(...hc)));
   $('#view-refr')?.replaceChildren(el('div', { class: 'tk-grid' }, col(formulaCard('radiation', F), troubleCard('radiation', Tr.items)), col(...rc)));
   const units = $('#view-units'); if (units) units.prepend(quickCard());
   window.CMS.reference = { tables: T, formulas: F, trouble: Tr.items };

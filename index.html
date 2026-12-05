@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <script>window.__errs=[];addEventListener("error",function(e){__errs.push(e.message+" ("+String(e.filename||"").split("/").pop()+":"+e.lineno+")")});</script>
-<link rel="stylesheet" href="styles.css?v=61">
+<link rel="stylesheet" href="styles.css?v=62">
 </head>
 <body>
 <header class="topbar">
@@ -21,12 +21,12 @@
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,3 28.4,12 23.6,26.5 8.4,26.5 3.6,12" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="16,9 23,14 20,22 12,22 9,14" fill="currentColor" opacity=".35"/></svg>
     <div>
       <h1>The Engineer Handbook</h1>
-      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v61</span></p>
+      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v62</span></p>
     </div>
   </div>
   <div class="navs">
     <div class="modes" role="tablist" aria-label="Discipline">
-      <button data-mode="composite" aria-pressed="true">Composite</button><button data-mode="mechanical" aria-pressed="false">Mechanical</button><button data-mode="electrical" aria-pressed="false">Electrical</button><button data-mode="radiation" aria-pressed="false">Radiation</button><button data-mode="aero" aria-pressed="false">Aerodynamics</button><button data-mode="systems" aria-pressed="false">Systems</button><button data-mode="energy" aria-pressed="false">Energy</button>
+      <button data-mode="composite" aria-pressed="true">Composite</button><button data-mode="mechanical" aria-pressed="false">Mechanical</button><button data-mode="electrical" aria-pressed="false">Electrical</button><button data-mode="radiation" aria-pressed="false">Radiation</button><button data-mode="heat" aria-pressed="false">Thermal</button><button data-mode="aero" aria-pressed="false">Aerodynamics</button><button data-mode="systems" aria-pressed="false">Systems</button><button data-mode="energy" aria-pressed="false">Energy</button>
     </div>
     <nav class="tabs" role="tablist">
       <button role="tab" data-view="adhesives" data-mode="composite" aria-selected="true">Adhesives</button>
@@ -61,6 +61,14 @@
       <button role="tab" data-view="radio" data-mode="radiation" aria-selected="false" hidden>Radio &amp; telemetry</button>
       <button role="tab" data-view="refr" data-mode="radiation" aria-selected="false" hidden>Reference</button>
       <button role="tab" data-view="glr" data-mode="radiation" aria-selected="false" hidden>Glossary</button>
+      <button role="tab" data-view="cond" data-mode="heat" aria-selected="false" hidden>Conduction &amp; insulation</button>
+      <button role="tab" data-view="conv" data-mode="heat" aria-selected="false" hidden>Convection &amp; heatsinks</button>
+      <button role="tab" data-view="hx" data-mode="heat" aria-selected="false" hidden>Heat exchangers</button>
+      <button role="tab" data-view="thermo" data-mode="heat" aria-selected="false" hidden>Thermodynamics</button>
+      <button role="tab" data-view="psy" data-mode="heat" aria-selected="false" hidden>Air, steam &amp; cooling</button>
+      <button role="tab" data-view="trans" data-mode="heat" aria-selected="false" hidden>Warm-up &amp; cool-down</button>
+      <button role="tab" data-view="reft" data-mode="heat" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="glt" data-mode="heat" aria-selected="false" hidden>Glossary</button>
       <button role="tab" data-view="shapes" data-mode="aero" aria-selected="false" hidden>Wing, lift &amp; drag</button>
       <button role="tab" data-view="atmos" data-mode="aero" aria-selected="false" hidden>Atmosphere &amp; airspeed</button>
       <button role="tab" data-view="thrust" data-mode="aero" aria-selected="false" hidden>Propellers &amp; thrust</button>
@@ -274,30 +282,39 @@
   <section id="view-radio" class="view tool" data-view="radio" hidden></section>
   <section id="view-refr" class="view tool" data-view="refr" hidden></section>
   <section id="view-glr" class="view tool" data-view="glr" hidden></section>
+  <section id="view-cond" class="view tool" data-view="cond" hidden></section>
+  <section id="view-conv" class="view tool" data-view="conv" hidden></section>
+  <section id="view-hx" class="view tool" data-view="hx" hidden></section>
+  <section id="view-thermo" class="view tool" data-view="thermo" hidden></section>
+  <section id="view-psy" class="view tool" data-view="psy" hidden></section>
+  <section id="view-trans" class="view tool" data-view="trans" hidden></section>
+  <section id="view-reft" class="view tool" data-view="reft" hidden></section>
+  <section id="view-glt" class="view tool" data-view="glt" hidden></section>
 </main>
 
 <dialog id="sheet"><div class="sheet-body"><button class="close" id="sheet-close" aria-label="Close">✕</button><div id="sheet-content"></div></div></dialog>
 <div id="tip" class="tip" role="status" hidden></div>
-<script src="app.js?v=61"></script>
-<script src="kit.js?v=61"></script>
-<script src="info.js?v=61"></script>
-<script src="mech.js?v=61"></script>
-<script src="thermal.js?v=61"></script>
-<script src="electrical.js?v=61"></script>
-<script src="process.js?v=61"></script>
-<script src="cnc.js?v=61"></script>
-<script src="struct.js?v=61"></script>
-<script src="shapes.js?v=61"></script>
-<script src="aero.js?v=61"></script>
-<script src="systems.js?v=61"></script>
-<script src="energy.js?v=61"></script>
-<script src="radiation.js?v=61"></script>
-<script src="symbols.js?v=61"></script>
-<script src="reference.js?v=61"></script>
-<script src="glossary.js?v=61"></script>
-<script src="shell.js?v=61"></script>
-<script src="book.js?v=61"></script>
-<script src="sketch.js?v=61"></script>
-<script src="tds.js?v=61"></script>
+<script src="app.js?v=62"></script>
+<script src="kit.js?v=62"></script>
+<script src="info.js?v=62"></script>
+<script src="mech.js?v=62"></script>
+<script src="thermal.js?v=62"></script>
+<script src="electrical.js?v=62"></script>
+<script src="process.js?v=62"></script>
+<script src="cnc.js?v=62"></script>
+<script src="struct.js?v=62"></script>
+<script src="shapes.js?v=62"></script>
+<script src="aero.js?v=62"></script>
+<script src="systems.js?v=62"></script>
+<script src="energy.js?v=62"></script>
+<script src="radiation.js?v=62"></script>
+<script src="heat.js?v=62"></script>
+<script src="symbols.js?v=62"></script>
+<script src="reference.js?v=62"></script>
+<script src="glossary.js?v=62"></script>
+<script src="shell.js?v=62"></script>
+<script src="book.js?v=62"></script>
+<script src="sketch.js?v=62"></script>
+<script src="tds.js?v=62"></script>
 </body>
 </html>

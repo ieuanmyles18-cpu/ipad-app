@@ -97,7 +97,7 @@ const ROOT = path.resolve(__dirname, '..');
       const a = window.CMS.tds.analyse(L, '', 'adh'); return { ls: a.pick.lapShear_MPa?.v, tg: a.pick.tg_C?.v, wl: a.pick.workLife_min?.v, mix: a.info.mix.v }; });
     ok('TDS paste: lap shear 3,000 psi → MPa', r.ls, 20.68, 2e-3); ok('TDS paste: Tg (°C)', r.tg, 68, 0); ok('TDS paste: pot life (min)', r.wl, 45, 0); ok('TDS paste: mix ratio A', r.mix?.[0], 2, 0); }
   // Typing must never move the focused box (iPad hides the keyboard when it does): cards that redraw their own fields
-  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)']]) {
+  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)']]) {
     await p.click(`.modes [data-mode=${m}]`); await p.locator(`button[data-view=${v}]`).click(); await p.waitForTimeout(150);
     const box = p.locator(`#view-${v} label.field`, { hasText: lab }).first().locator('input'); await box.focus(); await p.keyboard.press('End'); await p.keyboard.press('1'); await p.keyboard.press('Backspace');
     ok(`Keeps focus while typing: ${lab}`, +(await box.evaluate(i => document.activeElement === i)), 1, 0);
@@ -146,6 +146,18 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Black body near 6600 K is white', +(r.k1 === 'rgb(255,255,255)'), 1, 0); ok('Black body at 1900 K is orange-red', +(/^rgb\(255,1\d\d,\d{1,2}\)$/.test(r.k2)), 1, 0);
     ok('Radiation ⓘ markers explained', r.miss, 0, 0); ok('Radiation ⓘ markers', +(r.n >= 30), 1, 0); ok('Radiation reference cards', +(r.refs >= 5), 1, 0);
     ok('Gamma: Co-60 1 GBq at 1 m (µSv/h)', r.g0, 351, 1e-9); ok('Gamma: one half-value layer halves it', r.g1, 175.5, 1e-9); ok('Gamma: inverse square, Ir-192 100 GBq at 2 m', r.g2, 0.13 * 100 / 4 * 1000, 1e-9); }
+  // Thermal: wall U, ε-NTU, dew point, steam, adiabatic and Otto by hand; every marker explained
+  { await p.click('.modes [data-mode=heat]'); await p.locator('button[data-view=cond]').click(); await p.waitForTimeout(200);
+    const r = await p.evaluate(() => { const H = window.CMS.heat, v = [...document.querySelectorAll('#view-cond .ifo, #view-conv .ifo, #view-hx .ifo, #view-thermo .ifo, #view-psy .ifo, #view-trans .ifo')];
+      const w = H.wallCalc({ geo: 'flat', m1: 'alu', t1: 20, m2: 'none', t2: 0, m3: 'none', t3: 0, m4: 'none', t4: 0, Ti: 30, To: 10, hi: 10, ho: 10, A: 1, d: 50 });
+      const g = H.gasProc({ gas: 'air', proc: 'adiab', p1: 1, T1: 20, V1: 1, r: 8, n: 1.3 }), o = H.cycCalc({ cyc: 'otto', T1: 25, p1: 1, r: 10, Tmax: 2000 });
+      return { n: v.length, miss: v.filter(x => !window.CMS.ui.info[x.dataset.k]).length, refs: document.querySelectorAll('#view-reft .card').length,
+        U: w.U, Q: w.Q, e1: H.hxEps('counter', 2, 1), e0: H.hxEps('parallel', 1.5, 0), dew: H.dewOf(20, 60), st: H.steamAt(8).T, T2: g.T2, oe: o.eta }; });
+    ok('Thermal: wall U, 20 mm aluminium between two h = 10 films', r.U, 1 / (0.1 + 0.02 / 167 + 0.1), 1e-9); ok('Thermal: wall heat flow = U·A·ΔT', r.Q, 20 / (0.2 + 0.02 / 167), 1e-9);
+    ok('Thermal: counter-flow ε at Cr = 1 is N/(1+N)', r.e1, 2 / 3, 1e-6); ok('Thermal: Cr = 0 gives 1 − e^−N for any type', r.e0, 1 - Math.exp(-1.5), 1e-6);
+    ok('Thermal: dew point of 20 °C, 60% RH', r.dew, 12.0, 0.01); ok('Thermal: saturated steam at 8 bar abs (°C)', r.st, 170.4, 2e-3);
+    ok('Thermal: adiabatic compression 8:1 from 20 °C (K)', r.T2, 293.15 * 8 ** 0.4, 1e-9); ok('Thermal: Otto efficiency at r = 10', r.oe, 1 - 1 / 10 ** 0.4, 1e-6);
+    ok('Thermal ⓘ markers explained', r.miss, 0, 0); ok('Thermal ⓘ markers', +(r.n >= 40), 1, 0); ok('Thermal reference cards', +(r.refs >= 5), 1, 0); }
   // System diagrams: all vehicles drawn, markers explained, detailed view lists numbered connections
   { await p.click('.modes [data-mode=systems]'); await p.locator('button[data-view=sdia]').click(); await p.waitForTimeout(200);
     const v = p.locator('#view-sdia'), rows = () => v.locator('tbody tr').count(), before = await rows();
