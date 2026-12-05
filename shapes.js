@@ -91,6 +91,9 @@ const TIPS = {
 };
 const wing = state('aero.layout', WDEF);
 if (!AF[wing.af]) wing.af = 'naca2412';
+const LIM = { b: [0.1, 200], cr: [0.01, 50], lam: [0, 1], sw: [-45, 75], twist: [-5, 8], dih: [-15, 15] };
+const okNum = (k, v) => { const n = typeof v === 'number' ? v : v === '' || v == null ? NaN : +v; return Number.isFinite(n) && n >= LIM[k][0] && n <= LIM[k][1]; };
+for (const k in LIM) if (!okNum(k, wing[k])) wing[k] = WDEF[k]; else wing[k] = +wing[k];
 if (!TAILS[wing.tail]) wing.tail = 'conv'; if (!TIPS[wing.tip]) wing.tip = 'round';
 const subs = new Set();
 function wingCalc(w = wing) {
@@ -100,7 +103,7 @@ function wingCalc(w = wing) {
   const tail = TAILS[w.tail] || TAILS.conv, tip = TIPS[w.tip] || TIPS.round;
   return { ...r, p, eWing: e, e: Math.min(0.98, e * tip.e), a, af, CLmax, CLtrim: CLmax * tail.cl, cd0k: tail.cd0 * tip.cd0, tail, tip, alpha0, b: p.b, cr: p.cr, ct: p.cr * r.lam };
 }
-function setWing(patch, from) { Object.assign(wing, patch); window.CMS.store.set('aero.layout', wing); subs.forEach(f => f !== from && f()); }
+function setWing(patch, from) { for (const k in patch) if (k in LIM && !okNum(k, patch[k])) delete patch[k]; Object.assign(wing, patch); window.CMS.store.set('aero.layout', wing); subs.forEach(f => f !== from && f()); }
 const notify = from => { window.CMS.store.set('aero.layout', wing); subs.forEach(f => f !== from && f()); };
 const afSel = v => sel(v, Object.entries(AF).map(([k, a]) => [k, a.name]));
 const wingInputs = () => ({ type: sel(wing.type, Object.entries(TYPES).map(([k, t]) => [k, t.name])), b: num(wing.b, { min: 0.1 }), cr: num(wing.cr, { min: 0.01 }), lam: num(wing.lam, { min: 0, max: 1, step: 0.05 }), sw: num(wing.sw, { min: -45, max: 75 }),
@@ -112,10 +115,12 @@ function wireWing(I, render) {
   const self = () => { lastType = wing.type; sync(); render(); };
   subs.add(self);
   for (const [k, n] of Object.entries(I)) n.addEventListener(n.tagName === 'SELECT' ? 'change' : 'input', () => {
-    wing[k] = n.type === 'number' ? (n.value === '' ? '' : +n.value) : n.value;
+    if (k in LIM) { const ok = okNum(k, n.value); n.classList.toggle('bad', !ok && n.value !== ''); if (!ok) return; } // keep the last good value while typing
+    wing[k] = n.type === 'number' ? +n.value : n.value;
     if (k === 'type' && wing.type !== lastType) { const t = TYPES[wing.type]; Object.assign(wing, { lam: t.lam, sw: t.sw }); lastType = wing.type; }
     sync(); render(); notify(self);
   });
+  for (const n of Object.values(I)) n.addEventListener('blur', () => { n.classList.remove('bad'); sync(); }); // a half-typed box shows the value in use again
   sync();
 }
 

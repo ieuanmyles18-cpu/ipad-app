@@ -7,7 +7,9 @@ const { el, sv, fmt, store, showTip, hideTip, SERIES } = window.CMS;
 for (const m of ['replaceChildren', 'append']) { const f = Element.prototype[m]; Element.prototype[m] = function (...k) { return f.apply(this, k.filter(x => x != null && x !== false)); }; }
 const opt = (v, t, s) => el('option', { value: v, text: t, selected: s ? true : null });
 const tile = (k, v, unit, d, cls) => el('div', { class: 'tile' + (cls ? ' ' + cls : '') }, el('div', { class: 'k', text: k }), el('div', { class: 'v' }, v, unit ? el('small', { text: unit }) : null), d ? el('div', { class: 'd', text: d }) : null);
-const field = (label, control, hint) => el('label', { class: 'field' }, label, control, hint ? el('span', { class: 'hint', text: hint }) : null);
+const field = (label, control, hint) => { if (hint && /blank/i.test(hint) && control?.dataset) control.dataset.blank = '1'; return el('label', { class: 'field' }, label, control, hint ? el('span', { class: 'hint', text: hint }) : null); };
+// values from a to b in steps; never loops forever on a zero, negative, NaN or infinite step
+function span(a, b, step, max = 5000) { const out = []; if (!(step > 0) || !Number.isFinite(step) || !Number.isFinite(a) || !Number.isFinite(b)) return out; for (let i = 0, v = a; v <= b + Math.abs(step) * 1e-9 && i < max; i++, v = a + i * step) out.push(v); return out; }
 const card = (title, hint, ...kids) => el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: title }), hint ? el('span', { class: 'hint', text: hint }) : null), ...kids.flat().filter(Boolean));
 const verdict = (t, kind) => el('p', { class: 'th-verdict' + (kind ? ' ' + kind : ''), text: t });
 const note = t => el('p', { class: 'note', text: t });
@@ -24,7 +26,14 @@ function chips(st, k, opts, onchange) {
 function bind(key, st, map, render) {
   for (const [k, n] of Object.entries(map)) {
     const ev = n.tagName === 'SELECT' || n.type === 'checkbox' ? 'change' : 'input';
-    n.addEventListener(ev, () => { st[k] = n.type === 'checkbox' ? n.checked : n.type === 'number' ? (n.value === '' ? '' : +n.value) : n.value; store.set(key, st); render(); });
+    n.addEventListener(ev, () => {
+      if (n.type === 'number') { // an empty or out-of-range number keeps the last good value until it is fixed
+        const v = n.value, x = +v, bad = v === '' ? !n.dataset.blank : !Number.isFinite(x) || (n.min !== '' && x < +n.min) || (n.max !== '' && x > +n.max);
+        n.classList.toggle('bad', bad && v !== ''); if (bad) return;
+      }
+      st[k] = n.type === 'checkbox' ? n.checked : n.type === 'number' ? (n.value === '' ? '' : +n.value) : n.value; store.set(key, st); render();
+    });
+    if (n.type === 'number') n.addEventListener('blur', () => { if (n.value === '' && !n.dataset.blank || n.classList.contains('bad')) { n.value = st[k]; n.classList.remove('bad'); } });
   }
 }
 // state with inputs: S('key', {a: 1, b: 'x'}) -> { st, n(k, o), s(k, opts), save }
@@ -54,11 +63,11 @@ function lineChart(svg, series, o = {}) {
   const X = x => L + (TX(x) - xlo) / (xhi - xlo || 1) * (W - L - R), Y = v => Tp + (thi - T(v)) / (thi - tlo || 1) * (H - Tp - B);
   const ys_ = niceStep((thi - tlo) / 5), xs_ = niceStep((xhi - xlo) / 6), g = [];
   const dp = s => s < 1 ? Math.min(3, Math.ceil(-Math.log10(s))) : 0;
-  const yt = o.logy ? (o.yticks ? o.yticks.filter(v => T(v) >= tlo - 1e-9 && T(v) <= thi + 1e-9) : Array.from({ length: thi - tlo + 1 }, (_, i) => 10 ** (tlo + i))) : (() => { const a = []; for (let v = Math.ceil(tlo / ys_) * ys_; v <= thi + 1e-9; v += ys_) a.push(v); return a; })();
+  const yt = o.logy ? (o.yticks ? o.yticks.filter(v => T(v) >= tlo - 1e-9 && T(v) <= thi + 1e-9) : Array.from({ length: thi - tlo + 1 }, (_, i) => 10 ** (tlo + i))) : span(Math.ceil(tlo / ys_) * ys_, thi, ys_, 60);
   for (const v of yt) g.push(sv('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#2a2e35', 'stroke-width': 1 }),
     sv('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11, text: o.yfmt ? o.yfmt(v) : fmt(v, dp(ys_)) }));
   if (o.logx) for (const x of (o.xticks || []).filter(v => TX(v) >= xlo - 1e-9 && TX(v) <= xhi + 1e-9)) g.push(sv('line', { x1: X(x), x2: X(x), y1: Tp, y2: H - B, stroke: '#2a2e35', 'stroke-width': 1 }), sv('text', { x: X(x), y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xfmt ? o.xfmt(x) : fmt(x) }));
-  else for (let x = Math.ceil(xlo / xs_) * xs_; x <= xhi + 1e-9; x += xs_) g.push(sv('text', { x: X(x), y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xfmt ? o.xfmt(x) : fmt(x, dp(xs_)) }));
+  else for (const x of span(Math.ceil(xlo / xs_) * xs_, xhi, xs_, 60)) g.push(sv('text', { x: X(x), y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xfmt ? o.xfmt(x) : fmt(x, dp(xs_)) }));
   g.push(sv('text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xlab || '' }),
     sv('text', { x: 12, y: (Tp + H - B) / 2, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, transform: `rotate(-90 12 ${(Tp + H - B) / 2})`, text: o.ylab || '' }),
     sv('line', { x1: L, x2: L, y1: Tp, y2: H - B, stroke: '#3a3f47' }), sv('line', { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: '#3a3f47' }));
@@ -108,5 +117,5 @@ function stressStrain({ E, su, eu, sy, ey, metal }) {
 }
 const chartBox = () => { const svg = sv('svg', { role: 'img' }); return { svg, node: el('div', { class: 'chart-wrap' }, svg) }; };
 
-window.CMS.ui = { opt, tile, field, card, verdict, note, num, sel, controls, tiles, chips, bind, state, lineChart, chartBox, interp, niceStep, stressStrain };
+window.CMS.ui = { opt, tile, field, card, verdict, note, num, sel, controls, tiles, chips, bind, state, lineChart, chartBox, interp, niceStep, stressStrain, span };
 })();

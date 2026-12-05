@@ -2,6 +2,7 @@
    ply drops, bagging consumables and spring-in (Laminate tab). Thermal properties are typical handbook values;
    the cure and heat-up models are lumped first estimates. */
 (() => {
+const stepRange = window.CMS.ui.span;
 'use strict';
 const { el, sv, fmt, store } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox } = U;
@@ -53,7 +54,7 @@ function cureCard() {
     const air = x => { for (const [a, Ta, b, Tb] of seg) if (x <= b) return b === a ? Tb : Ta + (Tb - Ta) * (x - a) / (b - a); return st.demould; };
     // integrate tool and part (lumped first-order)
     const dt = Math.max(0.05, t / 1500), A = [], Tl = [], P = []; let Tt = st.T0, Tp = st.T0, atCure = 0, peakLag = 0, partReach = null, tEnd = t;
-    for (let x = 0; x <= t * 1.6; x += dt) {
+    for (const x of stepRange(0, t * 1.6, dt)) {
       const Ta = air(x);
       A.push([x, Ta]); Tl.push([x, Tt]); P.push([x, Tp]);
       if (x <= dwellEnd) peakLag = Math.max(peakLag, Ta - Tp);

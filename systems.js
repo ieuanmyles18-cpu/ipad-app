@@ -2,6 +2,7 @@
    and mission energy for drones, aircraft, cars and UGVs. Metric first, imperial in the small print.
    Typical figures are first estimates for sizing; check them against the real component data. */
 (() => {
+const stepRange = window.CMS.ui.span;
 'use strict';
 const { el, sv, fmt, store } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox, chips, interp } = U;
@@ -422,7 +423,7 @@ function massSvg(st, full, dry) {
     s.append(sv('rect', { x: X(st.mle), y: top - 6, width: Math.max(2, X(st.mle + st.mac) - X(st.mle)), height: n * RH + 6, rx: 6, fill: 'rgba(127,178,255,.07)', stroke: 'rgba(127,178,255,.35)', 'stroke-dasharray': '4 3' }),
       sv('rect', { x: Math.min(fx, ax), y: top - 6, width: Math.max(2, Math.abs(ax - fx)), height: n * RH + 6, fill: 'rgba(95,211,141,.16)' }));
   }
-  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) s.append(sv('line', { x1: X(v), x2: X(v), y1: top - 6, y2: yb, stroke: '#23272e' }), sv('text', { x: X(v), y: H - 8, 'text-anchor': 'middle', fill: DIM, 'font-size': 11, text: fmt(v, 0) }));
+  for (const v of stepRange(Math.ceil(lo / step) * step, hi, step)) s.append(sv('line', { x1: X(v), x2: X(v), y1: top - 6, y2: yb, stroke: '#23272e' }), sv('text', { x: X(v), y: H - 8, 'text-anchor': 'middle', fill: DIM, 'font-size': 11, text: fmt(v, 0) }));
   if (gnd) for (const [x, t] of [[st.xf, 'front axle'], [st.xr, 'rear axle']]) s.append(sv('line', { x1: X(x), x2: X(x), y1: top - 6, y2: yb + 4, stroke: '#8a93a0', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }), sv('text', { x: X(x), y: yb + 18, 'text-anchor': 'middle', fill: DIM, 'font-size': 11, text: t }));
   rows.forEach((r, i) => {
     const y = top + i * RH + RH / 2, rr = 4 + 7 * Math.sqrt(+r.m / mmax), nm = r.n.length > 18 ? r.n.slice(0, 17) + '…' : r.n;

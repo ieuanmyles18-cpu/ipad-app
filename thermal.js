@@ -2,6 +2,7 @@
    Used by the Mechanical toolkit (Fits tab) and the Composite "Tooling fits" tab.
    Free, uniform expansion: a diameter D at temperature T is D·(1 + α·(T − T0)). */
 (() => {
+const stepRange = window.CMS.ui.span;
 'use strict';
 const { el, sv, fmt, store, showTip, hideTip, SERIES } = window.CMS;
 const $ = (s, r = document) => r.querySelector(s);
@@ -107,7 +108,7 @@ TH.bands = (svg, D, hole, shaft, holes, as, T0, temps, names = { hole: 'Hole', s
   let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals); const pad = (hi - lo) * 0.12 || 5; lo -= pad; hi += pad;
   const Y = v => Tp + (hi - v) / (hi - lo) * (H - Tp - B), cw = (W - L - R) / cols.length;
   const step = niceStep((hi - lo) / 5), g = [];
-  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) g.push(sv('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#2a2e35' }),
+  for (const v of stepRange(Math.ceil(lo / step) * step, hi, step)) g.push(sv('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#2a2e35' }),
     sv('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11, text: fmt(v, step < 1 ? 1 : 0) }));
   g.push(sv('line', { x1: L, x2: W - R, y1: Y(0), y2: Y(0), stroke: 'var(--text-secondary)', 'stroke-width': 1.2 }),
     sv('text', { x: 12, y: (Tp + H - B) / 2, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, transform: `rotate(-90 12 ${(Tp + H - B) / 2})`, text: `µm from Ø${fmt(D)} at ${fmt(T0)} °C` }));
@@ -149,7 +150,7 @@ TH.chart = (svg, series, Tlo, Thi, marks = []) => {
   g.push(sv('rect', { x: L, y: Y(0), width: W - L - R, height: Math.max(0, Y(lo) - Y(0)), fill: 'rgba(220,60,61,.08)' }),
     sv('text', { x: W - R - 4, y: Y(0) + 14, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11, text: 'interference' }),
     sv('text', { x: W - R - 4, y: Y(0) - 6, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11, text: 'clearance' }));
-  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) g.push(sv('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#2a2e35', 'stroke-width': 1 }),
+  for (const v of stepRange(Math.ceil(lo / step) * step, hi, step)) g.push(sv('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#2a2e35', 'stroke-width': 1 }),
     sv('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11, text: fmt(v, step < 1 ? 1 : 0) }));
   for (let T = Math.ceil(Tlo / tstep) * tstep; T <= Thi; T += tstep) g.push(sv('text', { x: X(T), y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: fmt(T) }));
   g.push(sv('text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: 'Temperature (°C)' }),

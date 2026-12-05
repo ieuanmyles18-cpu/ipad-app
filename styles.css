@@ -709,3 +709,4 @@ table.sy-edit input[type=checkbox] { width: 20px; height: 20px; accent-color: va
 .sk-export { min-width: 0; }
 
 @media (orientation: landscape) and (max-height: 1100px) { .sk-tools { grid-template-columns: repeat(3, auto) !important; } }
+input.bad { border-color: #d65a5a !important; box-shadow: 0 0 0 2px rgba(214,90,90,.25); }

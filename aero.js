@@ -2,6 +2,7 @@
    jet and rocket thrust, and aircraft performance (stall, take-off, turns, V–n, climb, glide, range).
    Standard textbook relations (Anderson, Raymer, McCormick); results are first estimates for sizing. */
 (() => {
+const stepRange = window.CMS.ui.span;
 'use strict';
 const { el, sv, fmt } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox, chips } = U;
@@ -152,7 +153,7 @@ function liftDragCard() {
       tile('Oswald factor e', fmt(e, 2), '', st.link && window.CMS.wing ? `from my wing (${window.CMS.wing.calc().tip.name.toLowerCase()})` : st.e ? 'your value' : 'Raymer estimate from AR'),
       Math.abs(fk - 1) > 0.001 ? tile('CD0 used', fmt(cd0, 4), '', `${fmt(+st.cd0, 4)} × ${fmt(fk, 3)} for the tail and tips`) : null),
       r.CL > 1.4 ? verdict(`CL ${fmt(r.CL, 2)} is above what most wings reach without flaps: this speed is probably below the stall.`, 'bad') : null);
-    const vs = []; for (let v = Math.max(0.45 * Vmd, 0.5); v <= 2.4 * Vmd; v += Vmd / 40) vs.push(v);
+    const vs = []; for (const v of stepRange(Math.max(0.45 * Vmd, 0.5), 2.4 * Vmd, Vmd / 40)) vs.push(v);
     const leg = lineChart(ch.svg, [{ label: 'Total drag', pts: vs.map(v => [fromMS(v, st.u), at(v).D]) }, { label: 'Induced', pts: vs.map(v => [fromMS(v, st.u), at(v).Di]), dash: '5 4' }, { label: 'Parasite', pts: vs.map(v => [fromMS(v, st.u), at(v).Dp]), dash: '2 3' }],
       { xlab: `Speed (${SPD[st.u][1]})`, ylab: 'Drag (N)', unit: 'N', ylo: 0, marks: [{ x: fromMS(Vmd, st.u), label: 'min drag' }], points: [{ x: fromMS(V, st.u), y: r.D, label: 'you' }], H: 230 });
     ch.node.querySelector('.legend')?.remove(); if (leg) ch.node.append(leg);
@@ -381,9 +382,9 @@ function vnCard() {
     I.np.disabled = I.nn.disabled = st.cat !== 'custom';
     const W = st.m * G0, k = v => 0.5 * RHO0 * v * v * st.S / W, Vs = Math.sqrt(1 / (k(1) * st.clmax)), VA = Vs * Math.sqrt(st.np), VD = toMS(st.vd, st.u), VC = toMS(st.vc, st.u), Vsn = Math.sqrt(st.nn / (k(1) * st.clmin));
     const pos = [], neg = [];
-    for (let v = 0; v <= VA; v += VA / 30) pos.push([fromMS(v, st.u), k(v) * st.clmax]);
+    for (const v of stepRange(0, VA, VA / 30)) pos.push([fromMS(v, st.u), k(v) * st.clmax]);
     pos.push([fromMS(VD, st.u), st.np], [fromMS(VD, st.u), 0]);
-    for (let v = 0; v <= Math.min(Vsn, VC); v += Vsn / 30) neg.push([fromMS(v, st.u), k(v) * st.clmin]);
+    for (const v of stepRange(0, Math.min(Vsn, VC), Vsn / 30)) neg.push([fromMS(v, st.u), k(v) * st.clmin]);
     neg.push([fromMS(VC, st.u), st.nn], [fromMS(VD, st.u), 0]);
     out.replaceChildren(tiles(tile('Stall speed (1 g)', sp(Vs, st.u), '', 'EAS'), tile('Manoeuvring speed VA', sp(VA, st.u), '', 'full control deflection allowed below'), tile('Limit load factors', `+${fmt(st.np, 2)} / ${fmt(st.nn, 2)}`, 'g', 'ultimate = 1.5 × limit')),
       VA > VD ? verdict('VA is above VD: check the inputs.', 'bad') : null);
@@ -404,14 +405,14 @@ function climbGlideCard() {
     const A = isa(altM(+st.alt || 0, st.au), +st.dT || 0), W = st.m * G0, e = +st.e || oswald(st.AR), k = 1 / (Math.PI * e * st.AR);
     const Preq = v => { const q = 0.5 * A.rho * v * v, CL = W / (q * st.S); return q * st.S * (cd0 + k * CL * CL) * v; };
     const LD = 0.5 / Math.sqrt(k * cd0), Vmd = Math.sqrt(2 * W / (A.rho * st.S) * Math.sqrt(k / cd0)), Vmp = Vmd / 3 ** 0.25, Pav = st.P * 1000 * st.eta / 100;
-    let best = { roc: -1e9, v: Vmp }; for (let v = Vmp * 0.7; v <= Vmd * 2.5; v += Vmd / 200) { const roc = (Pav - Preq(v)) / W; if (roc > best.roc) best = { roc, v }; }
-    let vmax = 0; for (let v = Vmd; v <= Vmd * 6; v += Vmd / 400) if (Pav >= Preq(v)) vmax = v;
+    let best = { roc: -1e9, v: Vmp }; for (const v of stepRange(Vmp * 0.7, Vmd * 2.5, Vmd / 200)) { const roc = (Pav - Preq(v)) / W; if (roc > best.roc) best = { roc, v }; }
+    let vmax = 0; for (const v of stepRange(Vmd, Vmd * 6, Vmd / 400)) if (Pav >= Preq(v)) vmax = v;
     const sink = Preq(Vmp) / W, hm = altM(+st.h || 0, st.au);
     out.replaceChildren(tiles(tile('Best glide ratio', fmt(LD, 1), ': 1', `at ${sp(Vmd, st.u)} TAS`), tile('Glide distance', fmt(hm * LD / 1000, 2), 'km', `from ${st.h} ${st.au} in still air`), tile('Minimum sink', fmt(sink, 2), 'm/s', `${fmt(sink * 196.85, 0)} ft/min at ${sp(Vmp, st.u)}`),
       st.P ? tile('Best rate of climb', fmt(best.roc, 2), 'm/s', `${fmt(best.roc * 196.85, 0)} ft/min at ${sp(best.v, st.u)} (Vy)`) : null, st.P ? tile('Max level speed', vmax ? sp(vmax, st.u) : '–', '', 'power available = required') : null,
       tile('Oswald e', fmt(e, 2), '', st.link && window.CMS.wing ? 'from my wing' : st.e ? 'your value' : 'estimate'), Math.abs(fk - 1) > 0.001 ? tile('CD0 used', fmt(cd0, 4), '', `× ${fmt(fk, 3)} for the tail and tips`) : null),
       st.P && best.roc <= 0 ? verdict('Not enough power to climb at this mass and altitude.', 'bad') : null);
-    const vs = []; for (let v = Vmp * 0.75; v <= Vmd * 2.6; v += Vmd / 50) vs.push(v);
+    const vs = []; for (const v of stepRange(Vmp * 0.75, Vmd * 2.6, Vmd / 50)) vs.push(v);
     lineChart(ch.svg, [{ label: 'Power required', pts: vs.map(v => [fromMS(v, st.u), Preq(v) / 1000]) }], { xlab: `True airspeed (${SPD[st.u][1]})`, ylab: 'Power (kW)', unit: 'kW', ylo: 0,
       hlines: st.P ? [{ y: Pav / 1000, label: `available ${fmt(Pav / 1000, 1)} kW`, color: '#5fd38d' }] : [], marks: [{ x: fromMS(Vmp, st.u), label: 'min sink' }, { x: fromMS(Vmd, st.u), label: 'best glide' }], H: 220 });
   }
