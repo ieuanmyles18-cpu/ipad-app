@@ -97,7 +97,7 @@ const ROOT = path.resolve(__dirname, '..');
       const a = window.CMS.tds.analyse(L, '', 'adh'); return { ls: a.pick.lapShear_MPa?.v, tg: a.pick.tg_C?.v, wl: a.pick.workLife_min?.v, mix: a.info.mix.v }; });
     ok('TDS paste: lap shear 3,000 psi → MPa', r.ls, 20.68, 2e-3); ok('TDS paste: Tg (°C)', r.tg, 68, 0); ok('TDS paste: pot life (min)', r.wl, 45, 0); ok('TDS paste: mix ratio A', r.mix?.[0], 2, 0); }
   // Typing must never move the focused box (iPad hides the keyboard when it does): cards that redraw their own fields
-  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)']]) {
+  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)'], ['mechanical', 'buck', 'Length L (mm)']]) {
     await p.click(`.modes [data-mode=${m}]`); await p.locator(`button[data-view=${v}]`).click(); await p.waitForTimeout(150);
     const box = p.locator(`#view-${v} label.field`, { hasText: lab }).first().locator('input'); await box.focus(); await p.keyboard.press('End'); await p.keyboard.press('1'); await p.keyboard.press('Backspace');
     ok(`Keeps focus while typing: ${lab}`, +(await box.evaluate(i => document.activeElement === i)), 1, 0);
@@ -158,6 +158,18 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Thermal: dew point of 20 °C, 60% RH', r.dew, 12.0, 0.01); ok('Thermal: saturated steam at 8 bar abs (°C)', r.st, 170.4, 2e-3);
     ok('Thermal: adiabatic compression 8:1 from 20 °C (K)', r.T2, 293.15 * 8 ** 0.4, 1e-9); ok('Thermal: Otto efficiency at r = 10', r.oe, 1 - 1 / 10 ** 0.4, 1e-6);
     ok('Thermal ⓘ markers explained', r.miss, 0, 0); ok('Thermal ⓘ markers', +(r.n >= 40), 1, 0); ok('Thermal reference cards', +(r.refs >= 5), 1, 0); }
+  // Buckling: Euler, Johnson, plate k, shell knockdown and long-cylinder collapse by hand; every marker explained
+  { await p.click('.modes [data-mode=mechanical]'); await p.locator('button[data-view=buck]').click(); await p.waitForTimeout(200);
+    const r = await p.evaluate(() => { const B = window.CMS.buckling, v = [...document.querySelectorAll('#view-buck .ifo')], col = { shape: 'round', d: 20, E: 200, sy: 250, ends: 'pp', kb: 'theory', P: 5, e: 0 };
+      return { n: v.length, miss: v.filter(x => !window.CMS.ui.info[x.dataset.k]).length, eu: B.colCalc({ ...col, L: 1000 }), jo: B.colCalc({ ...col, L: 200 }),
+        k1: B.kPlate('ss', 'comp', 1), k2: B.kPlate('ss', 'shear', 1), k3: B.kPlate('ss', 'comp', 2.5), kd: B.cylCalc({ load: 'axial', D: 200, t: 1, E: 200, nu: 0.3, sy: 250, F: 10 }).gam,
+        pl: B.cylCalc({ load: 'ext', D: 1000, t: 5, L: 20000, E: 200, nu: 0.3, sy: 250, p: 101 }) }; });
+    ok('Buckling: Euler, 20 mm steel rod 1 m pinned (N)', r.eu.Pcr, Math.PI ** 2 * 200000 * (Math.PI * 20 ** 4 / 64) / 1000 ** 2, 1e-9); ok('Buckling: 1 m rod is in the Euler range', +r.eu.euler, 1, 0);
+    ok('Buckling: Johnson at KL/r 40 (MPa)', r.jo.scr, 250 - 250 ** 2 / (4 * Math.PI ** 2 * 200000) * 40 ** 2, 1e-9); ok('Buckling: short rod uses Johnson', +r.jo.euler, 0, 0);
+    ok('Buckling: square plate, simply supported, compression k', r.k1, 4, 1e-9); ok('Buckling: square plate in shear k', r.k2, 9.35, 1e-9); ok('Buckling: a/b 2.5 takes the lowest half-wave count', r.k3, Math.min((2 / 2.5 + 2.5 / 2) ** 2, (3 / 2.5 + 2.5 / 3) ** 2), 1e-9);
+    ok('Buckling: knockdown at R/t 100', r.kd, 1 - 0.901 * (1 - Math.exp(-10 / 16)), 1e-9);
+    ok('Buckling: long cylinder collapse 2E/(1−ν²)·(t/D)³ (MPa)', r.pl.pcr, 2 * 200000 / 0.91 * 0.005 ** 3, 1e-9); ok('Buckling: 20 m is longer than the critical length', +r.pl.long, 1, 0);
+    ok('Buckling ⓘ markers explained', r.miss, 0, 0); ok('Buckling ⓘ markers', +(r.n >= 12), 1, 0); }
   // Figures: the Sketch and enlarge buttons sit in their own strip above the figure; enlarge opens and closes; ⓘ pop-up never covers its marker
   { await p.click('.modes [data-mode=heat]'); await p.locator('button[data-view=hx]').click(); await p.waitForTimeout(250);
     const r = await p.evaluate(() => { const w = document.querySelector('#view-hx .chart-wrap.has-sk'), s = w.querySelector('svg').getBoundingClientRect(), b = [...w.querySelectorAll('.sk-copy, .sk-zoom')].map(x => x.getBoundingClientRect());

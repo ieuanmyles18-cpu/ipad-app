@@ -293,6 +293,15 @@ heat | Transient | Lumped heating | T = T∞ + (T₀ − T∞)·e^(−t/τ), τ 
 heat | Transient | Diffusion time | t ≈ L² / α, α = k / (ρ·cp) | L half-thickness, α diffusivity (m²/s) | twice as thick: four times as long
 heat | Transient | Thermal shock stress | σ = E·α·ΔT / (1 − ν) | E modulus, α expansion, ν Poisson's ratio | fully restrained surface
 heat | Transient | Energy to heat a part | E = m·cp·ΔT | m mass (kg) | power = E / time + losses
+mechanical | Buckling | Johnson short-column formula | σcr = σy − (σy / 2π)²·(KL/r)² / E | for KL/r below Cc = √(2π²E / σy) | Euler above Cc
+mechanical | Buckling | Secant formula (offset load) | σmax = P/A·[1 + (e·c / r²)·sec((KL / 2r)·√(P / EA))] | e offset or crookedness, c extreme fibre distance | crooked struts yield early
+mechanical | Buckling | Plate buckling in compression | σcr = k·π²E / (12(1 − ν²))·(t / b)² | k 4 (edges simply supported), 6.97 (long edges clamped), 0.425 (one edge free) | b loaded width, t thickness
+mechanical | Buckling | Plate buckling in shear | τcr = k·π²E / (12(1 − ν²))·(t / b)², k = 5.35 + 4(b/a)² | b shorter side, a longer side | clamped: 8.98 + 5.6(b/a)²
+mechanical | Buckling | Effective width after buckling (von Kármán) | be = 1.9·t·√(E / σedge) | σedge stress at the supported edges | thin skins still carry load
+mechanical | Buckling | Cylinder, axial (classical) | σcl = E·t / (R·√(3(1 − ν²))) ≈ 0.605·E·t / R | R mean radius, t wall | multiply by the knockdown factor
+mechanical | Buckling | Shell knockdown factor (NASA SP-8007) | γ = 1 − 0.901·(1 − e^(−φ)), φ = √(R/t) / 16 | R/t radius to thickness | 0.58 at R/t = 100
+mechanical | Buckling | Long cylinder, external pressure | pcr = 2E / (1 − ν²)·(t / D)³ | D mean diameter | longer than Lc = 1.11·D·√(D/t)
+mechanical | Buckling | Short cylinder, external pressure (Windenburg–Trilling) | pcr = 2.42·E·(t/D)^2.5 / ((1 − ν²)^0.75·(L/D − 0.45·√(t/D))) | L length between stiffeners | full vacuum ≈ 0.101 MPa
 '''
 F = []
 for ln in SRC.strip().splitlines():

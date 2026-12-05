@@ -1693,6 +1693,61 @@
      "thref"
     ]
    ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Structures",
+   "problem": "Strut, panel or thin wall buckled or bowing under load",
+   "causes": [
+    "load higher than the buckling load (strut too slender for its length)",
+    "ends less rigid than assumed in the design",
+    "part bent, dented or crooked, or the load off-centre",
+    "bracing missing, loose or removed",
+    "thin plate or wall with too high a width-to-thickness ratio",
+    "vacuum or external pressure on a vessel (blocked vent)",
+    "temperature rise in a restrained member (thermal expansion)"
+   ],
+   "fixes": [
+    "shorten the span, add bracing or use a stiffer section",
+    "redesign the connection or use the design effective length",
+    "replace or straighten the part; centre the load",
+    "refit and tighten bracing; check it is in the weak direction",
+    "add stiffeners or ribs, or use a thicker plate",
+    "clear the vent, fit a vacuum breaker, add stiffening rings",
+    "allow for expansion with slots or sliding supports"
+   ],
+   "flow": [
+    [
+     "Is the bow sideways across the narrow direction of the section?",
+     "Weak-axis buckling: brace that direction or use a more symmetrical section",
+     "bkweak"
+    ],
+    [
+     "Was the part already bent, dented or loaded off-centre?",
+     "Imperfection-led: straighten or replace the part and centre the load",
+     "bkload"
+    ],
+    [
+     "Are the ends free to rotate or move more than the design assumed?",
+     "Effective length is longer than designed: stiffen the ends or recalculate with K for the real ends",
+     "bkleff"
+    ],
+    [
+     "Is it a thin plate rippled into waves?",
+     "Plate buckling: add stiffeners or thicken; check b/t",
+     "bkplate"
+    ],
+    [
+     "Is it a tank or vessel dented inwards?",
+     "External pressure or vacuum collapse: check the vent and add stiffening rings",
+     "bkvac"
+    ],
+    [
+     "Did it happen when the part got hot?",
+     "Thermal buckling of a restrained member: provide expansion movement",
+     "bkeuler"
+    ]
+   ]
   }
  ],
  "flows": {
