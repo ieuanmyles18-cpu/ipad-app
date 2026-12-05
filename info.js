@@ -563,5 +563,9 @@ window.CMS.ui.infoDefs({
   cjshear: { t: 'Shear-out failure', d: 'A plug of laminate between the hole and the edge shears out along two lines.', use: 'Governs with short edge distance or too few ±45° plies.', chk: 'Keep e/d ≥ 3 and at least 40% ±45° plies.' },
   cjedge: { t: 'Edge distance', d: 'From the hole centre to the edge of the laminate in the load direction.', use: 'Usually stated as e/d: 3 or more for composites, against 2 for metals.', chk: 'Measure from the hole centre, not the hole edge.' },
   cjcsk: { t: 'Countersink depth', d: 'How deep the countersink cuts into the laminate as a share of its thickness.', use: 'Over about 2/3 of t leaves a knife edge that cracks and loses bearing strength.', chk: 'Keep under half the thickness, or add a local pad or a protruding head.' },
+  // ---------- ply drop-off ----------
+  pdpocket: { t: 'Resin pocket', d: 'The small resin-filled wedge just past a dropped ply end, where the plies above drape down.', use: 'Every drop leaves one; it is where delamination starts under load or fatigue.', chk: 'Keep pockets small: thin plies, one drop per station, gentle taper; check with ultrasonic inspection.' },
+  pdcover: { t: 'Cover plies', d: 'Continuous plies laid over the dropped plies so no ply end is on the surface.', use: 'Protect the ply ends from peel and damage and give a smooth outer surface.', chk: 'At least one continuous ply on each face; many designs keep ±45° plies outermost.' },
+  pdtaper: { t: 'Taper ratio 1:n', d: 'Ramp length ÷ thickness change: 1:20 means 20 mm of length for each 1 mm of thickness lost.', use: 'Sets the ramp length and the spacing (stagger) between ply ends, which is ply thickness × n.', chk: '1:20 is common; steeper than 1:10 needs analysis or tests.' },
 });
 })();

@@ -154,11 +154,60 @@ function plySelector(st, render) {
   ready.then(() => { fill(); render(); });
   return s;
 }
+// Ply drop section on the tool: base plies, staggered dropped plies, cover plies draping over each ply end
+function dropFig(n1, n2, k, cpt, ramp, stag, order = 'inner') {
+  const W = 600, base = 186, xa = 30, xb = 570, ii = (...a) => U.ii(...a), BLUE = 'var(--series-1)', ORANGE = 'var(--series-2)', RESIN = '#e9c46a';
+  const g = [sv('text', { x: xa, y: 18, fill: INK, 'font-size': 12, 'font-weight': 600, text: 'Ply drop-off section on the tool' })];
+  const tool = [sv('rect', { x: xa, y: base, width: xb - xa, height: 12, fill: '#3a4556', stroke: '#6b7686' })];
+  for (let x = xa + 6; x < xb; x += 10) tool.push(sv('line', { x1: x, y1: base + 12, x2: x + 8, y2: base, stroke: '#6b7686', 'stroke-width': 0.8 }));
+  g.push(...tool, sv('text', { x: xb - 4, y: base + 26, 'text-anchor': 'end', fill: DIM, 'font-size': 10, text: 'tool face' }));
+  if (!k) { g.push(sv('text', { x: W / 2, y: 110, 'text-anchor': 'middle', fill: DIM, 'font-size': 12, text: 'no plies dropped' })); return g; }
+  const per = Math.ceil(k / 16), kd = Math.ceil(k / per), nb = n2 >= 2 ? Math.min(3, Math.floor(n2 / 2)) : 0, nc = n2 >= 1 ? Math.min(3, n2 - Math.floor(n2 / 2)) : 0;
+  const N = nb + kd + nc, th = Math.min(11, 130 / N), xr0 = 110, xr1 = 490, sp = (xr1 - xr0) / kd, dr = Math.min(sp * 0.9, th * 4 + 8);
+  // layer list from the tool up: end x (Infinity = continuous) and kind
+  const L = [];
+  for (let i = 0; i < nb; i++) L.push({ end: Infinity, c: BLUE });
+  const seq = Array.from({ length: kd }, (_, j) => j); // which drawn layer (from the tool up) ends at drop station j
+  if (order === 'outer') seq.reverse();
+  if (order === 'mid') { const m = (kd - 1) / 2; seq.sort((a, b) => Math.abs(a - m) - Math.abs(b - m) || a - b); }
+  const endOf = []; seq.forEach((layer, st) => { endOf[layer] = xr0 + (st + 0.5) * sp; });
+  for (let j = 0; j < kd; j++) L.push({ end: endOf[j], c: ORANGE });
+  for (let i = 0; i < nc; i++) L.push({ end: Infinity, c: BLUE });
+  const sm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  const below = (i, x) => L.slice(0, i).reduce((a, l) => a + th * (x <= l.end ? 1 : 1 - sm((x - l.end) / dr)), 0); // drape over each lower ply end
+  const xs = []; for (let x = xa; x <= xb; x += 2) xs.push(x);
+  L.forEach((l, i) => {
+    const xe = Math.min(l.end, xb), pts = xs.filter(x => x <= xe).concat(xe < xb ? [xe] : []);
+    const top = pts.map(x => `${x},${(base - below(i, x) - th).toFixed(1)}`), bot = pts.slice().reverse().map(x => `${x},${(base - below(i, x)).toFixed(1)}`);
+    g.push(sv('polygon', { points: top.concat(bot).join(' '), fill: l.c, 'fill-opacity': 0.85, stroke: '#14181e', 'stroke-width': 0.6 }));
+    if (l.end < xb) { const yb = base - below(i, l.end), yt = yb - th; // resin pocket ahead of the ply end
+      g.push(sv('polygon', { points: `${l.end},${yt.toFixed(1)} ${(l.end + dr * 0.75).toFixed(1)},${(yb - 0.5).toFixed(1)} ${l.end},${(yb - 0.5).toFixed(1)}`, fill: RESIN, 'fill-opacity': 0.9 })); }
+  });
+  const surf = x => base - below(L.length, x);
+  // labels and dimensions
+  const hiOver = (x1, x2) => Math.min(...xs.filter(x => x >= x1 && x <= x2).map(surf));
+  g.push(sv('text', { x: xa, y: surf(xa) - 8, fill: DIM, 'font-size': 11, text: `${n1} plies · ${fmt(n1 * cpt, 2)} mm` }), sv('text', { x: xb, y: hiOver(xb - 120, xb) - 8, 'text-anchor': 'end', fill: DIM, 'font-size': 11, text: `${n2} plies · ${fmt(n2 * cpt, 2)} mm` }));
+  const dim = (x1, x2, y, t) => [sv('line', { x1, x2, y1: y, y2: y, stroke: DIM }), sv('line', { x1, x2: x1, y1: y - 4, y2: y + 4, stroke: DIM }), sv('line', { x1: x2, x2, y1: y - 4, y2: y + 4, stroke: DIM }),
+    sv('text', { x: (x1 + x2) / 2, y: y + 14, 'text-anchor': 'middle', fill: INK, 'font-size': 10.5, text: t })];
+  g.push(...dim(xr0, xr0 + kd * sp, base + 22, `ramp ${fmt(ramp, 0)} mm (taper 1:${fmt(ramp / (k * cpt), 0)})`));
+  const jm = Math.max(0, Math.floor(kd / 2) - 1), x1 = xr0 + (jm + 0.5) * sp, x2 = x1 + sp, yd = hiOver(x1, x2) - 12, endY = x => { const i = L.findIndex(l => Math.abs(l.end - x) < 0.01); return base - below(i, x) - th / 2; };
+  g.push(sv('line', { x1, x2: x1, y1: yd - 4, y2: endY(x1), stroke: DIM, 'stroke-dasharray': '2 2' }), sv('line', { x1: x2, x2, y1: yd - 4, y2: endY(x2), stroke: DIM, 'stroke-dasharray': '2 2' }),
+    sv('line', { x1, x2, y1: yd, y2: yd, stroke: DIM }), sv('text', { x: x2 + 6, y: yd + 4, fill: INK, 'font-size': 10.5, text: per > 1 ? `stagger ${fmt(stag, 1)} mm per ply (${fmt(stag * per, 1)} per band)` : `stagger ${fmt(stag, 1)} mm` }));
+  // legend
+  const lg = [[BLUE, 'continuous ply'], [ORANGE, per > 1 ? `dropped plies (each band = ${per} plies)` : 'dropped ply'], [RESIN, 'resin pocket']]; let lx = xa;
+  for (const [c, t] of lg) { g.push(sv('rect', { x: lx, y: 234, width: 14, height: 8, fill: c }), sv('text', { x: lx + 19, y: 242, fill: DIM, 'font-size': 10.5, text: t })); lx += 30 + t.length * 5.6; }
+  const ex = (th / (per * cpt)) / ((xr1 - xr0) / ramp);
+  g.push(sv('text', { x: xb, y: 18, 'text-anchor': 'end', fill: DIM, 'font-size': 10, text: `thickness × ${fmt(ex, ex < 10 ? 1 : 0)}` }));
+  const pe = L[nb + seq[kd - 1]].end, pi = nb + seq[kd - 1]; // pocket marker on the last drop, cover marker over the thin side of the ramp
+  g.push(ii(pe + dr * 0.35, base - below(pi, pe) - th / 2 + 14, 'pdpocket'), ii(Math.max(xr0 + 1.5 * sp, 180), hiOver(Math.max(xr0 + sp, 170), Math.max(xr0 + 2 * sp, 190)) - 16, 'pdcover'), ii(xr0 + kd * sp + 18, base + 22, 'pdtaper'));
+  return g;
+}
+
 function thicknessCard() {
-  const st = state('pr.lam', { ply: '', faw: 200, rc: 40, rf: 1.78, rr: 1.2, target: 4, t1: 4, t2: 2, ratio: 20, minStag: 6 });
-  const I = { ply: null, faw: num(st.faw), rc: num(st.rc), rf: num(st.rf), rr: num(st.rr), target: num(st.target, { min: 0.05 }), t1: num(st.t1, { min: 0.05 }), t2: num(st.t2, { min: 0 }), ratio: num(st.ratio, { min: 2 }), minStag: num(st.minStag, { min: 0 }) };
+  const st = state('pr.lam', { ply: '', faw: 200, rc: 40, rf: 1.78, rr: 1.2, target: 4, t1: 4, t2: 2, ratio: 20, minStag: 6, order: 'mid' });
+  const I = { ply: null, faw: num(st.faw), rc: num(st.rc), rf: num(st.rf), rr: num(st.rr), target: num(st.target, { min: 0.05 }), t1: num(st.t1, { min: 0.05 }), t2: num(st.t2, { min: 0 }), ratio: num(st.ratio, { min: 2 }), minStag: num(st.minStag, { min: 0 }), order: sel(st.order, [['mid', 'Spread from the middle'], ['inner', 'Tool side first'], ['outer', 'Bag side first']]) };
   const out = el('div'), custom = controls(field('FAW (g/m²)', I.faw), field('Resin content (wt%)', I.rc), field('Fibre density (g/cm³)', I.rf), field('Resin density (g/cm³)', I.rr));
-  const drop = el('div'), svg = sv('svg', { role: 'img', 'aria-label': 'Ply drop section' });
+  const drop = el('div'), svg = sv('svg', { role: 'img', 'aria-label': 'Ply drop section', viewBox: '0 0 600 252' });
   function render() {
     if (!st.ply && PLIES.length) st.ply = PLIES[0].id;
     custom.hidden = st.ply !== 'custom';
@@ -166,31 +215,24 @@ function thicknessCard() {
     out.replaceChildren(tiles(tile('Cured ply thickness', fmt(p.cpt, 3), 'mm', p.src), tile('Plies for target', String(n), '', `${fmt(h, 2)} mm (${fmt((h / st.target - 1) * 100, 1)}%)`),
       tile('Fibre volume', fmt(p.Vf * 100, 1), '%', `${p.rc}% resin by weight`), tile('Laminate areal mass', fmt(mass, 2), 'kg/m²', 'prepreg as supplied, no bleed'),
       tile('Plies ±1', `${fmt((n - 1) * p.cpt, 2)} / ${fmt((n + 1) * p.cpt, 2)}`, 'mm', 'thickness one ply either side')));
-    // ply drops
-    const n1 = Math.round(st.t1 / p.cpt), n2 = Math.round(st.t2 / p.cpt), k = Math.max(0, n1 - n2), ramp = (n1 - n2) * p.cpt * st.ratio, stag = k ? ramp / k : 0, minS = Math.max(st.minStag, 10 * p.cpt);
-    drop.replaceChildren(tiles(tile('Plies dropped', String(k), '', `${n1} → ${n2} plies`), tile('Ramp length', fmt(ramp, 1), 'mm', `1:${st.ratio} taper`), tile('Drop stagger', fmt(stag, 1), 'mm', `minimum ${fmt(minS, 1)} mm`)),
-      k && stag < minS ? verdict(`Stagger ${fmt(stag, 1)} mm is below ${fmt(minS, 1)} mm: lengthen the ramp to ${fmt(minS * k, 0)} mm (1:${fmt(minS * k / ((n1 - n2) * p.cpt), 0)}).`, 'bad') : k ? verdict('Stagger meets the guideline. Keep at least one continuous ply over the drops on each face and drop no more than one or two plies at a station.', 'good') : null);
-    // section drawing
-    const W = 600, Hh = 170, x0 = 40, x1 = 560, scale = Math.min(110 / (n1 * p.cpt || 1), 20), rampPx = Math.min(360, Math.max(80, ramp * 2)), xr0 = (x0 + x1) / 2 - rampPx / 2, base = 140;
-    svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
-    const g = [sv('line', { x1: x0, x2: x1, y1: base, y2: base, stroke: DIM, 'stroke-width': 1.5 })];
-    const shown = Math.min(n1, 24), plyH = n1 * p.cpt * scale / shown;
-    for (let i = 0; i < shown; i++) {
-      const y = base - (i + 0.5) * plyH, idx = Math.floor(i * n1 / shown), dropped = idx >= n2;
-      const end = dropped ? xr0 + (idx - n2 + 0.5) / Math.max(1, k) * rampPx : x1;
-      g.push(sv('line', { x1: x0, x2: end, y1: y, y2: y, stroke: dropped ? 'var(--series-2)' : 'var(--series-1)', 'stroke-width': Math.max(1, plyH * 0.7) }));
-    }
-    g.push(sv('text', { x: x0, y: 16, fill: DIM, 'font-size': 11, text: `${n1} plies · ${fmt(n1 * p.cpt, 2)} mm` }), sv('text', { x: x1, y: 16, 'text-anchor': 'end', fill: DIM, 'font-size': 11, text: `${n2} plies · ${fmt(n2 * p.cpt, 2)} mm` }),
-      sv('text', { x: (x0 + x1) / 2, y: base + 22, 'text-anchor': 'middle', fill: DIM, 'font-size': 11, text: `ramp ${fmt(ramp, 0)} mm, drops every ${fmt(stag, 1)} mm (thickness exaggerated)` }));
-    svg.replaceChildren(...g);
+    // ply drops: stagger = ply thickness × taper ratio, so the two are set together
+    const n1 = Math.round(st.t1 / p.cpt), n2 = Math.round(st.t2 / p.cpt), k = Math.max(0, n1 - n2), ramp = k * p.cpt * st.ratio, stag = k ? ramp / k : 0, minS = Math.max(st.minStag, 10 * p.cpt), rNeed = minS / p.cpt;
+    drop.replaceChildren(tiles(tile('Plies dropped', String(k), '', `${n1} → ${n2} plies`), tile('Ramp length', fmt(ramp, 1), 'mm', `${fmt(k * p.cpt, 2)} mm drop at 1:${st.ratio}`),
+      tile('Drop stagger', fmt(stag, 1), 'mm', `ply ${fmt(p.cpt, 3)} mm × ${st.ratio}`), tile('Taper for the stagger', `1:${fmt(Math.ceil(rNeed), 0)}`, '', `gives ${fmt(minS, 1)} mm between drops`)),
+      !k ? note('Thin end is not thinner than the thick end: no plies to drop.')
+        : stag < minS ? verdict(`Drops ${fmt(stag, 1)} mm apart, under the ${fmt(minS, 1)} mm minimum. Use a taper of 1:${fmt(Math.ceil(rNeed), 0)} or flatter: the ramp becomes ${fmt(Math.ceil(rNeed) * k * p.cpt, 0)} mm.`, 'bad')
+        : verdict(`Drops ${fmt(stag, 1)} mm apart meet the guideline.`, 'good'),
+      k && st.ratio < 10 ? verdict(`1:${st.ratio} is steeper than 1:10: the plies over the drops kink and the resin pockets grow, which starts delamination.`, 'warn') : null,
+      k && n2 < 2 ? verdict('Fewer than two plies at the thin end: keep at least one continuous ply on each face over the drops.', 'warn') : null);
+    svg.replaceChildren(...dropFig(n1, n2, k, p.cpt, ramp, stag, st.order));
   }
   I.ply = plySelector(st, render);
   bind('pr.lam', st, I, render); render();
   return card('Laminate thickness and ply drops', 'cured ply thickness from the prepreg',
     controls(field('Prepreg', I.ply), field('Target thickness (mm)', I.target)), custom, out,
-    el('h3', { class: 'th-sub', text: 'Ply drop-off' }), controls(field('Thick end (mm)', I.t1), field('Thin end (mm)', I.t2), field('Taper 1 : n', I.ratio, '20 typical, 10 minimum'), field('Minimum stagger (mm)', I.minStag)),
+    el('h3', { class: 'th-sub', text: 'Ply drop-off' }), controls(field('Thick end (mm)', I.t1), field('Thin end (mm)', I.t2), field('Taper 1 : n', I.ratio, 'run ÷ rise; 20 typical, 10 steepest'), field('Minimum stagger (mm)', I.minStag), field('Drop order', I.order, 'which ply ends first')),
     drop, el('div', { class: 'chart-wrap', style: 'margin-top:10px' }, svg),
-    note('Cured ply thickness = FAW ÷ (fibre density × Vf), or the data-sheet value where given. Drop-off guidelines vary by company: common practice is a taper of 1:20 (not steeper than 1:10) and a stagger of at least 10 dropped-ply thicknesses.'));
+    note('Cured ply thickness = FAW ÷ (fibre density × Vf), or the data-sheet value where given. Drop-off guidelines vary by company: common practice is a taper of 1:20 (not steeper than 1:10) and a stagger of at least 10 dropped-ply thicknesses. With evenly spaced drops the stagger is simply ply thickness × taper ratio. Drop plies inside the laminate with continuous plies over them, so each ply end is covered and the plies above drape over it, leaving only a small resin pocket; drop one ply per station and spread them through the thickness.'));
 }
 
 function consumablesCard() {
