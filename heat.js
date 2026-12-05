@@ -222,7 +222,7 @@ function sinkCalc(s, V = s.V) {
 const SINKS = {
   to220: { name: 'TO-220 regulator', P: 6, Ta: 40, Tjmax: 125, Rjc: 3, ifc: 'pad', Ac: 1.5, Lb: 50, Wb: 40, H: 20, n: 6, tf: 1.5, mat: 'alu', V: 0, eps: 0.85 },
   esc: { name: 'Motor ESC (forced air)', P: 25, Ta: 35, Tjmax: 150, Rjc: 0.8, ifc: 'pad', Ac: 6, Lb: 40, Wb: 40, H: 10, n: 10, tf: 1, mat: 'alu', V: 6, eps: 0.85 },
-  led: { name: '50 W LED', P: 35, Ta: 30, Tjmax: 120, Rjc: 0.5, ifc: 'paste', Ac: 4, Lb: 100, Wb: 100, H: 35, n: 12, tf: 2, mat: 'alu', V: 0, eps: 0.85 },
+  led: { name: 'LED light', P: 35, Ta: 30, Tjmax: 120, Rjc: 0.5, ifc: 'paste', Ac: 4, Lb: 100, Wb: 100, H: 35, n: 12, tf: 2, mat: 'alu', V: 0, eps: 0.85 },
   cpu: { name: 'Computer CPU (fan)', P: 65, Ta: 35, Tjmax: 95, Rjc: 0.2, ifc: 'paste', Ac: 9, Lb: 90, Wb: 90, H: 40, n: 30, tf: 0.5, mat: 'alu', V: 2.5, eps: 0.1 },
 };
 function sinkCard() {

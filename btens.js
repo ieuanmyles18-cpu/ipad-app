@@ -97,10 +97,10 @@ function diagramSvg(c) {
 
 // ---------- cards ----------
 const BPRE = {
-  flange: { name: 'Flange, M12', size: 12, cls: '8.8', head: 'hex', mu: 0.12, muK: 0.12, nu: 90, method: 'torque', lk: 30, ls: 0, plate: 's355', DA: 36, n: 0.5, FA: 10, cyc: 'yes', Fk: 2, pG: 0 },
-  alu: { name: 'Housing cover, M10 socket head', size: 10, cls: '10.9', head: 'socket', mu: 0.12, muK: 0.12, nu: 90, method: 'torquecal', lk: 40, ls: 20, plate: 'alu', DA: 30, n: 0.4, FA: 8, cyc: 'yes', Fk: 4, pG: 0 },
-  bracket: { name: 'Bracket, M8 impact-driven', size: 8, cls: '8.8', head: 'hex', mu: 0.14, muK: 0.14, nu: 90, method: 'impact', lk: 15, ls: 0, plate: 'steel', DA: 30, n: 0.5, FA: 4, cyc: 'no', Fk: 1, pG: 0 },
-  long: { name: 'Long bolt, M16 angle-tightened', size: 16, cls: '10.9', head: 'hex', mu: 0.12, muK: 0.12, nu: 90, method: 'angle', lk: 120, ls: 90, plate: 'steel', DA: 60, n: 0.5, FA: 30, cyc: 'yes', Fk: 10, pG: 0 },
+  flange: { name: 'Flange', size: 12, cls: '8.8', head: 'hex', mu: 0.12, muK: 0.12, nu: 90, method: 'torque', lk: 30, ls: 0, plate: 's355', DA: 36, n: 0.5, FA: 10, cyc: 'yes', Fk: 2, pG: 0 },
+  alu: { name: 'Housing cover', size: 10, cls: '10.9', head: 'socket', mu: 0.12, muK: 0.12, nu: 90, method: 'torquecal', lk: 40, ls: 20, plate: 'alu', DA: 30, n: 0.4, FA: 8, cyc: 'yes', Fk: 4, pG: 0 },
+  bracket: { name: 'Bracket, impact-driven', size: 8, cls: '8.8', head: 'hex', mu: 0.14, muK: 0.14, nu: 90, method: 'impact', lk: 15, ls: 0, plate: 'steel', DA: 30, n: 0.5, FA: 4, cyc: 'no', Fk: 1, pG: 0 },
+  long: { name: 'Long bolt, angle-tightened', size: 16, cls: '10.9', head: 'hex', mu: 0.12, muK: 0.12, nu: 90, method: 'angle', lk: 120, ls: 90, plate: 'steel', DA: 60, n: 0.5, FA: 30, cyc: 'yes', Fk: 10, pG: 0 },
 };
 function btCard() {
   const st = state('mech.btens', Object.assign({ preset: 'flange' }, BPRE.flange));

@@ -98,7 +98,7 @@ const ROOT = path.resolve(__dirname, '..');
       const a = window.CMS.tds.analyse(L, '', 'adh'); return { ls: a.pick.lapShear_MPa?.v, tg: a.pick.tg_C?.v, wl: a.pick.workLife_min?.v, mix: a.info.mix.v }; });
     ok('TDS paste: lap shear 3,000 psi → MPa', r.ls, 20.68, 2e-3); ok('TDS paste: Tg (°C)', r.tg, 68, 0); ok('TDS paste: pot life (min)', r.wl, 45, 0); ok('TDS paste: mix ratio A', r.mix?.[0], 2, 0); }
   // Typing must never move the focused box (iPad hides the keyboard when it does): cards that redraw their own fields
-  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)'], ['mechanical', 'buck', 'Length L (mm)'], ['mechanical', 'fshear', 'Load on the joint (kN)'], ['mechanical', 'fatigue', 'Maximum nominal stress (MPa)'], ['mechanical', 'shaft', 'Bending moment M (N·m)'], ['mechanical', 'weld', 'Design load F (kN)'], ['mechanical', 'btens', 'Axial working load FA per bolt (kN)'], ['mechanical', 'insert', 'Engaged length Le (mm)'], ['composite', 'cjoint', 'Laminate thickness t (mm)']]) {
+  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)'], ['mechanical', 'buck', 'Length L (mm)'], ['mechanical', 'fshear', 'Load on the joint (kN)'], ['mechanical', 'fatigue', 'Maximum nominal stress (MPa)'], ['mechanical', 'shaft', 'Bending moment M (N·m)'], ['mechanical', 'weld', 'Design load F (kN)'], ['mechanical', 'btens', 'Axial working load FA per bolt (kN)'], ['mechanical', 'insert', 'Engaged length Le (mm)'], ['composite', 'cjoint', 'Laminate thickness t (mm)'], ['mechanical', 'gears', 'Face width b (mm)']]) {
     await p.click(`.modes [data-mode=${m}]`); await tab(v); await p.waitForTimeout(150);
     const box = p.locator(`#view-${v} label.field`, { hasText: lab }).first().locator('input'); await box.focus(); await p.keyboard.press('End'); await p.keyboard.press('1'); await p.keyboard.press('Backspace');
     ok(`Keeps focus while typing: ${lab}`, +(await box.evaluate(i => document.activeElement === i)), 1, 0);
@@ -247,6 +247,28 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Composite joint: shear-out = 2(e − d/2)·t·τ·kf', r.c.Pso, 2 * (19 - 3.175) * 4 * 150 * 0.8, 1e-6); ok('Composite joint: countersunk single shear bearing', r.cs.Pbr, 700 * 6.35 * 3 * 0.8, 1e-6);
     ok('Composite joint: washer pressure (MPa)', r.cl.p, 6000 / (0.2 * 6) / (Math.PI / 4 * (144 - 6.4 ** 2)), 1e-9);
     ok('Insert and composite joint ⓘ markers explained', r.miss.length, 0, 0); }
+  // Gears: geometry, contact ratio, forces, backlash, trains, planetary and worm by hand; Drives group; every ⓘ explained
+  { await tab('gears'); await p.waitForTimeout(200);
+    const r = await p.evaluate(async () => { const G = window.CMS.gears, miss = new Set();
+      for (const b of document.querySelectorAll('#view-gears .chip')) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+      document.querySelectorAll('#view-gears .ifo').forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
+      const g = { m: 2, z1: 20, z2: 50, alpha: 20, beta: 0, b: 20, n1: 1000, P: 2, q: 'hobbed', sFP: 260, sHP: 720, E: 206000, cte: 11.5 };
+      return { miss: [...miss], grp: document.querySelector('.tabs button[data-view=gears]').dataset.sub, c: G.gearCalc(g), h: G.gearCalc({ ...g, beta: 15 }),
+        bl: G.backlashCalc(g, { ds1: 50, ds2: 50, da: 20, cteH: 23, dTh: 0, dTg: 0 }), bt: G.backlashCalc(g, { ds1: 0, ds2: 0, da: 0, cteH: 23, dTh: 40, dTg: 40 }),
+        tr: G.trainCalc({ n: 2, za1: 17, zb1: 59, t1: 'ext', za2: 19, zb2: 64, t2: 'ext', nin: 1450, Tin: 20, eta: 0.98 }), pl: G.planCalc({ zs: 24, zr: 72, np: 3, fix: 'ring', nin: 3000, Tin: 2 }),
+        pc: G.planCalc({ zs: 30, zr: 78, np: 4, fix: 'carrier', nin: 1500, Tin: 10 }), w: G.wormCalc({ z1: 1, z2: 40, m: 2.5, d1: 25, an: 20, mu: 0.05, n1: 1400, T1: 4 }), y: G.lewisY(20) }; });
+    const a20 = 20 * Math.PI / 180, ea = (Math.sqrt(22 ** 2 - (20 * Math.cos(a20)) ** 2) + Math.sqrt(52 ** 2 - (50 * Math.cos(a20)) ** 2) - 70 * Math.sin(a20)) / (Math.PI * 2 * Math.cos(a20));
+    ok('Gears sit under Mechanical › Drives', +(r.grp === 'gdrive'), 1, 0);
+    ok('Gears: ratio z2/z1', r.c.u, 2.5, 1e-12); ok('Gears: centre distance m(z1 + z2)/2 (mm)', r.c.a, 70, 1e-9); ok('Gears: helical pitch Ø m·z/cos β', r.h.d1, 40 / Math.cos(15 * Math.PI / 180), 1e-9);
+    ok('Gears: contact ratio', r.c.ea, ea, 1e-9); ok('Gears: Ft = 2T/d (N)', r.c.Ft, 2000 * (2000 / (2 * Math.PI * 1000 / 60)) / 40, 1e-9); ok('Gears: Fr = Ft·tan α', r.c.Fr, r.c.Ft * Math.tan(a20), 1e-9);
+    ok('Gears: undercut limit 2/sin²α', r.c.zmin, 2 / Math.sin(a20) ** 2, 1e-9); ok('Gears: Lewis Y at 20 teeth', r.y, 0.322, 1e-12); ok('Gears: ZE for steel ≈ 189.8', r.c.ZE, 189.8, 0.5);
+    ok('Backlash: thinning·cos α + 2Δa·sin α (mm)', r.bl.jn, 0.1 * Math.cos(a20) + 0.04 * Math.sin(a20), 1e-12); ok('Backlash: minimum ⅔(0.06 + 0.0005a + 0.03m)', r.bl.jmin, 2 / 3 * (0.06 + 0.035 + 0.06), 1e-12);
+    ok('Backlash: aluminium case opens the mesh when warm (mm)', r.bt.jn, 2 * 70 * (23 - 11.5) * 40e-6 * Math.sin(a20), 1e-12); ok('Backlash: arcmin at the wheel', r.bl.arc, r.bl.jt / 50 * 180 / Math.PI * 60, 1e-9);
+    ok('Gear train: ratio is the product', r.tr.i, 59 / 17 * 64 / 19, 1e-12); ok('Gear train: two external meshes turn the same way', r.tr.sign, 1, 0);
+    ok('Planetary: ring held 1 + zr/zs', r.pl.ratio, 4, 1e-12); ok('Planetary: planet teeth (zr − zs)/2', r.pl.zp, 24, 0); ok('Planetary: equal spacing check', +r.pl.asmOK, 1, 0); ok('Planetary: carrier held reverses', r.pc.ratio, -78 / 30, 1e-12);
+    const g = Math.atan(2.5 / 25), ph = Math.atan(0.05 / Math.cos(a20));
+    ok('Worm: efficiency tan γ / tan(γ + φ)', r.w.eta, Math.tan(g) / Math.tan(g + ph), 1e-12); ok('Worm: not self-locking at γ 5.7°, μ 0.05', +r.w.lock, 0, 0);
+    ok('Gear ⓘ markers explained', r.miss.length, 0, 0); }
   // Figures: the Sketch and enlarge buttons sit in their own strip above the figure; enlarge opens and closes; ⓘ pop-up never covers its marker
   { await p.click('.modes [data-mode=heat]'); await tab('hx'); await p.waitForTimeout(250);
     const r = await p.evaluate(() => { const w = document.querySelector('#view-hx .chart-wrap.has-sk'), s = w.querySelector('svg').getBoundingClientRect(), b = [...w.querySelectorAll('.sk-copy, .sk-zoom')].map(x => x.getBoundingClientRect());

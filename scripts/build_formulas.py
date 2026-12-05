@@ -339,6 +339,24 @@ mechanical | Composites | Bolted laminate bearing strength | Pbr = Fbr·d·teff�
 mechanical | Composites | Bolted laminate net tension | Pnt = σOHT·w·t | σOHT open-hole tension (gross), w pitch or width | aim w/d 4–6
 mechanical | Composites | Bolted laminate shear-out | Pso = 2·(e − d/2)·t·τso | e edge distance in the load direction | aim e/d ≥ 3
 mechanical | Composites | Washer clamp-up pressure | p = (T / (K·d)) / (π/4·(Dw² − dh²)) | T torque, K nut factor, Dw washer outer Ø | keep under the through-thickness allowable
+mechanical | Gears & drives | Helical pitch diameter | d = m·z / cos β | m normal module, β helix angle |
+mechanical | Gears & drives | Tip and root diameter | da = d + 2m; df = d − 2.5m | standard teeth, no profile shift |
+mechanical | Gears & drives | Base circle | db = d·cos αt | αt transverse pressure angle; tan αt = tan α / cos β |
+mechanical | Gears & drives | Contact ratio | εα = (√(ra1² − rb1²) + √(ra2² − rb2²) − a·sin αt) / (π·mt·cos αt) | ra tip radius, rb base radius | aim ≥ 1.4
+mechanical | Gears & drives | Gear tooth forces | Ft = 2T / d; Fr = Ft·tan αt; Fa = Ft·tan β | T torque on the gear, d pitch diameter |
+mechanical | Gears & drives | Minimum teeth (no undercut) | zmin = 2·cos β / sin² αt | 17 for 20° spur |
+mechanical | Gears & drives | Lewis bending stress | σ = Kv·Ft / (b·m·Y) | b face width, Y Lewis form factor, Kv dynamic factor | first estimate
+mechanical | Gears & drives | Gear contact stress | σH = ZE·ZH·√(Ft/(b·d1) · (u + 1)/u) | ZE 189.8 √MPa steel, ZH 2.5 for 20° spur, u = z2/z1 |
+mechanical | Gears & drives | Backlash from centre distance | jn = 2·Δa·sin α | Δa centre distance above nominal |
+mechanical | Gears & drives | Normal and circular backlash | jt = jn / (cos αt·cos βb) | jt along the pitch circle |
+mechanical | Gears & drives | Angular backlash | θ = jt / (d/2) rad | × 3438 for arcmin |
+mechanical | Gears & drives | Minimum backlash | jn,min = ⅔(0.06 + 0.0005·a + 0.03·m) mm | a centre distance, m module (mm) | ISO/TR 10064-2
+mechanical | Gears & drives | Thermal change of centre distance | Δa = a(αh·ΔTh − αg·ΔTg) | h housing, g gears | positive opens backlash
+mechanical | Gears & drives | Compound train ratio | i = Π(z driven / z driver) | each external mesh reverses direction |
+mechanical | Gears & drives | Planetary ratio (ring held) | i = 1 + zr / zs | sun in, carrier out |
+mechanical | Gears & drives | Planetary assembly | zp = (zr − zs)/2; (zs + zr)/n whole number | n planets equally spaced |
+mechanical | Gears & drives | Worm efficiency | η = tan γ / tan(γ + φ) | γ lead angle, φ = atan(μ / cos αn) | self-locking when γ ≤ φ
+mechanical | Gears & drives | Worm lead angle | tan γ = z1·m / d1 | z1 starts, d1 worm pitch Ø |
 '''
 F = []
 for ln in SRC.strip().splitlines():

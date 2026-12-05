@@ -102,10 +102,10 @@ function weldSvg(s, c) {
 
 // ---------- cards ----------
 const WPRE = {
-  bracket: { name: 'Bracket tee, 2 × 6 mm', grade: 'S355', size: 'leg', z: 6, a: 4.2, L: 120, n: 2, dir: 'trans', ends: 'no', F: 150 },
-  lap: { name: 'Side welds on a lap, 2 × 5 mm', grade: 'S275', size: 'leg', z: 5, a: 3.5, L: 100, n: 2, dir: 'long', ends: 'no', F: 120 },
-  lug: { name: 'Lifting lug, all round a4', grade: 'S355', size: 'throat', z: 5.7, a: 4, L: 80, n: 2, dir: 'trans', ends: 'yes', F: 100 },
-  stiff: { name: 'Stiffener, single 4 mm', grade: 'S235', size: 'leg', z: 4, a: 2.8, L: 200, n: 1, dir: 'long', ends: 'no', F: 60 },
+  bracket: { name: 'Bracket tee', grade: 'S355', size: 'leg', z: 6, a: 4.2, L: 120, n: 2, dir: 'trans', ends: 'no', F: 150 },
+  lap: { name: 'Side welds on a lap', grade: 'S275', size: 'leg', z: 5, a: 3.5, L: 100, n: 2, dir: 'long', ends: 'no', F: 120 },
+  lug: { name: 'Lifting lug, all round', grade: 'S355', size: 'throat', z: 5.7, a: 4, L: 80, n: 2, dir: 'trans', ends: 'yes', F: 100 },
+  stiff: { name: 'Stiffener, single side', grade: 'S235', size: 'leg', z: 4, a: 2.8, L: 200, n: 1, dir: 'long', ends: 'no', F: 60 },
 };
 const WST = state('mech.weld', Object.assign({ preset: 'bracket' }, WPRE.bracket));
 const subs = [];

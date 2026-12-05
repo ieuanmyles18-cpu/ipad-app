@@ -41,10 +41,10 @@ function cjCalc(s) {
 // typical design allowables (illustration only): bearing, open-hole tension (gross), shear-out
 const LAMS = { cqi: ['Carbon/epoxy UD, quasi-isotropic', 700, 320, 150], cfab: ['Carbon/epoxy fabric, quasi-isotropic', 650, 280, 140], c0: ['Carbon/epoxy, 0°-heavy (50/40/10)', 600, 450, 70], glass: ['Glass/epoxy woven', 400, 180, 90], custom: ['Type the allowables below'] };
 const CPRE = {
-  qi: { name: 'Double-shear lug, Ø6.35', lam: 'cqi', t: 4, d: 6.35, w: 32, e: 19, P: 7, Fbr: 700, Foht: 320, tau: 150, kf: 0.8, shear: 'double', cs: 0 },
+  qi: { name: 'Double-shear lug', lam: 'cqi', t: 4, d: 6.35, w: 32, e: 19, P: 7, Fbr: 700, Foht: 320, tau: 150, kf: 0.8, shear: 'double', cs: 0 },
   csk: { name: 'Countersunk skin, single shear', t: 2.5, d: 4.8, w: 24, e: 12, P: 3, Fbr: 650, Foht: 320, tau: 150, kf: 0.8, shear: 'single', cs: 1.5 },
   zero: { name: 'Short edge distance', t: 4, d: 6.35, w: 32, e: 14, P: 7, Fbr: 600, Foht: 450, tau: 60, kf: 0.8, shear: 'double', cs: 0 },
-  glass: { name: 'Thick plate, Ø8', t: 5, d: 8, w: 40, e: 24, P: 6, Fbr: 400, Foht: 180, tau: 90, kf: 0.8, shear: 'double', cs: 0 },
+  glass: { name: 'Thick plate', t: 5, d: 8, w: 40, e: 24, P: 6, Fbr: 400, Foht: 180, tau: 90, kf: 0.8, shear: 'double', cs: 0 },
 };
 function jointCard() {
   const st = state('mech.cjoint', Object.assign({ preset: 'qi' }, CPRE.qi));
