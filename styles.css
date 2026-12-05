@@ -685,6 +685,10 @@ table.sy-edit input[type=checkbox] { width: 20px; height: 20px; accent-color: va
 .sh-applied .link { font-weight: 600; }
 .sh-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; margin-bottom: 6px; scrollbar-width: none; }
 .sh-strip::-webkit-scrollbar { display: none; }
+.sh-pick { flex-wrap: nowrap; overflow-x: auto; align-items: center; scrollbar-width: none; margin-bottom: 6px; }
+.sh-pick::-webkit-scrollbar { display: none; }
+.sh-pick .chip { flex: none; }
+.sh-pick-lab { flex: none; color: var(--text-2, #9aa3ad); font-size: .85em; min-width: 5.2em; }
 .sh-mini { flex: 0 0 92px; padding: 6px 4px; font-size: 11px; animation: none; opacity: 1; }
 .sh-mini svg { max-height: 54px; }
 .sh-mini span { line-height: 1.2; text-align: center; }

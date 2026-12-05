@@ -84,6 +84,7 @@ const TIPS = {
   square: { name: 'Square tips', e: 0.96, cd0: 1, why: 'stronger tip vortex' },
   round: { name: 'Rounded tips', e: 1, cd0: 1, why: 'baseline' },
   raked: { name: 'Raked tips', e: 1.05, cd0: 1, why: 'higher effective span' },
+  revrake: { name: 'Reverse-raked tips', e: 1.02, cd0: 1, why: 'tip vortex moved forward and outboard; gentler tip stall' },
   winglet: { name: 'Winglets', e: 1.07, cd0: 1.01, why: 'lower induced drag, some extra wetted area' },
   blended: { name: 'Blended winglets', e: 1.09, cd0: 1.01, why: 'lower induced drag, smooth junction' },
   fence: { name: 'Tip fences', e: 1.03, cd0: 1.005, why: 'small induced-drag gain' },
@@ -119,26 +120,45 @@ function wireWing(I, render) {
 }
 
 // top view of an aircraft built on a planform: nose up, wing mirrored about the centreline
-function topView({ type, p, W = 160, H = 120, fuselage = true, tail = true, extra, highlight }) {
+function topView({ type, p, W = 160, H = 120, fuselage = true, tail = true, tailKind, tipKind, extra, highlight }) {
+  if (tailKind) tail = tailKind !== 'none';
   const [id, defs] = fillDefs(), s = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'aero-fig sh-fig', role: 'img', 'aria-label': TYPES[type]?.name || type });
   const { le, te } = half(type, p), h = p.b / 2, xmin = Math.min(...le.map(q => q[1])), xmax = Math.max(...te.map(q => q[1]));
-  const deltaLike = ['delta', 'ogive', 'cranked'].includes(type), fl = fuselage ? (deltaLike ? [xmin - 0.12 * p.cr, xmax + 0.05 * p.cr] : [xmin - 0.35 * p.cr - 0.06 * p.b, xmax + (tail ? 0.6 * p.cr + 0.1 * p.b : 0.2 * p.cr)]) : [xmin, xmax];
-  const lo = Math.min(fl[0], xmin), hi = Math.max(fl[1], xmax), pad = 10, sc = Math.min((W - 2 * pad) / p.b, (H - 2 * pad) / (hi - lo));
+  const deltaLike = ['delta', 'ogive', 'cranked'].includes(type), fl = fuselage ? (deltaLike ? [xmin - (tailKind === 'canard' ? 0.5 : 0.12) * p.cr, xmax + 0.05 * p.cr] : [xmin - 0.35 * p.cr - 0.06 * p.b, xmax + (tail ? 0.6 * p.cr + 0.1 * p.b : 0.2 * p.cr)]) : [xmin, xmax];
+  const ext = tipKind === 'raked' ? 1.14 : tipKind === 'revrake' ? 1.1 : tipKind === 'round' ? 1.06 : 1;
+  const lo = Math.min(fl[0], xmin), hi = Math.max(fl[1], xmax), pad = 10, sc = Math.min((W - 2 * pad) / (p.b * ext), (H - 2 * pad) / (hi - lo));
   const cx = W / 2, oy = H / 2 - (lo + hi) / 2 * sc, P = (y, x) => `${(cx + y * sc).toFixed(1)},${(oy + x * sc).toFixed(1)}`;
-  const outline = [...le.map(q => P(q[0], q[1])), ...te.slice().reverse().map(q => P(q[0], q[1])), ...te.map(q => P(-q[0], q[1])), ...le.slice().reverse().map(q => P(-q[0], q[1]))];
+  // tip shape: extra points between the leading- and trailing-edge tip (right half; mirrored for the left)
+  const tl = le[le.length - 1], tt = te[te.length - 1], ctip = tt[1] - tl[1], tipPts = [];
+  if (tipKind === 'round' && ctip > 0.01 * p.cr) { const ry = Math.min(0.45 * ctip, 0.04 * p.b), xm = (tl[1] + tt[1]) / 2; for (let i = 1; i < 12; i++) { const a = -Math.PI / 2 + i * Math.PI / 12; tipPts.push([h + ry * Math.cos(a), xm + ctip / 2 * Math.sin(a)]); } }
+  if (tipKind === 'raked') { const rk = Math.max(0.06 * p.b, 0.4 * ctip); tipPts.push([h + rk, tt[1] + 0.15 * ctip]); }
+  if (tipKind === 'revrake') { const rk = Math.max(0.045 * p.b, 0.3 * ctip); tipPts.push([h + rk, tl[1] - 0.05 * ctip]); }
+  const right = [...le, ...tipPts, ...te.slice().reverse()];
+  const outline = [...right.map(q => P(q[0], q[1])), ...right.slice().reverse().map(q => P(-q[0], q[1]))];
   const k = [defs];
   if (fuselage) {
     const fw = Math.max(3, 0.055 * p.b * sc);
     k.push(sv('rect', { x: cx - fw / 2, y: oy + fl[0] * sc, width: fw, height: (fl[1] - fl[0]) * sc, rx: fw / 2, fill: '#2a3a52', stroke: '#9cc6ff', 'stroke-width': 1 }));
-    if (tail) { const tx = fl[1] - 0.3 * p.cr, ts = 0.13 * p.b; k.push(sv('path', { d: `M${P(0, tx - 0.12 * p.cr)} L${P(ts, tx + 0.05 * p.cr)} L${P(ts, tx + 0.22 * p.cr)} L${P(0, tx + 0.25 * p.cr)} L${P(-ts, tx + 0.22 * p.cr)} L${P(-ts, tx + 0.05 * p.cr)} Z`, fill: `url(#${id})`, stroke: BLUE, 'stroke-width': 1 })); }
+    const surf = (x0, span, sweep = 0.17, d = 0.18) => sv('path', { d: `M${P(0, x0 - 0.12 * p.cr)} L${P(span, x0 + sweep * p.cr - 0.12 * p.cr)} L${P(span, x0 + (sweep + d) * p.cr - 0.12 * p.cr)} L${P(0, x0 + 0.25 * p.cr)} L${P(-span, x0 + (sweep + d) * p.cr - 0.12 * p.cr)} L${P(-span, x0 + sweep * p.cr - 0.12 * p.cr)} Z`, fill: `url(#${id})`, stroke: BLUE, 'stroke-width': 1 });
+    const fin = (y, x0, len) => sv('line', { x1: +P(y, x0).split(',')[0], y1: +P(y, x0).split(',')[1], x2: +P(y, x0 + len).split(',')[0], y2: +P(y, x0 + len).split(',')[1], stroke: '#9cc6ff', 'stroke-width': 2.5, 'stroke-linecap': 'round' });
+    const tk = tailKind || (tail ? 'conv' : 'none'), tx = fl[1] - 0.3 * p.cr, ts = 0.13 * p.b;
+    if (['conv', 't', 'cross'].includes(tk)) k.push(surf(tx, ts), fin(0, tx - 0.2 * p.cr, 0.42 * p.cr));
+    else if (tk === 'v' || tk === 'iv') k.push(surf(tx, ts * 0.8, 0.28, 0.16), tk === 'iv' ? fin(0, tx - 0.05 * p.cr, 0.25 * p.cr) : null);
+    else if (tk === 'h') k.push(surf(tx, ts), fin(ts, tx - 0.05 * p.cr, 0.3 * p.cr), fin(-ts, tx - 0.05 * p.cr, 0.3 * p.cr));
+    else if (tk === 'canard') k.push(surf(deltaLike ? fl[0] + 0.2 * p.cr : fl[0] + 0.32 * p.cr + 0.04 * p.b, deltaLike ? ts * 0.6 : ts * 0.8, 0.12, deltaLike ? 0.1 : 0.16), fin(0, fl[1] - 0.45 * p.cr, 0.4 * p.cr));
   }
   k.push(sv('polygon', { points: outline.join(' '), fill: `url(#${id})`, stroke: highlight || BLUE, 'stroke-width': 1.6, 'stroke-linejoin': 'round', class: 'draw', pathLength: 1 }));
+  // winglets and fences seen from above: a thin plate along the tip chord
+  if (['winglet', 'blended', 'fence'].includes(tipKind) && ctip > 0.01 * p.cr) for (const sg of [1, -1]) {
+    const x0 = tipKind === 'fence' ? tl[1] - 0.15 * ctip : tl[1] + (tipKind === 'blended' ? 0.15 : 0.35) * ctip, x1 = tipKind === 'fence' ? tt[1] + 0.15 * ctip : tt[1], y = sg * (h + (tipKind === 'blended' ? 0.012 * p.b : 0));
+    k.push(sv('line', { x1: +P(y, x0).split(',')[0], y1: +P(y, x0).split(',')[1], x2: +P(y, x1).split(',')[0], y2: +P(y, x1).split(',')[1], stroke: '#fbb315', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+  }
   if (extra) k.push(...extra({ P, sc, cx, oy, id }));
   s.append(...k); return s;
 }
 
 // front view: fuselage, wing position and dihedral style
-function frontView({ pos = 'low', dih = 5, style = 'straight', W = 160, H = 90, span = 140 }) {
+function frontView({ pos = 'low', dih = 5, style = 'straight', W = 160, H = 90, span = 140, tailKind = 'fin', tipKind = 'round', fuselage = true }) {
   const [id, defs] = fillDefs(), s = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'aero-fig sh-fig', role: 'img', 'aria-label': 'Front view' }), cx = W / 2, cy = H / 2 + 6, r = Math.min(13, H * 0.16), h = span / 2;
   const yAttach = { high: cy - r + 2, mid: cy, low: cy + r - 2, parasol: cy - r - 16 }[pos];
   const g = dih * D2R, wing = sgn => {
@@ -150,10 +170,24 @@ function frontView({ pos = 'low', dih = 5, style = 'straight', W = 160, H = 90, 
     else pts = [[0, 0], [h, -h * Math.tan(g)]];
     return pts.map(([x, y]) => `${(cx + sgn * x).toFixed(1)},${(yAttach + y).toFixed(1)}`).join(' ');
   };
+  const tipAt = sgn => { const q = wing(sgn).split(' ').pop().split(',').map(Number); return q; };
+  const thin = (d, c = '#9cc6ff', w = 3) => sv('path', { d, fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
   const k = [defs, sv('line', { x1: 6, x2: W - 6, y1: H - 6, y2: H - 6, stroke: '#2a2e35', 'stroke-dasharray': '3 4' })];
   if (pos === 'parasol') k.push(sv('line', { x1: cx - 4, y1: cy - r + 1, x2: cx - 8, y2: yAttach, stroke: '#9cc6ff', 'stroke-width': 1.2 }), sv('line', { x1: cx + 4, y1: cy - r + 1, x2: cx + 8, y2: yAttach, stroke: '#9cc6ff', 'stroke-width': 1.2 }), sv('line', { x1: cx - r, y1: cy, x2: cx - 36, y2: yAttach + 2, stroke: '#9cc6ff', 'stroke-width': 1 }), sv('line', { x1: cx + r, y1: cy, x2: cx + 36, y2: yAttach + 2, stroke: '#9cc6ff', 'stroke-width': 1 }));
   k.push(sv('polyline', { points: wing(1), fill: 'none', stroke: BLUE, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'draw', pathLength: 1 }), sv('polyline', { points: wing(-1), fill: 'none', stroke: BLUE, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'draw', pathLength: 1 }));
-  k.push(sv('circle', { cx, cy, r, fill: `url(#${id})`, stroke: '#9cc6ff', 'stroke-width': 1.4 }), sv('line', { x1: cx, y1: cy - r - 8, x2: cx, y2: cy - r - 22, stroke: '#9cc6ff', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+  // tail seen from the front, behind the fuselage (scaled to the drawing)
+  const tsp = Math.min(h * 0.32, 60), fh = Math.min(26, r * 2);
+  const T = { conv: [`M${cx - tsp} ${cy} L${cx + tsp} ${cy}`, `M${cx} ${cy - r} L${cx} ${cy - r - fh}`], t: [`M${cx} ${cy - r} L${cx} ${cy - r - fh}`, `M${cx - tsp * 0.8} ${cy - r - fh} L${cx + tsp * 0.8} ${cy - r - fh}`],
+    cross: [`M${cx} ${cy - r} L${cx} ${cy - r - fh}`, `M${cx - tsp * 0.85} ${cy - r - fh * 0.45} L${cx + tsp * 0.85} ${cy - r - fh * 0.45}`], v: [`M${cx - 3} ${cy - r + 3} L${cx - tsp * 0.7} ${cy - r - fh}`, `M${cx + 3} ${cy - r + 3} L${cx + tsp * 0.7} ${cy - r - fh}`],
+    iv: [`M${cx - 4} ${cy + r - 3} L${cx - tsp * 0.7} ${cy + r + fh * 0.6}`, `M${cx + 4} ${cy + r - 3} L${cx + tsp * 0.7} ${cy + r + fh * 0.6}`, `M${cx} ${cy - r} L${cx} ${cy - r - fh * 0.6}`],
+    h: [`M${cx - tsp} ${cy} L${cx + tsp} ${cy}`, `M${cx - tsp} ${cy + 8} L${cx - tsp} ${cy - fh}`, `M${cx + tsp} ${cy + 8} L${cx + tsp} ${cy - fh}`], canard: [`M${cx - tsp * 0.8} ${cy - 3} L${cx + tsp * 0.8} ${cy - 3}`, `M${cx} ${cy - r} L${cx} ${cy - r - fh}`], none: [], fin: [`M${cx} ${cy - r - 8} L${cx} ${cy - r - 22}`] };
+  k.push(...(T[tailKind] || T.fin).map(d => thin(d, tailKind === 'canard' ? '#fbb315' : '#9cc6ff')));
+  if (fuselage) k.push(sv('circle', { cx, cy, r, fill: `url(#${id})`, stroke: '#9cc6ff', 'stroke-width': 1.4 }));
+  // tip devices
+  for (const sg of [1, -1]) { const [x, y] = tipAt(sg), o = sg * 1;
+    if (tipKind === 'winglet') k.push(thin(`M${x} ${y} L${x + o * 3} ${y - 4} L${x + o * 4} ${y - 18}`, '#fbb315', 3.5));
+    if (tipKind === 'blended') k.push(thin(`M${x - o * 6} ${y} Q ${x + o * 4} ${y - 1} ${x + o * 5} ${y - 18}`, '#fbb315', 3.5));
+    if (tipKind === 'fence') k.push(thin(`M${x} ${y - 9} L${x} ${y + 9}`, '#fbb315', 3)); }
   s.append(...k); return s;
 }
 
@@ -171,18 +205,18 @@ function designerCard() {
       tile('Sweep', `${fmt(r.swLE, 1)}°`, '', `leading edge · quarter chord ${fmt(r.sw25, 1)}°`), tile('Oswald factor e', fmt(e, 2), '', `Raymer estimate × ${r.tip.name.toLowerCase()}`), tile('Lift slope', fmt(a, 3), '/°', 'low speed, DATCOM'), tile('Wing CLmax (clean)', fmt(r.CLmax, 2), '', `${r.af.name.split(' (')[0]} ${fmt(r.af.clmax, 2)} × 0.9 × cos Λ¼`),
       tile('Trimmed CLmax', fmt(r.CLtrim, 2), '', `${r.tail.name} ×${r.tail.cl}`), tile('Oswald e with tips', fmt(r.e, 2), '', `${r.tip.name} ×${r.tip.e} · CD0 ×${fmt(r.cd0k, 3)}`),
       tile('Critical Mach gain', '×' + fmt(mcr, 2), '', 'roughly 1/cos(quarter-chord sweep)'), tile('Effective dihedral', fmt(effDih, 1), '°', `geometric ${fmt(+st.dih, 1)}° · wing position ${posAdd >= 0 ? '+' : ''}${posAdd}° · sweep ${sweepAdd >= 0 ? '+' : ''}${fmt(sweepAdd, 1)}°`)),
-      effDih < 1 ? verdict('Little effective dihedral: weak roll stability and a tendency to spiral. Add dihedral, raise the wing, or rely on the autopilot.', 'warn') : effDih > 9 ? verdict('A lot of effective dihedral: strong roll stability but likely Dutch roll and sluggish roll response. Swept high wings often use anhedral for this reason.', 'warn') : null,
+      effDih < 1 ? verdict('Little effective dihedral: weak roll stability and a tendency to spiral. Pick more dihedral or a higher wing in the gallery, or rely on the autopilot.', 'warn') : effDih > 9 ? verdict('A lot of effective dihedral: strong roll stability but likely Dutch roll and sluggish roll response. Swept high wings often use anhedral for this reason.', 'warn') : null,
       st.type === 'fwd' ? verdict('Forward sweep: the tips twist up under load (divergence) unless the wing is very stiff, typically aeroelastically tailored composite skins.', 'warn') : null);
     const firstT = !top.firstChild;
-    top.replaceChildren(topView({ type: st.type, p, W: 600, H: 260, fuselage: st.type !== 'flying', tail: st.tail !== 'none' && !['flying', 'delta', 'ogive', 'cranked'].includes(st.type),
+    top.replaceChildren(topView({ type: st.type, p, W: 600, H: 260, fuselage: st.type !== 'flying' || st.tail !== 'none', tailKind: st.tail, tipKind: st.tip,
       extra: ({ P }) => { const lx = r.xmac, mac = r.mac; return [sv('line', { x1: +P(r.ymac, lx).split(',')[0], y1: +P(r.ymac, lx).split(',')[1], x2: +P(r.ymac, lx + mac).split(',')[0], y2: +P(r.ymac, lx + mac).split(',')[1], stroke: '#5fd38d', 'stroke-width': 3, 'stroke-linecap': 'round' }),
         sv('circle', { cx: +P(r.ymac, lx + mac / 4).split(',')[0], cy: +P(r.ymac, lx + mac / 4).split(',')[1], r: 4.5, fill: '#5fd38d', stroke: 'var(--surface-1)', 'stroke-width': 2 })]; } }));
     if (firstT) top.classList.add('animate');
-    front.replaceChildren(frontView({ pos: st.pos, dih: +st.dih, style: st.style, W: 600, H: 150, span: 480 }));
+    front.replaceChildren(frontView({ pos: st.pos, dih: +st.dih, style: st.style, W: 600, H: 150, span: 480, tailKind: st.tail, tipKind: st.tip, fuselage: st.type !== 'flying' || st.tail !== 'none' }));
   }
   wireWing(I, render); render();
   const { type: _t, ...rest } = I; Object.keys(I).forEach(k => k in rest || delete I[k]);
-  return card('Wing layout designer', 'pick the planform in the gallery above; size it here', controls(field('Span (m)', I.b), field('Root chord (m)', I.cr), field('Taper ratio', I.lam), field('Leading-edge sweep (°)', I.sw, 'negative = forward'), field('Aerofoil', I.af), field('Washout (°)', I.twist, 'tip nose-down twist'), field('Dihedral (°)', I.dih, 'negative = anhedral'), field('Wing position', I.pos), field('Dihedral style', I.style)),
+  return card('Wing layout designer', 'pick the planform in the gallery above; size it here', controls(field('Span (m)', I.b), field('Root chord (m)', I.cr), field('Taper ratio', I.lam), field('Leading-edge sweep (°)', I.sw, 'negative = forward'), field('Aerofoil', I.af), field('Washout (°)', I.twist, 'tip nose-down twist'), ),
     top, el('div', { class: 'legend th-legend' }, el('span', {}, el('i', { class: 'swatch', style: 'border-color:#5fd38d' }), 'mean aerodynamic chord'), el('span', {}, el('i', { class: 'swatch dot' }), '25% MAC: typical CG / aerodynamic centre')), front, out,
     note('This is the same wing as Wings, lift & drag: change it in either place. Effective dihedral rules of thumb: a high wing adds about 1–2°, a low wing removes 2–3°, and every 10° of leading-edge sweep adds about 1°. Light aircraft aim for roughly 3–7° effective. Area, MAC and sweep are integrated from the drawn planform.'));
 }
@@ -214,6 +248,7 @@ function tip(kind) {
     if (kind === 'square') k.push(poly('10,30 130,36 130,78 10,84'), lab('top view'));
     if (kind === 'round') k.push(sv('path', { d: 'M10 30 L118 36 Q 142 40 140 57 Q 138 74 118 78 L10 84 Z', fill: `url(#${id})`, stroke: BLUE, 'stroke-width': 1.6, class: 'draw', pathLength: 1 }), lab('top view'));
     if (kind === 'raked') k.push(poly('10,30 112,38 150,82 10,84'), lab('top view'));
+    if (kind === 'revrake') k.push(poly('10,30 146,28 116,80 10,84'), lab('top view'));
     if (kind === 'winglet') k.push(front('M8 80 L120 72 L132 66 Q 138 62 140 50 L 146 18'), lab('front view'));
     if (kind === 'blended') k.push(front('M8 80 L110 72 Q 140 68 146 22'), lab('front view'));
     if (kind === 'fence') k.push(front('M8 72 L136 66'), front('M136 46 L136 88'), lab('front view'));
@@ -277,6 +312,7 @@ const GALLERY = {
     ['Square', tip('square'), 'Cut off square.', 'Simple', 'Slightly more tip vortex drag', 'Models, simple UAVs', { tip: 'square' }],
     ['Rounded', tip('round'), 'Rounded in plan and section.', 'Smooth flow, low drag at low speed', 'More work to make', 'Light aircraft', { tip: 'round' }],
     ['Raked', tip('raked'), 'Tip swept back more than the wing.', 'Effective span increase, lower induced drag; less weight than a winglet', 'Adds span (hangar and gate limits)', 'Long-range transports', { tip: 'raked' }],
+    ['Reverse rake', tip('revrake'), 'Tip edge slopes forward: the leading edge reaches further out than the trailing edge.', 'Tip vortex sits further from the ailerons; softer tip stall, good roll response', 'Smaller induced-drag gain than raked tips', 'Aerobatic and racing aircraft, models, hydrofoils', { tip: 'revrake' }],
     ['Winglet', tip('winglet'), 'Near-vertical surface at the tip.', 'Lower induced drag without more span; 3–6% fuel saving on long flights', 'Weight, wing bending, flutter checks', 'Airliners, business jets, gliders', { tip: 'winglet' }],
     ['Blended winglet', tip('blended'), 'Smooth curve from wing into winglet.', 'Less interference drag at the junction', 'Complex shape', 'Airliners, business jets', { tip: 'blended' }],
     ['Tip fence', tip('fence'), 'Small surfaces above and below the tip.', 'Some induced drag benefit in a small size', 'Smaller gain than winglets', 'Some airliners', { tip: 'fence' }],
@@ -292,7 +328,8 @@ const GALLERY = {
   ] },
 };
 // a gallery item that sets the wing: {type} picks the planform (taper, sweep and root chord reset to its typical proportions), the rest copies over
-const pickWing = set => { if (!set.type) return setWing({ ...set }); const t = TYPES[set.type], b = +wing.b || t.b; setWing({ type: set.type, lam: t.lam, sw: t.sw, cr: +(b * t.cr / t.b).toPrecision(3), ...(set.type === 'flying' ? { tail: 'none' } : wing.type === 'flying' && wing.tail === 'none' ? { tail: 'conv' } : {}) }); }; // keeps your span, root chord in the shape's proportions
+const TAILLESS = ['flying', 'delta', 'ogive', 'cranked'];
+const pickWing = set => { if (!set.type) return setWing({ ...set }); const t = TYPES[set.type], b = +wing.b || t.b; setWing({ type: set.type, lam: t.lam, sw: t.sw, cr: +(b * t.cr / t.b).toPrecision(3), ...(TAILLESS.includes(set.type) ? (wing.tail === 'canard' && set.type !== 'flying' ? {} : { tail: 'none' }) : TAILLESS.includes(wing.type) && wing.tail === 'none' ? { tail: 'conv' } : {}) }); }; // keeps your span, root chord in the shape's proportions
 const inUse = set => !!set && (set.type ? wing.type === set.type : Object.entries(set).every(([k, v]) => k === 'dih' || wing[k] === v));
 function galleryCard() {
   const st = state('aero.gal', { cat: 'planform', i: 0 });
@@ -327,6 +364,12 @@ function planformStrip() {
   const row = el('div', { class: 'sh-strip no-swipe', role: 'group', 'aria-label': 'Planform' });
   const draw = () => row.replaceChildren(...Object.entries(TYPES).map(([k, t]) => el('button', { class: 'sh-tile sh-mini', type: 'button', title: t.name, 'aria-pressed': String(wing.type === k), onclick: () => pickWing({ type: k }) }, T(k, { fuselage: false, tail: false })(), el('span', { text: t.name.replace(' (double) delta', ' delta').replace('Ogee / ogival delta', 'Ogee delta') }))));
   let last = wing.type; subs.add(() => { if (wing.type !== last) { last = wing.type; draw(); } }); draw(); return row;
+}
+// tail or tip chips for the Wings tab, kept in step with the gallery
+function pickRow(label, key, opts) {
+  const row = el('div', { class: 'chips sh-pick no-swipe', role: 'group', 'aria-label': label });
+  const draw = () => row.replaceChildren(el('span', { class: 'sh-pick-lab', text: label }), ...Object.entries(opts).map(([k, o]) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(wing[key] === k), text: o.name.replace(/ tips?$| tail$/i, '').replace('Tip fences', 'Fences'), title: `${o.name}: ${o.why}`, onclick: () => setWing({ [key]: k }) })));
+  let last = wing[key]; subs.add(() => { if (wing[key] !== last) { last = wing[key]; draw(); } }); draw(); return row;
 }
 
 // ---------- radar reflection and RCS ----------
@@ -372,8 +415,8 @@ function wingCard() {
       tile('Lift slope', fmt(r.a, 4), '/°', `aerofoil ${fmt(r.af.a0, 3)}/°`), tile('Wing CLmax (clean)', fmt(r.CLmax, 2), '', `aerofoil ${fmt(r.af.clmax, 2)} × 0.9 × cos Λ¼`), tile('Trimmed CLmax', fmt(r.CLtrim, 2), '', `${r.tail.name} ×${r.tail.cl}: used for stall and V–n`), tile('CD0 factor', '×' + fmt(r.cd0k, 3), '', `${r.tail.name} × ${r.tip.name.toLowerCase()}: applied to your CD0`), tile('Zero-lift angle', fmt(r.alpha0, 1), '°', `aerofoil ${fmt(r.af.z, 1)}° + 0.4 × washout`),
       tile('Thickness', fmt(r.af.tc, 1), '% chord', `${fmt(r.cr * r.af.tc * 10, 0)} mm at the root`)));
     const first = !fig.firstChild;
-    const hq = half(wing.type, r.p), ext = Math.max(...hq.te.map(v => v[1])) - Math.min(...hq.le.map(v => v[1])), FH = Math.round(Math.min(240, Math.max(110, 580 / r.p.b * ext + 40)));
-    fig.replaceChildren(topView({ type: wing.type, p: r.p, W: 600, H: FH, fuselage: false, tail: false,
+    const fus = wing.type !== 'flying' || wing.tail !== 'none', hq = half(wing.type, r.p), ext = Math.max(...hq.te.map(v => v[1])) - Math.min(...hq.le.map(v => v[1])) + (fus ? 0.95 * r.p.cr + 0.16 * r.p.b : 0), FH = Math.round(Math.min(340, Math.max(120, 520 / r.p.b * ext + 30)));
+    fig.replaceChildren(topView({ type: wing.type, p: r.p, W: 600, H: FH, fuselage: fus, tailKind: wing.tail, tipKind: wing.tip,
       extra: ({ P }) => { const pt = (y, x) => P(y, x).split(',').map(Number); const [a1, b1] = pt(r.ymac, r.xmac), [a2, b2] = pt(r.ymac, r.xmac + r.mac), [a3, b3] = pt(r.ymac, r.xmac + r.mac / 4);
         const { le, te } = half(wing.type, r.p), tip = le.length - 1, qc = f => pt(f[0], f[1]);
         const [q1x, q1y] = qc([0, le[0][1] + 0.25 * (te[0][1] - le[0][1])]), [q2x, q2y] = qc([le[tip][0], le[tip][1] + 0.25 * (te[tip][1] - le[tip][1])]);
@@ -384,8 +427,8 @@ function wingCard() {
   }
   wireWing(I, render); render();
   delete I.type;
-  return card('Your wing', 'shared with Shapes & layout', planformStrip(), controls(field('Span (m)', I.b, 'tip to tip'), field('Root chord (m)', I.cr), field('Taper ratio', I.lam), field('Leading-edge sweep (°)', I.sw), field('Aerofoil', I.af), field('Washout (°)', I.twist, 'tip nose-down twist')),
-    fig, leg, out, note('One wing for the whole app: Shapes & layout draws it with dihedral and wing position; lift and drag, the lift curve, stall, V–n and climb use it when "Use my wing" is ticked; Systems › Mass & balance can take its MAC.'));
+  return card('Your wing', 'shared with Shapes & layout', planformStrip(), pickRow('Tail', 'tail', TAILS), pickRow('Wing tips', 'tip', TIPS), controls(field('Span (m)', I.b, 'tip to tip'), field('Root chord (m)', I.cr), field('Taper ratio', I.lam), field('Leading-edge sweep (°)', I.sw), field('Aerofoil', I.af), field('Washout (°)', I.twist, 'tip nose-down twist')),
+    fig, leg, out, note('One wing for the whole app: planform, tail and tips picked here or in Shapes & layout carry through; lift and drag, the lift curve, stall, V–n and climb use it when "Use my wing" is ticked; Systems › Mass & balance can take its MAC.'));
 }
 window.CMS.wing = { TYPES, AF, get: () => wing, calc: wingCalc, set: setWing, on: f => subs.add(f), card: wingCard };
 
