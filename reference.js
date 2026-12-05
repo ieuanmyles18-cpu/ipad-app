@@ -280,6 +280,7 @@ function warpClockSvg() {
   ['0° is the reference direction, usually along the part\'s main load', 'or a tool datum. The drawing states which face it is viewed from:', 'the sign of ±45 flips when viewed from the other side.', 'Woven plies: angle is the warp direction.', 'Honeycomb: ribbon direction L, transverse W.'].forEach((t, i) => k.push(sv('text', { x: 280, y: 82 + i * 18, fill: DIM, 'font-size': 11, text: t })));
   s.append(...k); return s;
 }
+const ii = (...a) => window.CMS.ui.ii(...a);
 function bagStackSvg() {
   // layers from the tool up: [label, colour, thickness, inset from each side]
   const L = [['Tool', '#6b6f76', 26, 0], ['Release agent or release film', '#b98bd8', 4, 40], ['Peel ply (optional, for bonding)', '#d4b483', 5, 70], ['Laminate (prepreg plies)', '#30343a', 26, 74],
@@ -302,8 +303,10 @@ function bagStackSvg() {
   k.push(sv('rect', { x: 300, y: py - 22, width: 24, height: 18, rx: 3, fill: '#a0a5ad' }), sv('rect', { x: 307, y: py - 40, width: 10, height: 18, fill: '#a0a5ad' }),
     sv('text', { x: 312, y: py - 46, 'text-anchor': 'middle', fill: DIM, 'font-size': 10, text: 'vacuum port (on breather, off the part)' }),
     sv('rect', { x: 92, y: mids[3][1] - 3, width: 8, height: 6, fill: '#e2554f' }), sv('text', { x: 96, y: py - 10, 'text-anchor': 'middle', fill: DIM, 'font-size': 10, text: 'thermocouple' }), sv('line', { x1: 96, x2: 96, y1: py - 6, y2: mids[3][1] - 4, stroke: DIM, 'stroke-width': 0.8 }));
+  const LK = ['bag', 'breather', 'relfilm', 'peelply', 'laminate', 'peelply', 'release', 'tool'];
+  k.push(ii(80, 262, 'sealant'), ii(338, py - 14, 'vport'), ii(130, py - 14, 'tcbag'));
   [...mids].reverse().forEach(([n, yy, xx], i) => { const ty = 22 + i * 28;
-    k.push(sv('polyline', { points: `${xx},${yy} ${x1 + 40},${ty - 4} ${x1 + 52},${ty - 4}`, fill: 'none', stroke: DIM, 'stroke-width': 0.8 }), sv('circle', { cx: xx, cy: yy, r: 2, fill: DIM }), sv('text', { x: x1 + 56, y: ty, fill: INK, 'font-size': 12, text: n })); });
+    k.push(ii(x1 + 46, ty - 4, LK[i]), sv('polyline', { points: `${xx},${yy} ${x1 + 40},${ty - 4} ${x1 + 52},${ty - 4}`, fill: 'none', stroke: DIM, 'stroke-width': 0.8 }), sv('circle', { cx: xx, cy: yy, r: 2, fill: DIM }), sv('text', { x: x1 + 56, y: ty, fill: INK, 'font-size': 12, text: n })); });
   s.append(...k); return s;
 }
 function bagCard() {
@@ -375,16 +378,65 @@ function bondEnvCard() {
     U.note('Dew point from the Magnus formula. The wet Tg and cure-time rules are rules of thumb for epoxies; use the adhesive data sheet and your process specification for real limits.'));
 }
 
+// step-by-step check flow: each check on the left, "yes" goes right to the action, "no" goes down to the next check
+function wrapText(t, n) { const out = []; let line = ''; for (const w of t.split(' ')) { if ((line + ' ' + w).trim().length > n && line) { out.push(line); line = w; } else line = (line + ' ' + w).trim(); } if (line) out.push(line); return out; }
+function flowSvg(flow) {
+  const W = 660, qx = 16, qw = 318, ax = 392, aw = 252, LH = 15, k = [];
+  const tx = (x, y, lines, o = {}) => lines.map((l, i) => sv('text', { x, y: y + i * LH, 'text-anchor': o.a || 'middle', fill: o.c || 'var(--text-primary)', 'font-size': 12, 'font-weight': o.fw || null, text: l }));
+  let y = 8;
+  k.push(sv('rect', { x: qx + qw / 2 - 40, y, width: 80, height: 24, rx: 12, fill: '#24364f', stroke: '#5b7aa6' }), ...tx(qx + qw / 2, y + 16, ['Start'], { fw: 600 }));
+  y += 24;
+  flow.forEach(([q, a, key], i) => {
+    const ql = wrapText(q, 44), al = wrapText(a, 36), h = Math.max(ql.length, al.length) * LH + 18;
+    k.push(sv('line', { x1: qx + qw / 2, x2: qx + qw / 2, y1: y, y2: y + 16, stroke: '#7d8a9c', 'stroke-width': 1.5 }), sv('path', { d: `M${qx + qw / 2 - 4} ${y + 10} l4 6 l4 -6`, fill: 'none', stroke: '#7d8a9c', 'stroke-width': 1.5 }));
+    if (i) k.push(sv('text', { x: qx + qw / 2 + 8, y: y + 12, fill: 'var(--text-secondary)', 'font-size': 11, text: 'No' }));
+    y += 16;
+    const yq = y, ym = y + h / 2;
+    k.push(sv('rect', { x: qx, y: yq, width: qw, height: h, rx: 6, fill: 'var(--surface-2, #1d2128)', stroke: '#5aa0ff', 'stroke-width': 1.4 }),
+      sv('text', { x: qx + 10, y: yq + 15, fill: '#5aa0ff', 'font-size': 11, 'font-weight': 700, text: String(i + 1) }),
+      ...tx(qx + qw / 2 + 6, ym - (ql.length - 1) * LH / 2 + 4, ql),
+      sv('line', { x1: qx + qw, x2: ax, y1: ym, y2: ym, stroke: '#5fd38d', 'stroke-width': 1.5 }), sv('path', { d: `M${ax - 7} ${ym - 4} l7 4 l-7 4`, fill: 'none', stroke: '#5fd38d', 'stroke-width': 1.5 }),
+      sv('text', { x: (qx + qw + ax) / 2, y: ym - 6, 'text-anchor': 'middle', fill: '#5fd38d', 'font-size': 11, 'font-weight': 600, text: 'Yes' }),
+      sv('rect', { x: ax, y: yq, width: aw, height: h, rx: 6, fill: 'rgba(95, 211, 141, 0.10)', stroke: '#5fd38d', 'stroke-width': 1.2 }),
+      ...tx(ax + aw / 2, ym - (al.length - 1) * LH / 2 + 4, al));
+    if (key && window.CMS.ui.info[key]) k.push(U.ii(ax + aw - 2, yq + 2, key));
+    y += h;
+  });
+  const el_ = wrapText('None of these: work through the causes list, then the equipment manual or process specification.', 50), h = el_.length * LH + 14;
+  k.push(sv('line', { x1: qx + qw / 2, x2: qx + qw / 2, y1: y, y2: y + 16, stroke: '#7d8a9c', 'stroke-width': 1.5 }), sv('text', { x: qx + qw / 2 + 8, y: y + 12, fill: 'var(--text-secondary)', 'font-size': 11, text: 'No' }));
+  y += 16;
+  k.push(sv('rect', { x: qx, y, width: qw, height: h, rx: 12, fill: 'none', stroke: '#7d8a9c', 'stroke-dasharray': '5 4' }), ...tx(qx + qw / 2, y + 18, el_, { c: 'var(--text-secondary)' }));
+  y += h + 6;
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${y}`, role: 'img', 'aria-label': 'Step-by-step checks' }); svg.append(...k); return svg;
+}
+const guideText = i => [i.problem, '', 'Likely causes:', ...i.causes.map(c => '• ' + c), '', 'What to do:', ...i.fixes.map(c => '• ' + c),
+  ...(i.flow ? ['', 'Checks (work down; act on the first yes):', ...i.flow.map(([q, a], n) => `${n + 1}. ${q} → ${a}`)] : [])].flatMap(l => { const w = wrapText(l, 78); return w.length ? w.map((x, j) => j ? '   ' + x : x) : ['']; }).join('\n');
+
 function troubleCard(sec, items) {
   const mine = items.filter(i => i.sec === sec), areas = [...new Set(mine.map(i => i.area))];
-  const st = U.state('ref.tr.' + sec, { a: areas[0] }), list = el('div');
-  const draw = () => { store.set('ref.tr.' + sec, st);
-    list.replaceChildren(...mine.filter(i => i.area === st.a).map(i => el('details', { class: 'tr' }, el('summary', { text: i.problem }),
-      el('div', { class: 'tr-cols' }, el('div', {}, el('h4', { text: 'Likely causes' }), el('ul', {}, i.causes.map(c => el('li', { text: c })))), el('div', {}, el('h4', { text: 'What to do' }), el('ul', {}, i.fixes.map(c => el('li', { text: c }))))),
-      i.env ? el('div', { class: 'tr-env' }, el('h4', {}, el('span', { class: 'tr-ico', 'aria-hidden': 'true', text: '💧🌡' }), 'Moisture and temperature'), el('ul', {}, i.env.map(c => el('li', { text: c })))) : null))); };
+  const st = U.state('ref.tr.' + sec, { a: areas[0], q: '' }), list = el('div');
+  if (!areas.includes(st.a)) st.a = areas[0];
+  const q = el('input', { type: 'search', class: 'tr-q', placeholder: `Search ${mine.length} ${sec} faults…`, value: st.q || '', 'aria-label': 'Search faults' });
+  const one = i => {
+    const d = el('details', { class: 'tr' }, el('summary', {}, i.problem, i.flow ? el('span', { class: 'tr-flag', text: 'step-by-step' }) : null, st.q ? el('span', { class: 'tr-area', text: i.area }) : null));
+    d.addEventListener('toggle', () => {
+      if (!d.open || d.dataset.built) return; d.dataset.built = '1';
+      d.append(el('div', { class: 'tr-cols' }, el('div', {}, el('h4', { text: 'Likely causes' }), el('ul', {}, i.causes.map(c => el('li', { text: c })))), el('div', {}, el('h4', { text: 'What to do' }), el('ul', {}, i.fixes.map(c => el('li', { text: c }))))),
+        i.flow ? el('div', {}, el('h4', { class: 'tr-fh', text: 'Step-by-step checks' }), el('div', { class: 'chart-wrap tr-flow' }, flowSvg(i.flow))) : null,
+        i.env ? el('div', { class: 'tr-env' }, el('h4', {}, el('span', { class: 'tr-ico', 'aria-hidden': 'true', text: '💧🌡' }), 'Moisture and temperature'), el('ul', {}, i.env.map(c => el('li', { text: c })))) : null,
+        el('div', { class: 'tr-acts' }, el('button', { class: 'sk-tcopy', type: 'button', text: '✎ Guide to sketch', title: 'Copy this guide to the sketch pad as text', onclick: () => window.CMS.sketch?.addText(guideText(i), false, 20) })));
+    });
+    return d;
+  };
+  const draw = () => { store.set('ref.tr.' + sec, st); const t = (st.q || '').trim().toLowerCase();
+    const shown = t ? mine.filter(i => [i.problem, i.area, ...i.causes, ...i.fixes, ...(i.flow || []).flat()].join(' ').toLowerCase().includes(t)) : mine.filter(i => i.area === st.a);
+    chipRow.hidden = !!t;
+    list.replaceChildren(...(shown.length ? shown.map(one) : [el('p', { class: 'note', text: 'No matching faults.' })])); };
+  q.addEventListener('input', () => { st.q = q.value; draw(); });
+  const chipRow = areas.length > 1 ? U.chips(st, 'a', areas.map(a => [a, a]), draw) : el('div');
   draw();
-  return U.card('Fault finding', 'common problems, causes and fixes', areas.length > 1 ? U.chips(st, 'a', areas.map(a => [a, a]), draw) : null, list,
-    U.note('General practice, as a starting point: the process specification and equipment manuals take precedence.'));
+  return U.card('Fault finding', `${mine.length} common problems: causes, fixes and step-by-step checks`, q, chipRow, list,
+    U.note('General practice, as a starting point: the process specification and equipment manuals take precedence. Isolate and prove dead before working on electrical equipment.'));
 }
 
 // ---------- assemble ----------

@@ -1,0 +1,1116 @@
+{
+ "_about": "Added to the guides in scripts/build_troubleshoot.py: new problems, and step-by-step checks (flow: [check question, action if yes, optional ⓘ info key from info.js]).",
+ "items": [
+  {
+   "sec": "composite",
+   "area": "Machining & drilling",
+   "problem": "Delamination or breakout at the drill exit",
+   "causes": [
+    "drill pushing the last plies apart",
+    "blunt drill",
+    "feed too high at breakthrough",
+    "no backing support"
+   ],
+   "fixes": [
+    "back up the exit face with a sacrificial board",
+    "use a carbide or diamond-coated drill with a brad point or dagger geometry",
+    "reduce feed for the last 1–2 mm",
+    "pilot and step-drill large holes"
+   ],
+   "flow": [
+    [
+     "Is the exit face unsupported?",
+     "Clamp a backing board firmly to the exit face"
+    ],
+    [
+     "Is the drill blunt or a standard HSS twist drill?",
+     "Change to a sharp carbide or PCD composite drill"
+    ],
+    [
+     "Is the feed constant through the breakthrough?",
+     "Slow the feed near the exit, or use peck drilling with controlled exit"
+    ]
+   ]
+  },
+  {
+   "sec": "composite",
+   "area": "Machining & drilling",
+   "problem": "Burnt, smeared or melted edges",
+   "causes": [
+    "cutting speed too high",
+    "blunt tool rubbing",
+    "no dust extraction or cooling",
+    "thermoplastic matrix softening"
+   ],
+   "fixes": [
+    "use sharp carbide or diamond tools",
+    "reduce speed or raise feed so the tool cuts instead of rubbing",
+    "use dust extraction or air cooling (avoid water on uncured or porous edges unless approved)",
+    "check edge for resin damage under magnification"
+   ]
+  },
+  {
+   "sec": "composite",
+   "area": "Machining & drilling",
+   "problem": "Hole oversize or out of round",
+   "causes": [
+    "drill wander on a curved or resin-rich surface",
+    "tool deflection",
+    "heat expanding then shrinking",
+    "worn drill bush"
+   ],
+   "fixes": [
+    "use a drill guide or bush",
+    "spot or pilot first",
+    "ream to final size",
+    "check hole size after the part has cooled"
+   ]
+  },
+  {
+   "sec": "composite",
+   "area": "Cure & equipment",
+   "problem": "Thermocouples disagree or lag badly",
+   "causes": [
+    "thick or heavy tool areas lagging",
+    "thermocouple not touching the part",
+    "air flow uneven in the oven",
+    "faulty or damaged thermocouple"
+   ],
+   "fixes": [
+    "survey the tool and place lagging thermocouples at the heaviest sections",
+    "tape thermocouples to the laminate edge under the bag",
+    "check oven air flow and loading",
+    "check each thermocouple reads ambient before the cure"
+   ],
+   "flow": [
+    [
+     "Do all thermocouples read the same at room temperature?",
+     "Replace or repair the odd one before curing",
+     "tcbag"
+    ],
+    [
+     "Is the lag at a thick tool section?",
+     "Expected: hold the dwell until the lagging TC reaches temperature"
+    ],
+    [
+     "Is the oven packed tightly or air blocked?",
+     "Leave space for air flow around tools"
+    ]
+   ]
+  },
+  {
+   "sec": "composite",
+   "area": "Cure & equipment",
+   "problem": "Vacuum lost during cure",
+   "causes": [
+    "bag punctured by sharp tool edge or breather pinch",
+    "sealant tape softening at temperature",
+    "leaking vacuum fitting or hose",
+    "tool porosity at temperature"
+   ],
+   "fixes": [
+    "pad sharp edges and corners",
+    "use sealant tape rated for the cure temperature",
+    "leak-check before the cure and log the vacuum during it",
+    "leak-test the tool at temperature periodically"
+   ],
+   "flow": [
+    [
+     "Was the cure started without a leak check?",
+     "Always leak-check before starting (under 5 mbar drop in 5 min)",
+     "bag"
+    ],
+    [
+     "Did vacuum fall as the temperature rose?",
+     "Sealant or bag material not rated for the temperature, or tool leaks when hot",
+     "sealant"
+    ],
+    [
+     "Is the leak at the vacuum port or hose?",
+     "Replace the port seal or quick-disconnect",
+     "vport"
+    ]
+   ]
+  },
+  {
+   "sec": "composite",
+   "area": "Tooling",
+   "problem": "Part sticks to the tool",
+   "causes": [
+    "release agent worn or not cured",
+    "tool surface damaged or porous",
+    "new tool not sealed",
+    "resin migrated past release film"
+   ],
+   "fixes": [
+    "re-seal and re-release the tool following the release system instructions",
+    "repair scratches and pits",
+    "use release film on difficult tools",
+    "demould at the correct temperature"
+   ],
+   "flow": [
+    [
+     "Is it a new or newly repaired tool?",
+     "Seal and apply several release coats, curing each",
+     "release"
+    ],
+    [
+     "Has the release system not been applied for several mouldings?",
+     "Re-apply the release system as its instructions say"
+    ],
+    [
+     "Is the tool surface scratched or porous where it sticks?",
+     "Repair and re-seal that area",
+     "tool"
+    ]
+   ]
+  },
+  {
+   "sec": "composite",
+   "area": "Laminate defects",
+   "problem": "Surface pinholes or poor surface finish",
+   "causes": [
+    "air trapped against the tool face",
+    "release agent beading",
+    "surface ply too dry",
+    "tool surface worn"
+   ],
+   "fixes": [
+    "use a surfacing film or extra resin on the tool face ply",
+    "debulk the first ply well",
+    "check release agent is applied thinly and fully cured",
+    "polish and re-seal the tool"
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Bearings",
+   "problem": "Bearing noisy, rough or hot",
+   "causes": [
+    "too little or too much grease",
+    "contamination or water",
+    "misalignment",
+    "wrong fit on shaft or housing",
+    "over-tightened preload",
+    "electrical current through the bearing (VFD motors)"
+   ],
+   "fixes": [
+    "grease to the maker's quantity and interval",
+    "improve sealing",
+    "check shaft and housing fits and alignment",
+    "set preload correctly",
+    "on inverter-driven motors use insulated bearings or a shaft earthing ring"
+   ],
+   "flow": [
+    [
+     "Did it start soon after greasing?",
+     "Over-greased: run it in to let excess purge, or remove some"
+    ],
+    [
+     "Is it worse with load, and is the coupling misaligned?",
+     "Realign shafts and check the coupling"
+    ],
+    [
+     "Is there a regular fine ribbed pattern (fluting) on the races?",
+     "Electrical damage: fit insulated bearings or a shaft earthing brush"
+    ],
+    [
+     "Is there water or dirt in the grease?",
+     "Improve seals; replace the bearing"
+    ]
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Bearings",
+   "problem": "Short bearing life",
+   "causes": [
+    "load higher than calculated",
+    "poor lubrication",
+    "contamination during fitting",
+    "fitting damage from hammering through the rolling elements"
+   ],
+   "fixes": [
+    "recheck loads and L10 life",
+    "fit bearings with the correct tools, pressing on the ring being fitted",
+    "keep bearings clean until fitted",
+    "check housing and shaft roundness"
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Hydraulics & pneumatics",
+   "problem": "Cylinder slow, weak or jerky",
+   "causes": [
+    "low supply pressure",
+    "flow restriction (dirty filter, kinked hose, flow control set low)",
+    "internal seal leakage",
+    "air in the hydraulic oil",
+    "undersized valve or lines"
+   ],
+   "fixes": [
+    "measure pressure at the cylinder port while moving",
+    "change filters; check flow controls",
+    "test for internal leakage (pressurise one side, watch the other port)",
+    "bleed air from the system",
+    "check valve and line sizes against the flow"
+   ],
+   "flow": [
+    [
+     "Is the pressure at the cylinder low while it moves?",
+     "Restriction upstream or pump/compressor not keeping up: check filters, regulator, pump"
+    ],
+    [
+     "Does it drift or creep under load when stopped?",
+     "Internal seal or valve leakage: test and reseal"
+    ],
+    [
+     "Is the motion jerky or spongy (hydraulic)?",
+     "Air in the oil: bleed and check for suction-side leaks"
+    ],
+    [
+     "Is the speed set by a flow control?",
+     "Adjust the meter-out flow control"
+    ]
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Hydraulics & pneumatics",
+   "problem": "Hydraulic oil overheating",
+   "causes": [
+    "relief valve blowing off continuously",
+    "internal leakage in pump, valves or actuators",
+    "cooler blocked or undersized",
+    "oil level low",
+    "wrong oil viscosity"
+   ],
+   "fixes": [
+    "check the relief setting and that the pump unloads at idle",
+    "measure case drain flow on pumps and motors",
+    "clean the cooler",
+    "top up and check for leaks",
+    "use the specified oil grade"
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Hydraulics & pneumatics",
+   "problem": "Air or oil leaks at fittings",
+   "causes": [
+    "wrong fitting type mixed (BSP vs NPT, JIC vs SAE)",
+    "over- or under-tightened",
+    "damaged sealing face or O-ring",
+    "vibration loosening"
+   ],
+   "fixes": [
+    "identify thread and seal types and do not mix them",
+    "tighten to the fitting maker's torque or flats",
+    "replace O-rings and bonded seals",
+    "clamp lines to stop vibration"
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Gears & drives",
+   "problem": "Belt slipping, squealing or wearing fast",
+   "causes": [
+    "tension too low (slip) or too high (bearing load)",
+    "pulleys misaligned",
+    "worn pulley grooves",
+    "oil or dirt on the belt",
+    "belt too small for the power"
+   ],
+   "fixes": [
+    "set tension to the maker's value (deflection or frequency method)",
+    "align pulleys with a straight edge or laser",
+    "replace worn pulleys and belts as a set",
+    "keep belts clean and dry",
+    "check the drive rating"
+   ],
+   "flow": [
+    [
+     "Does it squeal at start-up then stop?",
+     "Tension low: re-tension to specification"
+    ],
+    [
+     "Is the belt wearing on one side?",
+     "Pulleys misaligned: align them"
+    ],
+    [
+     "Are the pulley grooves shiny or the belt riding low?",
+     "Worn grooves: replace pulleys"
+    ]
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Gears & drives",
+   "problem": "Gear noise or whine",
+   "causes": [
+    "incorrect backlash or centre distance",
+    "misalignment",
+    "worn or pitted teeth",
+    "lack of lubricant",
+    "resonance at a particular speed"
+   ],
+   "fixes": [
+    "check backlash and centre distance",
+    "check shaft alignment and bearing condition",
+    "inspect teeth for pitting and wear patterns",
+    "check oil level and grade",
+    "note if noise is speed-dependent"
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Fasteners",
+   "problem": "Bolt or stud snapped",
+   "causes": [
+    "over-torqued or wrong lubrication (torque assumes a friction value)",
+    "fatigue from loss of preload",
+    "wrong grade",
+    "hydrogen embrittlement of high-strength plated bolts"
+   ],
+   "fixes": [
+    "use the torque for the actual lubrication condition",
+    "check preload is maintained (locking, joint stiffness)",
+    "look at the fracture: beach marks mean fatigue",
+    "use the correct grade and coating"
+   ]
+  },
+  {
+   "sec": "electrical",
+   "area": "Power & supply",
+   "problem": "No power to the machine",
+   "causes": [
+    "isolator off or tripped protection upstream",
+    "blown control fuse",
+    "emergency stop latched",
+    "loose supply connection"
+   ],
+   "fixes": [
+    "check the isolator and upstream protection",
+    "measure voltage at the incoming terminals",
+    "check control fuses",
+    "reset emergency stops and safety relays"
+   ],
+   "flow": [
+    [
+     "Is voltage missing at the incoming terminals (any phase)?",
+     "Check the isolator and the upstream fuse or breaker",
+     "isolator"
+    ],
+    [
+     "Is the main power on but the control circuit dead?",
+     "Check the control fuse and control transformer or 24 V supply",
+     "fuse"
+    ],
+    [
+     "Is an emergency stop pressed or the safety relay not reset?",
+     "Release the stop and reset the safety circuit",
+     "estop"
+    ],
+    [
+     "Does the contactor stay out when Start is pressed?",
+     "Measure coil voltage A1–A2; check continuity of the stop circuit",
+     "coil"
+    ]
+   ]
+  },
+  {
+   "sec": "electrical",
+   "area": "Power & supply",
+   "problem": "Voltage low or lights dim when a load starts",
+   "causes": [
+    "undersized supply cable",
+    "long run with high volt drop",
+    "loose or corroded connection",
+    "large motor starting direct on line"
+   ],
+   "fixes": [
+    "measure voltage at the load while it starts",
+    "check cable size against length and current",
+    "tighten and inspect terminations (look for heat marks)",
+    "use a soft starter or star-delta for big motors"
+   ]
+  },
+  {
+   "sec": "electrical",
+   "area": "Control circuits",
+   "problem": "Contactor chatters or hums loudly",
+   "causes": [
+    "coil voltage low or wrong",
+    "dirty or damaged pole faces",
+    "broken shading ring (AC coils)",
+    "control contact bouncing"
+   ],
+   "fixes": [
+    "measure coil voltage while energised",
+    "clean the pole faces or replace the contactor",
+    "check the control circuit for loose wires"
+   ],
+   "flow": [
+    [
+     "Is the coil voltage below about 85% of rated?",
+     "Low control voltage: check the transformer and wiring",
+     "coil"
+    ],
+    [
+     "Is it an AC coil with a loud buzz?",
+     "Dirty pole face or broken shading ring: clean or replace",
+     "contactor"
+    ],
+    [
+     "Does it happen when a particular switch is used?",
+     "That contact is bouncing or loose: replace it"
+    ]
+   ]
+  },
+  {
+   "sec": "electrical",
+   "area": "Control circuits",
+   "problem": "PLC input does not see the sensor",
+   "causes": [
+    "NPN sensor on a sinking input (or PNP on sourcing)",
+    "common not connected",
+    "sensor not powered",
+    "wrong input address in the program"
+   ],
+   "fixes": [
+    "check sensor type against the input card",
+    "measure sensor supply and output voltage",
+    "check the input LED",
+    "check the address and filter time in the program"
+   ],
+   "flow": [
+    [
+     "Does the sensor LED stay the same when a target is presented?",
+     "Check the sensor supply (brown and blue) and its sensing range",
+     "pnp"
+    ],
+    [
+     "Does the black output wire stay at the same voltage?",
+     "Sensor faulty or the wrong type for the load: replace it"
+    ],
+    [
+     "Does the input LED on the PLC stay off while the output switches?",
+     "Wrong sensor type for the input card, or the common is missing",
+     "plcin"
+    ],
+    [
+     "Input LED on but the program does not react?",
+     "Check the address, forcing and filter time"
+    ]
+   ]
+  },
+  {
+   "sec": "electrical",
+   "area": "Motors",
+   "problem": "Motor runs the wrong way",
+   "causes": [
+    "two phases swapped at the supply or motor",
+    "single-phase capacitor wiring reversed"
+   ],
+   "fixes": [
+    "isolate, then swap any two phases at the motor or starter output",
+    "on single-phase motors swap the start winding connections per the diagram"
+   ]
+  },
+  {
+   "sec": "electrical",
+   "area": "Motors",
+   "problem": "Motor trips the inverter (VFD)",
+   "causes": [
+    "acceleration time too short",
+    "motor parameters not entered",
+    "long motor cable (capacitive current)",
+    "earth fault in the cable or motor"
+   ],
+   "fixes": [
+    "lengthen the ramp times",
+    "enter rating-plate data and run auto-tune",
+    "fit an output choke for long cables",
+    "insulation-test the motor and cable (disconnect the drive first)"
+   ]
+  },
+  {
+   "sec": "electrical",
+   "area": "Heaters",
+   "problem": "Heater element fails early",
+   "causes": [
+    "running hotter than its rating (high watt density)",
+    "poor contact with the part (air gap)",
+    "contamination on the sheath",
+    "frequent thermal cycling"
+   ],
+   "fixes": [
+    "reduce watt density or improve heat transfer",
+    "clamp heaters firmly; use heat-transfer paste where allowed",
+    "keep sheaths clean",
+    "check the cut-out setting"
+   ]
+  },
+  {
+   "sec": "aero",
+   "area": "Electronics & radio",
+   "problem": "Failsafe or loss of control link",
+   "causes": [
+    "range exceeded or antenna orientation poor",
+    "antenna damaged or shielded by carbon fibre",
+    "receiver brown-out",
+    "interference from video transmitter or ignition"
+   ],
+   "fixes": [
+    "range-test before every flight session",
+    "mount antennas clear of carbon and metal, at right angles to each other",
+    "check the receiver supply voltage under load",
+    "separate transmitters; check failsafe setting"
+   ],
+   "flow": [
+    [
+     "Did it happen at long range or behind obstacles?",
+     "Range limit: stay within tested range, improve antenna placement",
+     "rx"
+    ],
+    [
+     "Is the antenna inside a carbon fuselage?",
+     "Move antennas outside the carbon"
+    ],
+    [
+     "Did the receiver reset (log shows voltage dip)?",
+     "Power problem: see brown-outs",
+     "bec"
+    ]
+   ]
+  },
+  {
+   "sec": "aero",
+   "area": "Electronics & radio",
+   "problem": "GPS position wanders or compass errors",
+   "causes": [
+    "compass near power wires or magnets",
+    "too few satellites",
+    "compass not calibrated or mounted misaligned",
+    "interference from video or USB"
+   ],
+   "fixes": [
+    "mount GPS/compass on a mast away from power wiring",
+    "wait for enough satellites and a good fix before arming",
+    "calibrate the compass away from metal",
+    "check the orientation setting"
+   ],
+   "flow": [
+    [
+     "Does the heading error grow with throttle?",
+     "Magnetic interference from current: move the compass away from power wires",
+     "gps"
+    ],
+    [
+     "Is the satellite count low?",
+     "Wait for a good fix; move away from buildings"
+    ]
+   ]
+  },
+  {
+   "sec": "aero",
+   "area": "Multirotor",
+   "problem": "Motor stutters or desyncs",
+   "causes": [
+    "ESC timing wrong for the motor",
+    "damaged motor winding or bearing",
+    "loose phase wire",
+    "demag on fast throttle changes"
+   ],
+   "fixes": [
+    "check motor phase connections and solder joints",
+    "turn each motor by hand for roughness",
+    "adjust ESC timing or demag compensation",
+    "try a known-good ESC"
+   ]
+  },
+  {
+   "sec": "aero",
+   "area": "Fixed wing",
+   "problem": "Turns or rolls without input",
+   "causes": [
+    "warped wing or twisted tail",
+    "control surfaces not centred",
+    "motor side thrust wrong",
+    "uneven weight left to right"
+   ],
+   "fixes": [
+    "sight along the wing for warps and correct them",
+    "centre surfaces with the trims at zero",
+    "check motor side and down thrust",
+    "balance laterally"
+   ]
+  },
+  {
+   "sec": "aero",
+   "area": "Propellers",
+   "problem": "Prop slips on the shaft or comes loose",
+   "causes": [
+    "prop nut not tight or no lock",
+    "adaptor too small",
+    "reverse-rotation motor with wrong thread"
+   ],
+   "fixes": [
+    "use the correct prop adaptor and tighten",
+    "use self-locking nuts",
+    "check thread direction suits rotation"
+   ]
+  },
+  {
+   "sec": "systems",
+   "area": "Fuel system",
+   "problem": "Engine dies at high power or on climb",
+   "causes": [
+    "fuel starvation: blocked vent or filter",
+    "clunk not in fuel in the climb",
+    "lean mixture at full power",
+    "fuel pump not keeping up"
+   ],
+   "fixes": [
+    "check the tank vent is open",
+    "change the filter",
+    "check the pickup stays in fuel at the climb angle (header tank)",
+    "richen the high-speed needle or check injector pressure"
+   ],
+   "flow": [
+    [
+     "Is the tank vent clear?",
+     "Clear or reroute the vent",
+     "tank"
+    ],
+    [
+     "Is the filter dirty or the line kinked?",
+     "Replace the filter and reroute the line",
+     "filter"
+    ],
+    [
+     "Does it die only nose-up or when low on fuel?",
+     "Pickup uncovered: header tank or flexible clunk",
+     "tank"
+    ],
+    [
+     "Is fuel pressure at the engine low at full power?",
+     "Pump or regulator problem: test the pump",
+     "pump"
+    ]
+   ]
+  },
+  {
+   "sec": "systems",
+   "area": "Fuel system",
+   "problem": "Fuel leak or fuel smell",
+   "causes": [
+    "perished or wrong fuel tubing",
+    "loose clamp or fitting",
+    "cracked tank"
+   ],
+   "fixes": [
+    "use tubing rated for the fuel (petrol, glow, kerosene)",
+    "check clamps and fittings",
+    "pressure-test the tank",
+    "stop and ventilate: fuel vapour is a fire risk"
+   ]
+  },
+  {
+   "sec": "systems",
+   "area": "Engines",
+   "problem": "Engine hard to start",
+   "causes": [
+    "no fuel at the carburettor",
+    "flooded",
+    "no spark or glow",
+    "compression low"
+   ],
+   "fixes": [
+    "check fuel reaches the carburettor",
+    "clear flooding by turning over with the throttle open and no choke",
+    "check the spark or glow plug",
+    "check compression"
+   ],
+   "flow": [
+    [
+     "Is fuel reaching the carburettor or injectors?",
+     "Check the tank, vent, filter and pump",
+     "pump"
+    ],
+    [
+     "Is the plug wet (flooded)?",
+     "Dry the plug and turn over with full throttle, no choke"
+    ],
+    [
+     "Is there a spark (or does the glow plug glow)?",
+     "Check the ignition supply and plug",
+     "ignition"
+    ]
+   ]
+  },
+  {
+   "sec": "systems",
+   "area": "Batteries",
+   "problem": "BMS cuts off unexpectedly",
+   "causes": [
+    "one cell hitting the low-voltage limit under load",
+    "current above the BMS limit",
+    "temperature limit",
+    "BMS fault"
+   ],
+   "fixes": [
+    "read the BMS log or app for the cut-off reason",
+    "check cell voltages under load",
+    "check the peak current against the BMS rating",
+    "keep the pack within temperature limits"
+   ],
+   "flow": [
+    [
+     "Does the BMS log show under-voltage?",
+     "A weak cell: rebalance or retire the pack",
+     "bms"
+    ],
+    [
+     "Does it show over-current?",
+     "Peak current above the rating: upgrade the BMS or reduce load"
+    ],
+    [
+     "Does it show over-temperature?",
+     "Improve cooling or reduce current"
+    ]
+   ]
+  },
+  {
+   "sec": "systems",
+   "area": "Hybrid",
+   "problem": "Generator not charging the buffer battery",
+   "causes": [
+    "engine below the speed needed",
+    "rectifier or converter fault",
+    "charge setpoint wrong",
+    "battery full or BMS blocking charge"
+   ],
+   "fixes": [
+    "check engine rpm at the charge setpoint",
+    "measure generator AC output and converter DC output",
+    "check the controller charge settings",
+    "check the BMS allows charging"
+   ],
+   "flow": [
+    [
+     "Is the generator AC voltage low at operating speed?",
+     "Generator fault, or the engine is not reaching speed",
+     "generator"
+    ],
+    [
+     "Is the generator fine but the converter DC output low or missing?",
+     "Converter fault: check its fuses, enable signal and fault code",
+     "rectifier"
+    ],
+    [
+     "Is the battery at its full or temperature limit?",
+     "This is normal: the BMS stops charging until it is back in range",
+     "buffer"
+    ]
+   ]
+  },
+  {
+   "sec": "systems",
+   "area": "Electrical",
+   "problem": "ESC or motor cuts out mid-flight",
+   "causes": [
+    "ESC overheating",
+    "low-voltage cut-off",
+    "current limit",
+    "loose connector"
+   ],
+   "fixes": [
+    "check ESC temperature after a flight",
+    "check the low-voltage cut-off setting against the pack",
+    "compare peak current with the ESC rating",
+    "check connectors"
+   ]
+  }
+ ],
+ "flows": {
+  "Porosity / voids": [
+   [
+    "Did the bag lose vacuum (leak check over 5 mbar in 5 min)?",
+    "Find and fix the leak: sealant tape, pleats, port, tool surface",
+    "bag"
+   ],
+   [
+    "Was the prepreg opened cold, or stored without a sealed bag?",
+    "Warm in the sealed bag to room temperature; check moisture and out-life"
+   ],
+   [
+    "Were plies debulked less often than every 3–5 plies?",
+    "Debulk more often, longer on thick or complex parts"
+   ],
+   [
+    "Was pressure applied late or below the specification?",
+    "Check the autoclave record against the cure specification"
+   ],
+   [
+    "Is the breather broken or missing to the port?",
+    "Make the breather continuous from the part to the port",
+    "breather"
+   ]
+  ],
+  "Wrinkles": [
+   [
+    "Are the wrinkles at inside radii or ply drops?",
+    "Check bridging; add pleats; darts in the ply; use a caul or intensifier"
+   ],
+   [
+    "Were plies laid with slack or creases, or slid during layup?",
+    "Lay plies flat and tensioned; debulk after each ply on curves"
+   ],
+   [
+    "Is the part thick with large tool/part expansion mismatch?",
+    "Review tool material and cure profile; slower ramp"
+   ]
+  ],
+  "Adhesive failure (clean substrate face)": [
+   [
+    "Was the surface left unprepared, or prepared hours or days before bonding?",
+    "Repeat the full preparation (abrade, solvent wipe, primer) and bond within the open time"
+   ],
+   [
+    "Does water bead on the prepared surface (water-break test)?",
+    "Contaminated: re-clean and re-abrade; check gloves, release agent and silicone nearby"
+   ],
+   [
+    "Was a peel ply with release coating used on the composite?",
+    "Use a bonding-grade peel ply, or abrade after peel ply removal",
+    "peelply"
+   ],
+   [
+    "Is the substrate a low-energy plastic (PE, PP, PTFE)?",
+    "Use a primer or plasma/flame treatment, or an adhesive made for it"
+   ],
+   [
+    "Was the part below the dew point or cold when bonded?",
+    "Warm parts above the dew point + 3 °C before bonding"
+   ]
+  ],
+  "RCD trips": [
+   [
+    "Does it trip with every circuit and load disconnected?",
+    "RCD fault or neutral-earth fault in the board: test the RCD and the neutral bar",
+    "rcd"
+   ],
+   [
+    "Does it trip when one particular circuit is switched on?",
+    "Disconnect that circuit's loads one at a time to find the leaking appliance"
+   ],
+   [
+    "Does it trip only in damp weather or after washing down?",
+    "Look for water in outdoor sockets, junction boxes and heater terminals"
+   ],
+   [
+    "Is insulation resistance low on a circuit (under 1 MΩ at 500 V)?",
+    "Find the damaged cable or wet accessory on that circuit (disconnect electronics first)"
+   ],
+   [
+    "Are many loads with filters on one RCD?",
+    "Leakage adds up: split the loads across RCDs or use RCBOs"
+   ]
+  ],
+  "MCB trips at switch-on": [
+   [
+    "Does it trip instantly with nothing connected?",
+    "Short circuit in the fixed wiring: isolate and insulation-test",
+    "mcb"
+   ],
+   [
+    "Does a motor, transformer or LED driver bank start on this circuit?",
+    "Inrush current: use a type C or D breaker if the cable and Zs allow"
+   ],
+   [
+    "Has the load just been changed or added?",
+    "Check the total current against the breaker rating"
+   ]
+  ],
+  "Heater not reaching temperature": [
+   [
+    "Is the voltage at the heater low under load?",
+    "Check the supply, fuses, contactor or SSR volt drop and loose terminals",
+    "ssr"
+   ],
+   [
+    "Is the heater current lower than P ÷ V?",
+    "Open element in a bank or high resistance: measure each element cold",
+    "element"
+   ],
+   [
+    "Is the controller output at 100% the whole time?",
+    "Heater undersized for the losses: insulate, or more power"
+   ],
+   [
+    "Is the sensor in the right place and reading correctly?",
+    "Check the TC type setting and position, and compare with a reference",
+    "tc"
+   ]
+  ],
+  "Temperature overshoot or oscillation": [
+   [
+    "Is the controller in on/off mode or untuned?",
+    "Run autotune at working temperature",
+    "pid"
+   ],
+   [
+    "Is the sensor far from the heater or loosely fitted?",
+    "Move it closer and fit it in good thermal contact"
+   ],
+   [
+    "Is the heater much bigger than needed?",
+    "Limit output power in the controller or reduce heater power"
+   ],
+   [
+    "Does the SSR stay on with the controller output off?",
+    "SSR failed short: replace it; check the cut-out works",
+    "ssr"
+   ]
+  ],
+  "Thermocouple reads wrong or drifts": [
+   [
+    "Does the controller TC type match the thermocouple (K, J, T…)?",
+    "Set the correct input type",
+    "tc"
+   ],
+   [
+    "Is ordinary copper cable or the wrong extension cable used anywhere?",
+    "Use matching thermocouple extension cable and connectors"
+   ],
+   [
+    "Does the reading fall when heated (or read below ambient)?",
+    "Polarity reversed somewhere: swap the leads at one point only"
+   ],
+   [
+    "Is the junction old, oxidised or bent?",
+    "Replace the thermocouple"
+   ]
+  ],
+  "4–20 mA reads 0 or full scale": [
+   [
+    "Is the loop current 0 mA (meter in series)?",
+    "Open loop or no supply: check fuse, supply voltage and terminals",
+    "loopsupply"
+   ],
+   [
+    "Is it above 21 mA or below 3.6 mA?",
+    "Transmitter reports a fault or is saturated: check its diagnostics and the process",
+    "transmitter"
+   ],
+   [
+    "Is the voltage at the transmitter below its minimum at 20 mA?",
+    "Too much loop resistance: raise supply, reduce input resistor or use thicker cable"
+   ],
+   [
+    "Is the current right but the displayed value wrong?",
+    "Check the input scaling (range low and high) in the PLC or display",
+    "ainput"
+   ]
+  ],
+  "Motor hums but will not start": [
+   [
+    "Are all three phases present at the motor terminals?",
+    "A lost phase: check fuses, contactor poles and terminals",
+    "contactor"
+   ],
+   [
+    "With the supply isolated, is the shaft stiff or locked by hand?",
+    "Seized bearing or jammed load: free it before trying again"
+   ],
+   [
+    "Is it single-phase with a start capacitor?",
+    "Test or replace the start capacitor and centrifugal switch"
+   ],
+   [
+    "Is the supply voltage low while trying to start?",
+    "Undersized supply cable or transformer: check volt drop"
+   ]
+  ],
+  "Motor overheating / overload trips": [
+   [
+    "Are the three running currents unequal by more than about 5%?",
+    "Supply imbalance or winding fault: check voltages and winding resistances",
+    "motor3"
+   ],
+   [
+    "Are all currents above the rating-plate full-load current?",
+    "Mechanical overload: check the load, belts, bearings and pump duty"
+   ],
+   [
+    "Is the cooling fan or fins blocked, or is it run slow on a drive?",
+    "Clean it; add forced cooling for low-speed running"
+   ],
+   [
+    "Is the overload set below the rating-plate current?",
+    "Set the overload to the full-load current",
+    "overload"
+   ]
+  ],
+  "Oscillates or wobbles in hover": [
+   [
+    "Is the frame, arm or flight controller mount loose?",
+    "Tighten everything; check for cracked arms",
+    "fc"
+   ],
+   [
+    "Are the propellers unbalanced or damaged?",
+    "Balance or replace the props",
+    "prop"
+   ],
+   [
+    "Does the oscillation get faster with more throttle?",
+    "Lower the P and D gains (rate loop) step by step"
+   ],
+   [
+    "Is it slow and wallowing?",
+    "Raise P a little, check I is not too low"
+   ]
+  ],
+  "Pack voltage sags hard or cuts out under load": [
+   [
+    "Is one cell much lower than the others under load?",
+    "Weak cell: retire the pack",
+    "cell"
+   ],
+   [
+    "Is the pack cold (below about 10 °C)?",
+    "Warm the pack before use; internal resistance rises sharply when cold"
+   ],
+   [
+    "Is the current above the pack's real C rating?",
+    "Use a higher-rated or larger pack, or reduce load"
+   ],
+   [
+    "Are connectors or wires warm after the run?",
+    "Replace the connector; use thicker wire or a bigger connector"
+   ]
+  ],
+  "Brown-outs or resets on the electronics bus": [
+   [
+    "Does it happen when servos move or motors start?",
+    "BEC too small or wiring too thin: upgrade the BEC and add capacitance",
+    "bec"
+   ],
+   [
+    "Does the BEC get hot?",
+    "Use a switching BEC rated for the peak current"
+   ],
+   [
+    "Is there one thin shared ground or a long power lead?",
+    "Run proper ground returns; shorten leads"
+   ],
+   [
+    "Are ignition or ESC wires near the receiver?",
+    "Separate them; ferrite rings; resistor spark plug caps",
+    "rx"
+   ]
+  ]
+ }
+}

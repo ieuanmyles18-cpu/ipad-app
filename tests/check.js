@@ -102,6 +102,17 @@ const ROOT = path.resolve(__dirname, '..');
     const box = p.locator(`#view-${v} label.field`, { hasText: lab }).first().locator('input'); await box.focus(); await p.keyboard.press('End'); await p.keyboard.press('1'); await p.keyboard.press('Backspace');
     ok(`Keeps focus while typing: ${lab}`, +(await box.evaluate(i => document.activeElement === i)), 1, 0);
   }
+  // ⓘ markers: every marker on every diagram has an explanation; tables copy to the sketch; fault guides load with their flows
+  { await p.click('.modes [data-mode=electrical]'); await p.locator('button[data-view=diagrams]').click(); await p.waitForTimeout(300);
+    await p.click('.modes [data-mode=systems]'); await p.locator('button[data-view=refs]').click(); await p.waitForTimeout(300);
+    const r = await p.evaluate(() => { const all = [...document.querySelectorAll('.ifo')], I = window.CMS.ui.info;
+      const tbl = document.createElement('table'); tbl.innerHTML = '<thead><tr><th>A</th><th>B</th></tr></thead><tbody>' + Array.from({ length: 45 }, (_, i) => `<tr><td>${i}</td><td>x</td></tr>`).join('') + '</tbody>';
+      const t = window.CMS.sketch.tableSvgs(tbl), tr = window.CMS.reference.trouble;
+      return { n: all.length, missing: all.filter(g => !I[g.dataset.k]).length, blocks: t.svgs.length, rows: t.rows, guides: tr.length, flows: tr.filter(i => i.flow).length, badFlow: tr.flatMap(i => i.flow || []).filter(f => /^No\b/.test(f[1]) || !f[0].endsWith('?')).length,
+        badKey: tr.flatMap(i => i.flow || []).filter(f => f[2] && !I[f[2]]).length }; });
+    ok('ⓘ markers drawn on diagrams', +(r.n >= 60), 1, 0); ok('ⓘ markers without an explanation', r.missing, 0, 0);
+    ok('Table to sketch: 45 rows in blocks of 30', r.blocks, 2, 0); ok('Table to sketch: body rows', r.rows, 45, 0);
+    ok('Fault guides loaded', +(r.guides >= 80), 1, 0); ok('Fault guides with step-by-step flows', +(r.flows >= 25), 1, 0); ok('Flow steps: question → yes action', r.badFlow, 0, 0); ok('Flow ⓘ keys defined', r.badKey, 0, 0); }
   // AI reading (own key): the schema lists every property and is strict; quotes map back to their line
   { const r = await p.evaluate(() => { const A = window.CMS.tds.ai, sa = A.schema('adh'), sp = A.schema('ply'), it = sa.properties.properties.items;
       return { na: it.properties.key.enum.length, np: sp.properties.properties.items.properties.key.enum.length, strict: sa.additionalProperties === false && it.additionalProperties === false, mix: !!sa.properties.mix && !sp.properties.mix,

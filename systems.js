@@ -787,5 +787,57 @@ $('#view-ebudget')?.replaceChildren(grid(col(budgetCard()), col(wireDropCard(), 
 $('#view-mass')?.replaceChildren(grid(col(massCard()), col(mtowCard())));
 $('#view-mission')?.replaceChildren(grid(col(missionCard()), col(roadCard())));
 $('#view-motors')?.replaceChildren(grid(col(motorCard()), col(escCard(), battHeatCard())));
-window.CMS.systems = { CHEM, FUELS, ENGINES, packCalc, refCards: () => [cellTableCard(), fuelTableCard(), engineTableCard(), crrTableCard()] };
+
+// ---------- system block diagrams: what each part does and how they connect (ⓘ on every block) ----------
+const LINK = { power: { c: '#e2554f', w: 3.2 }, ac: { c: '#e39a3b', w: 3.2 }, signal: { c: '#5aa0ff', w: 1.6, dash: '5 4' }, fuel: { c: '#d9b23a', w: 3.2 }, mech: { c: '#9aa3ad', w: 4, dash: '2 5' }, ret: { c: '#d9b23a', w: 1.8, dash: '7 5' } };
+const SYSDIA = {
+  drone: { name: 'Electric multirotor', H: 330, note: 'Power flows from the battery through the main fuse or arming plug to the distribution board, then to one ESC per motor. The flight controller reads the receiver, GPS and its own sensors and sends a throttle signal to each ESC hundreds of times a second.',
+    blocks: [['battery', 20, 30, 110, 50, 'Battery', '6S LiPo'], ['mainfuse', 165, 30, 100, 50, 'Fuse / arming', 'plug'], ['pdb', 300, 30, 110, 50, 'Power distribution', 'current sensor'], ['esc', 445, 30, 95, 50, 'ESC × 4'], ['bldc', 575, 30, 90, 50, 'Motor × 4', 'brushless'],
+      ['prop', 575, 130, 90, 40, 'Propeller × 4'], ['bms', 20, 130, 110, 40, 'BMS / checker'], ['bec', 300, 130, 110, 40, 'BEC 5 V'], ['fc', 300, 220, 110, 70, 'Flight controller', 'IMU · baro'],
+      ['rx', 20, 215, 110, 40, 'RC receiver'], ['telem', 20, 275, 110, 40, 'Telemetry radio'], ['gps', 445, 230, 95, 40, 'GPS + compass']],
+    links: [['power', [[130, 55], [165, 55]]], ['power', [[265, 55], [300, 55]]], ['power', [[410, 55], [445, 55]], '×4'], ['ac', [[540, 55], [575, 55]], '3φ'], ['mech', [[620, 80], [620, 130]]],
+      ['signal', [[75, 80], [75, 130]], 'cell taps'], ['power', [[355, 80], [355, 130]]], ['power', [[355, 170], [355, 220]], '5 V'], ['signal', [[130, 235], [300, 235]], 'SBUS / CRSF'],
+      ['signal', [[130, 295], [215, 295], [215, 275], [300, 275]], 'MAVLink'], ['signal', [[445, 250], [410, 250]]], ['signal', [[410, 232], [425, 232], [425, 105], [492, 105], [492, 80]], 'throttle ×4']] },
+  plane: { name: 'Fixed-wing RC aircraft', H: 320, note: 'The ESC drives the motor and its built-in BEC powers the receiver and servos. With a flight controller (stabiliser or autopilot) the receiver feeds the controller, which drives the servos and throttle; without one the receiver drives them directly.',
+    blocks: [['battery', 20, 30, 110, 50, 'Battery', '3S–6S LiPo'], ['esc', 180, 30, 120, 50, 'ESC + BEC'], ['bldc', 350, 30, 100, 50, 'Motor'], ['prop', 500, 30, 100, 50, 'Propeller'],
+      ['rx', 180, 150, 120, 50, 'RC receiver'], ['fc', 350, 150, 110, 50, 'Flight controller', 'optional'], ['servo', 510, 150, 130, 50, 'Servos', 'aileron · elevator · rudder'],
+      ['telem', 180, 255, 120, 40, 'Telemetry radio'], ['gps', 350, 255, 110, 40, 'GPS + compass']],
+    links: [['power', [[130, 55], [180, 55]]], ['ac', [[300, 55], [350, 55]], '3 phases'], ['mech', [[450, 55], [500, 55]]], ['power', [[215, 80], [215, 150]], '5 V'],
+      ['signal', [[300, 175], [350, 175]]], ['signal', [[460, 175], [510, 175]], 'PWM'], ['signal', [[405, 150], [405, 115], [265, 115], [265, 80]], 'throttle'],
+      ['signal', [[240, 255], [240, 230], [375, 230], [375, 200]]], ['signal', [[405, 255], [405, 200]]]] },
+  hybrid: { name: 'Series hybrid', H: 330, note: 'In a series hybrid the engine never drives the propeller or wheels: it turns a generator, and the motors run from the DC bus. The buffer battery covers peaks such as take-off and gives a short reserve if the engine stops, so the engine can be sized for cruise power.',
+    blocks: [['tank', 20, 40, 100, 50, 'Fuel tank'], ['engine', 160, 40, 110, 50, 'Engine'], ['generator', 310, 40, 110, 50, 'Generator'], ['rectifier', 460, 40, 110, 50, 'Rectifier', 'AC → DC'],
+      ['ecu', 160, 150, 110, 44, 'ECU / controller'], ['buffer', 460, 150, 110, 44, 'Buffer battery'], ['esc', 310, 255, 110, 44, 'ESC / inverter'], ['bldc', 160, 255, 110, 44, 'Motor'], ['prop', 20, 255, 100, 44, 'Prop / wheel']],
+    links: [['fuel', [[120, 65], [160, 65]]], ['mech', [[270, 65], [310, 65]]], ['ac', [[420, 65], [460, 65]], 'AC'], ['power', [[570, 65], [630, 65], [630, 277], [420, 277]], 'DC bus'], ['power', [[570, 172], [630, 172]]],
+      ['signal', [[215, 150], [215, 90]], 'throttle'], ['signal', [[270, 172], [460, 172]], 'charge state'], ['ac', [[310, 277], [270, 277]], '3φ'], ['mech', [[160, 277], [120, 277]]]] },
+  fuel: { name: 'Engine fuel system', H: 300, note: 'Fuel is drawn from the tank through a filter by the pump and metered into the intake air by the carburettor or injectors. The tank needs a vent or it will collapse and starve the engine; pressure-regulated systems send excess fuel back to the tank.',
+    blocks: [['tank', 20, 40, 110, 60, 'Fuel tank', 'vent · clunk'], ['filter', 170, 50, 90, 40, 'Filter'], ['pump', 300, 50, 90, 40, 'Pump'], ['carb', 430, 50, 110, 40, 'Carb / injection'], ['engine', 580, 40, 90, 60, 'Engine'],
+      ['ecu', 300, 180, 90, 40, 'ECU'], ['ignition', 430, 180, 110, 40, 'Ignition']],
+    links: [['fuel', [[130, 70], [170, 70]]], ['fuel', [[260, 70], [300, 70]]], ['fuel', [[390, 70], [430, 70]]], ['fuel', [[540, 70], [580, 70]]], ['ret', [[485, 90], [485, 130], [75, 130], [75, 100]], 'return (regulated systems)'],
+      ['signal', [[345, 180], [345, 90]]], ['signal', [[390, 200], [430, 200]]], ['signal', [[390, 190], [410, 190], [410, 160], [500, 160], [500, 90]]], ['signal', [[540, 200], [625, 200], [625, 100]], 'spark']] },
+};
+function sysDiagram(key) {
+  const D = SYSDIA[key], W = 680, s = sv('svg', { viewBox: `0 -34 ${W} ${D.H + 74}`, class: 'aero-fig', role: 'img', 'aria-label': D.name + ' block diagram' }), k = [];
+  for (const [kind, pts, lab] of D.links) {
+    const L = LINK[kind]; k.push(sv('polyline', { points: pts.map(q => q.join(',')).join(' '), fill: 'none', stroke: L.c, 'stroke-width': L.w, 'stroke-dasharray': L.dash || null, 'stroke-linejoin': 'round' }));
+    const [a, b] = pts.slice(-2); if (kind !== 'mech' && kind !== 'ret') { const ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; k.push(sv('path', { d: 'M0 0 L-8 -4.5 L-8 4.5 Z', fill: L.c, transform: `translate(${b[0]} ${b[1]}) rotate(${ang})` })); }
+    if (lab) { const [p0, p1] = pts.length > 2 ? [pts[1], pts[2]] : pts, mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2, vert = p0[0] === p1[0];
+      k.push(sv('text', { x: vert ? mx + 8 : mx, y: vert ? my + 4 : my - 7, 'text-anchor': vert ? 'start' : 'middle', fill: DIM, 'font-size': 10.5, text: lab })); }
+  }
+  for (const [id, x, y, w, h, t, sub] of D.blocks) {
+    k.push(sv('rect', { x, y, width: w, height: h, rx: 8, fill: 'var(--surface-2, #1d2128)', stroke: '#5b6b80', 'stroke-width': 1.4 }),
+      sv('text', { x: x + w / 2, y: y + h / 2 + (sub ? -2 : 4), 'text-anchor': 'middle', fill: INK, 'font-size': 12, 'font-weight': 600, text: t }),
+      sub ? sv('text', { x: x + w / 2, y: y + h / 2 + 13, 'text-anchor': 'middle', fill: DIM, 'font-size': 10, text: sub }) : null, U.ii(x + w - 2, y + 2, id));
+  }
+  const leg = [['power', 'DC power'], ['ac', 'AC / motor phases'], ['signal', 'signal / data'], ['fuel', 'fuel'], ['mech', 'shaft']]; let lx = 20;
+  for (const [kind, t] of leg) { const L = LINK[kind]; k.push(sv('line', { x1: lx, x2: lx + 26, y1: D.H + 22, y2: D.H + 22, stroke: L.c, 'stroke-width': L.w, 'stroke-dasharray': L.dash || null }), sv('text', { x: lx + 32, y: D.H + 26, fill: DIM, 'font-size': 11, text: t })); lx += 40 + t.length * 6.2; }
+  s.append(...k.filter(Boolean)); return s;
+}
+function sysDiagramCard() {
+  const st = state('sys.dia', { k: 'drone' }), wrap = el('div', { class: 'chart-wrap' }), nt = el('div');
+  const draw = () => { store.set('sys.dia', st); wrap.replaceChildren(sysDiagram(st.k)); nt.replaceChildren(note(SYSDIA[st.k].note)); };
+  draw();
+  return card('System diagrams', 'how the parts connect: tap ⓘ on any block', chips(st, 'k', Object.entries(SYSDIA).map(([k, d]) => [k, d.name]), draw), wrap, nt);
+}
+window.CMS.systems = { CHEM, FUELS, ENGINES, packCalc, refCards: () => [sysDiagramCard(), cellTableCard(), fuelTableCard(), engineTableCard(), crrTableCard()] };
 })();

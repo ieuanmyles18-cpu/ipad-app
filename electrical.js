@@ -8,6 +8,7 @@ const { el, sv, fmt, store } = window.CMS;
 const $ = (s, r = document) => r.querySelector(s);
 const opt = (v, t, sel) => el('option', { value: v, text: t, selected: sel ? true : null });
 const tile = (k, v, unit, d, cls) => el('div', { class: 'tile' + (cls ? ' ' + cls : '') }, el('div', { class: 'k', text: k }), el('div', { class: 'v' }, v, unit ? el('small', { text: unit }) : null), d ? el('div', { class: 'd', text: d }) : null);
+const ii = (...a) => window.CMS.ui.ii(...a); // ⓘ marker: what this part is for
 const field = window.CMS.ui.field; // shared: keeps one label per control so redraws never move the box being typed in
 const card = (title, hint, ...kids) => el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: title }), hint ? el('span', { class: 'hint', text: hint }) : null), ...kids);
 const verdict = (txt, kind) => el('p', { class: 'th-verdict' + (kind ? ' ' + kind : ''), text: txt });
@@ -206,25 +207,27 @@ function wiringDiagram(o) {
   let x = 140;
   // control
   const ctl = o.ctl;
-  if (ctl === 'switch') { k.push(...contact(x, x + 80, yT, cL, 'Switch', ac ? 'double-pole isolator' : '')); x += 80; }
-  else if (ctl === 'stat') { k.push(...contact(x, x + 80, yT, cL, 'Thermostat', `set ≤ ${fmt(o.Tset)} °C`)); x += 80; }
+  k.push(ii(113, yT + 44, 'fuse'));
+  if (ctl === 'switch') { k.push(...contact(x, x + 80, yT, cL, 'Switch', ac ? 'double-pole isolator' : ''), ii(x + 40, yT + 44, 'isolator')); x += 80; }
+  else if (ctl === 'stat') { k.push(...contact(x, x + 80, yT, cL, 'Thermostat', `set ≤ ${fmt(o.Tset)} °C`), ii(x + 40, yT + 44, 'thermostat')); x += 80; }
   else {
     k.push(wl([[x, yT], [x + 14, yT]], cL), sv('rect', { x: x + 14, y: yT - 18, width: 60, height: 36, rx: 4, fill: 'none', stroke: INK, 'stroke-width': 1.8 }), wt(x + 44, yT + 5, 'SSR', { fw: 700 }),
       wt(x + 44, yT - 26, `≥ ${fmt(Math.ceil(o.I * 2 / 5) * 5)} A`, { fs: 11, c: DIM }), wl([[x + 74, yT], [x + 88, yT]], cL));
     // controller
     const cx = x + 14, cy = 140;
     k.push(sv('rect', { x: cx - 4, y: cy, width: 68, height: 40, rx: 4, fill: 'none', stroke: INK, 'stroke-width': 1.8 }), wt(cx + 30, cy + 17, 'PID', { fw: 700 }), wt(cx + 30, cy + 32, 'controller', { fs: 10, c: DIM }),
-      wl([[cx + 20, cy], [cx + 20, yT + 18]], W.S, { w: 1.4, dash: '4 3' }), wt(cx + 24, cy - 12, 'control', { a: 'start', fs: 10, c: DIM }));
+      wl([[cx + 20, cy], [cx + 20, yT + 18]], W.S, { w: 1.4, dash: '4 3' }), wt(cx + 24, cy - 12, 'control', { a: 'start', fs: 10, c: DIM }), ii(x + 82, yT - 18, 'ssr'), ii(cx + 30, cy + 54, 'pid'));
     o.tc = [cx + 64, cy + 20];
     x += 88;
   }
-  if (o.tco) { k.push(...contact(x, x + 76, yT, cL, 'Cut-out', `trip ≈ ${fmt(o.Ttrip)} °C`)); x += 76; }
+  if (o.tco) { k.push(...contact(x, x + 76, yT, cL, 'Cut-out', `trip ≈ ${fmt(o.Ttrip)} °C`), ii(x + 38, yT + 44, 'cutout')); x += 76; }
   // element bank
   const N = o.N, shown = Math.min(N, 5), x0 = Math.max(x + 100, 430), gap = shown > 1 ? Math.min(52, (640 - x0) / (shown - 1 || 1)) : 0;
   const xs = Array.from({ length: shown }, (_, i) => x0 + i * gap), xEnd = xs[xs.length - 1];
   k.push(wl([[x, yT], [xEnd, yT]], cL), wl([[45, yB], [xEnd, yB]], cN));
   xs.forEach((ex, i) => { k.push(zig(ex, yT, yB, INK)); if (shown > 1) k.push(dot(ex, yT, cL), dot(ex, yB, cN)); });
   if (N > shown) k.push(wt(xEnd + 18, (yT + yB) / 2, `… ${N} total`, { a: 'start', fs: 11, c: DIM }));
+  k.push(ii(xs[0] + 18, (yT + yB) / 2 - 30, 'element'));
   // labels
   const lx = x0 - 30, la = 'start';
   k.push(wt(lx, yT - 38, `${N > 1 ? `${N} × ` : ''}${eng(o.Rel, 'Ω')} hot · ${eng(o.Rcold, 'Ω')} cold`, { a: la, fw: 600 }),
@@ -237,7 +240,8 @@ function wiringDiagram(o) {
     wt(bx - 6, yB - 22, o.sheath, { a: 'end', fs: 10, c: DIM }));
   if (ac) k.push(wl([[45, 310], [bx + bw + 16, 310], [bx + bw + 16, (yT + yB) / 2], [bx + bw, (yT + yB) / 2]], W.E, { w: 2.6 }), wl([[45, 310], [bx + bw + 16, 310], [bx + bw + 16, (yT + yB) / 2], [bx + bw, (yT + yB) / 2]], W.Ey, { w: 2.6, dash: '8 8' }),
     wt(bx + bw + 8, 300, 'earth to metal sheath / tool', { a: 'end', fs: 11, c: DIM }));
-  if (o.tc) k.push(wl([o.tc, [bx, o.tc[1]], [bx + 14, o.tc[1]]], W.S, { w: 1.4, dash: '2 3' }), sv('circle', { cx: bx + 16, cy: o.tc[1], r: 3, fill: W.S }), wt(bx - 6, o.tc[1] - 7, 'thermocouple', { a: 'end', fs: 10, c: DIM }));
+  if (o.tc) k.push(wl([o.tc, [bx, o.tc[1]], [bx + 14, o.tc[1]]], W.S, { w: 1.4, dash: '2 3' }), sv('circle', { cx: bx + 16, cy: o.tc[1], r: 3, fill: W.S }), wt(bx - 6, o.tc[1] - 7, 'thermocouple', { a: 'end', fs: 10, c: DIM }), ii(bx - 6, o.tc[1] + 14, 'tc'));
+  if (ac) k.push(ii(70, 310, 'earth'));
   // cable note
   k.push(wt(90, yB + 22, `cable ≥ ${o.cable}`, { a: 'start', fs: 11, c: DIM }));
   svg.append(...k.filter(Boolean));
@@ -642,6 +646,8 @@ function threePhaseCard() {
       k.push(rzig(xA, yA, ...S), rzig(...B, ...S), rzig(...Cc, ...S), dot(...S, INK), wt(S[0] + 10, S[1] + 4, 'star point', { a: 'start', fs: 10, c: DIM }),
         term(40, 270), wt(20, 274, 'N', { fw: 700, fs: 11 }), wl([[45, 270], [640, 270], [640, 135], [S[0] + 60, 135]], W.N, { dash: '6 5' }), wt(560, 262, 'N optional: balanced load', { fs: 10, c: DIM }));
     } else k.push(rzig(xA, yA, ...B), rzig(...B, ...Cc), rzig(...Cc, xA, yA));
+    k.push(ii(150, 36, 'fuse'), ii(234, 36, 'contactor'), star ? ii(524, 96, 'element') : ii(536, 112, 'element'), star ? ii(500, 154, 'starpoint') : ii(500, 150, 'delta'), ii(300, 305, 'earth'));
+    if (star) k.push(ii(470, 270, 'neutral'));
     k.push(term(40, 305), wt(20, 309, 'E', { fw: 700, fs: 11 }), wl([[45, 305], [660, 305], [660, 205]], W.E, { w: 2.6 }), wl([[45, 305], [660, 305], [660, 205]], W.Ey, { w: 2.6, dash: '8 8' }),
       sv('rect', { x: 395, y: 40, width: 270, height: 165, rx: 6, fill: 'none', stroke: DIM, 'stroke-dasharray': '6 4' }), wt(655, 220, 'earth', { a: 'end', fs: 10, c: DIM }),
       wt(530, 34, `${N > 1 ? `${N} parallel × ` : ''}${eng(R, 'Ω')} per ${N > 1 ? 'element' : 'arm'} · ${fmt(Pe, 0)} W at ${fmt(Ve, 0)} V`, { fs: 11, fw: 600 }));
@@ -685,6 +691,8 @@ function dolCard() {
       wl([[xb, 190], [x, 190]], INK), dot(x, 190, INK), wl([[x, 190], [x, 205]], INK), ...vContact(x, 205, true, 'F2 overload trip'),
       wl([[x, 245], [x, 262]], INK), sv('rect', { x: x - 18, y: 262, width: 36, height: 26, rx: 2, fill: 'none', stroke: INK, 'stroke-width': 1.8 }), wt(x, 280, 'K1', { fs: 11, fw: 700 }), wt(x + 26, 280, 'contactor coil', { a: 'start', fs: 11 }),
       wl([[x, 288], [x, 320]], W.N), wt(x, 336, 'N', { fs: 11, fw: 700 }));
+    k.push(ii(222, 88, 'isolator'), ii(318, 136, 'fuse'), ii(256, 192, 'contactor'), ii(294, 247, 'overload'), ii(130, 296, 'motor3'), ii(80, 380, 'earth'),
+      ii(560, 86, 'estop'), ii(498, 126, 'stop'), ii(344, 176, 'start'), ii(592, 176, 'holdin'), ii(548, 231, 'oltrip'), ii(532, 276, 'coil'));
     svg.append(...k); box.replaceChildren(svg);
     out.replaceChildren(U.tiles(tile('Full-load current', fmt(FLC, 1), 'A', 'set the overload here'), tile('Contactor', `AC-3 ≥ ${fmt(Math.ceil(FLC), 0)}`, 'A'), tile('Starting current', `${fmt(FLC * 6, 0)}–${fmt(FLC * 8, 0)}`, 'A', '6–8× FLC direct on line'),
       tile('Short-circuit device', String(fuse), 'A', 'first estimate: check the starter coordination table')),
@@ -742,6 +750,7 @@ function starDeltaCard() {
     dx.forEach((x, i) => { const b = bus[dto[i]];
       k.push(dot(x, b, INK), wl([[x, b], [x, top]], cols[dto[i]]), ...vContact(x, top, false, null).slice(0, 6), wl([[x, top + 40], [x, ly[i]], [wx[i], ly[i]]], INK), dot(wx[i], ly[i], INK)); });
     k.push(wt(560, bot + 48, 'KM3 delta', { fs: 11 }), wt(560, bot + 62, 'U2→L2, V2→L3, W2→L1', { fs: 10, c: DIM }));
+    k.push(ii(204, 62, 'isolator'), ii(184, 108, 'fuse'), ii(196, 152, 'km1'), ii(252, 190, 'overload'), ii(448, top + 30, 'windings'), ii(172, bot + 42, 'kmstar'), ii(612, bot + 44, 'kmdelta'));
     svg.append(...k); wrap.replaceChildren(svg);
     out.replaceChildren(U.tiles(tile('Full-load current', fmt(F, 1), 'A', 'line, running in delta'), tile('Overload setting', fmt(F / Math.sqrt(3), 1), 'A', '0.58 × FLC (in the winding circuit)'),
       tile('KM1 and KM3', `AC-3 ≥ ${fmt(Math.ceil(F / Math.sqrt(3)), 0)}`, 'A', '0.58 × FLC'), tile('KM2 (star)', `AC-3 ≥ ${fmt(Math.ceil(F / 3), 0)}`, 'A', '0.33 × FLC'),
@@ -775,6 +784,7 @@ function reversingCard() {
     k.push(sv('circle', { cx: 110, cy: yo + 74, r: 30, fill: 'none', stroke: INK, 'stroke-width': 2 }), wt(110, yo + 72, 'M', { fw: 700, fs: 15 }), wt(110, yo + 88, '3~', { fs: 11 }));
     // control notes as a mini ladder on the right
     const cx = 400; k.push(wt(cx, 40, 'Control interlocks', { a: 'start', fw: 600 }));
+    k.push(ii(234, 62, 'isolator'), ii(214, 108, 'fuse'), ii(156, yb + 62, 'kmfwd'), ii(318, yb + 62, 'kmrev'), ii(428, yj + 10, 'phaseswap'), ii(278, yo + 12, 'overload'), ii(142, yo + 48, 'motor3'), ii(540, 36, 'interlock'));
     ['Forward: Stop → Fwd ∥ KM1 → KM2 NC → KM1 coil', 'Reverse: Stop → Rev ∥ KM2 → KM1 NC → KM2 coil', 'Mechanical interlock KM1 ↔ KM2', 'Optional: NC of the opposite button', 'for direct reversing', '(∥ = hold-in contact in parallel)'].forEach((t, i) => k.push(wt(cx, 64 + i * 18, t, { a: 'start', fs: 10.5, c: i < 3 ? INK : DIM })));
     svg.append(...k); wrap.replaceChildren(svg);
     out.replaceChildren(U.tiles(tile('Full-load current', fmt(F, 1), 'A', 'pf 0.84, η 87% assumed'), tile('KM1 / KM2', `AC-3 ≥ ${fmt(Math.ceil(F), 0)}`, 'A', 'AC-4 if plugging or inching'), tile('Overload', fmt(F, 1), 'A')),
@@ -795,7 +805,8 @@ function loopCard() {
       wl([[370, 90], [370, 124], [500, 124]], W.M), box(500, 90, 140, 110), wt(570, 112, 'Controller / PLC AI', { fw: 600, fs: 12 }), wt(512, 128, '+', { fs: 12, fw: 700 }), wt(512, 184, '−', { fs: 12, fw: 700 }),
       rzig(570, 130, 570, 180), wt(588, 158, `${s.Rin} Ω`, { a: 'start', fs: 11 }), wl([[500, 124], [570, 124], [570, 130]], W.M), wl([[570, 180], [570, 186], [500, 186]], W.M),
       wl([[500, 186], [150, 186], [150, 160]], W.M), wt(320, 206, `loop current ${fmt(Math.max(0, ma), 2)} mA → ${fmt(Math.max(0, ma) * s.Rin / 1000, 2)} V across ${s.Rin} Ω`, { fs: 11 }),
-      sv('path', { d: 'M200 124 l-8 -5 v10 z', fill: INK }), wt(200, 116, 'I', { fs: 11 }), wt(320, 236, `cable ${s.L} m × 2 cores, ${s.A} mm² = ${fmt(Rc, 1)} Ω`, { fs: 11, c: DIM }));
+      sv('path', { d: 'M200 124 l-8 -5 v10 z', fill: INK }), wt(200, 116, 'I', { fs: 11 }), wt(320, 236, `cable ${s.L} m × 2 cores, ${s.A} mm² = ${fmt(Rc, 1)} Ω`, { fs: 11, c: DIM }),
+      ii(150, 60, 'loopsupply'), ii(390, 30, 'transmitter'), ii(640, 90, 'ainput'), ii(546, 155, 'shunt'), ii(470, 232, 'loopcable'));
     svg.append(...k); wrap.replaceChildren(svg);
     out.replaceChildren(U.tiles(tile('Current at PV', fmt(ma, 2), 'mA', `PV ${s.pv}`), tile('Loop resistance', fmt(Rt, 0), 'Ω', `${s.Rin} Ω input + ${fmt(Rc, 1)} Ω cable`), tile('Max loop resistance', fmt(Rmax, 0), 'Ω', '(Vs − Vmin) ÷ 20 mA'), tile('Voltage at transmitter (20 mA)', fmt(s.Vs - 0.02 * Rt, 1), 'V', `needs ≥ ${s.Vmin} V`)),
       Rt <= Rmax ? U.verdict(`Loop resistance ${fmt(Rt, 0)} Ω ≤ ${fmt(Rmax, 0)} Ω: the transmitter can drive full scale.`, 'good') : U.verdict(`Loop resistance ${fmt(Rt, 0)} Ω > ${fmt(Rmax, 0)} Ω: raise the supply, use a lower input resistance or thicker cable.`, 'bad'),
@@ -820,7 +831,7 @@ function sensorWiringCard() {
     k.push(wl([[190, 160], [470, 160], [470, 152], [480, 152]], '#cfcfcf'), wt(320, 154, 'BK signal', { fs: 10 }), wl([[520, 152], [600, 152], [600, 150]], INK, { w: 1.4 }));
     if (pnp) k.push(wl([[480, 186], [450, 186], [450, 232], [440, 232], [440, 74]], W.N), wt(446, 228, 'COM → 0 V', { a: 'end', fs: 10, c: DIM }));
     else k.push(wl([[480, 186], [450, 186], [450, 232], [420, 232], [420, 74]], W.L), wt(446, 228, 'COM → +24 V', { a: 'end', fs: 10, c: DIM }));
-    k.push(wl([[520, 186], [600, 186], [600, 190]], INK, { w: 1.4 }));
+    k.push(wl([[520, 186], [600, 186], [600, 190]], INK, { w: 1.4 }), ii(190, 100, pnp ? 'pnp' : 'npn'), ii(640, 100, 'plcin'), ii(430, 20, 'psu24'), ii(540, 190, 'com'), ii(362, 150, 'sigwire'));
     svg.append(...k); wrap.replaceChildren(svg);
     out.replaceChildren(U.note(pnp ? 'PNP: the output goes to +24 V when active, so current flows from the sensor into the input and back to 0 V: the input card must be sinking (common to 0 V). PNP is the norm in Europe. A broken signal wire reads as "off".'
       : 'NPN: the output pulls to 0 V when active, so the input card must be sourcing (common to +24 V). Common in Asian equipment. Do not mix NPN and PNP sensors on one input group with a shared common.'),
@@ -840,7 +851,7 @@ function rtdWiringCard() {
     const wires = n === 2 ? [[70, 'A'], [160, 'B']] : n === 3 ? [[70, 'A'], [160, 'B'], [160, 'b']] : [[70, 'A'], [70, 'a'], [160, 'B'], [160, 'b']];
     wires.forEach(([yy, lab], i) => { const y = 90 + i * (n === 2 ? 60 : n === 3 ? 34 : 26), c = yy === 70 ? '#d23c3c' : '#e8e8e8';
       k.push(wl([[75, yy], [130 + i * 8, yy], [130 + i * 8, y], [470, y]], c, { w: 2 }), dot(75, yy, INK), wt(484, y + 4, lab, { a: 'start', fs: 11, fw: 700 })); });
-    k.push(wt(290, 205, `${n} wires × ${s.L} m, ${s.A} mm²: ${fmt(Rl, 3)} Ω each`, { fs: 11, c: DIM }));
+    k.push(wt(290, 205, `${n} wires × ${s.L} m, ${s.A} mm²: ${fmt(Rl, 3)} Ω each`, { fs: 11, c: DIM }), ii(110, 60, 'rtd'), ii(640, 40, 'rtdinput'), ii(438, 201, 'leadres'));
     svg.append(...k); wrap.replaceChildren(svg);
     out.replaceChildren(U.tiles(tile('Lead resistance', fmt(Rl, 3), 'Ω', 'per wire'), tile('Reading error', n === 2 ? '+' + fmt(err, 2) : '≈ 0', '°C', n === 2 ? 'both leads add to the RTD' : n === 3 ? 'cancels if leads are equal' : 'measured separately')),
       U.note(n === 2 ? '2-wire: both leads are in series with the sensor and read as extra temperature (Pt100: 0.385 Ω per °C). Only for short leads or high-resistance sensors (Pt1000).' : n === 3 ? '3-wire: the instrument measures one lead and subtracts it, assuming the other matches. Industrial standard. Colours IEC 60751: red on one end, white on the other (two whites for 3-wire).' : '4-wire: current flows through one pair, voltage is measured on the other, so lead resistance has no effect. Use for lab accuracy and long runs.'));
@@ -856,17 +867,17 @@ function boardCard() {
     store.set('el.cu', s);
     const rcbo = s.t === 'rcbo', svg = svgBox(300, 'Distribution board'), k = [];
     k.push(wt(30, 30, 'Supply L', { a: 'start', fs: 11, fw: 700 }), wl([[40, 40], [40, 70]], W.L), wl([[30, 104], [30, 280]], W.N, { w: 1 }));
-    k.push(box(20, 70, 40, 40), wt(40, 94, '100A', { fs: 10 }), wt(70, 92, 'main switch', { a: 'start', fs: 10, c: DIM }));
+    k.push(box(20, 70, 40, 40), wt(40, 94, '100A', { fs: 10 }), wt(70, 92, 'main switch', { a: 'start', fs: 10, c: DIM }), ii(140, 88, 'mainswitch'));
     const n = CIRC.length, x0 = 110, dx = 90;
     if (rcbo) {
       k.push(wl([[40, 110], [40, 130], [x0 + dx * (n - 1) + 20, 130]], W.L, { w: 3 }), wt(x0 + 200, 124, 'busbar', { fs: 10, c: DIM }));
       CIRC.forEach(([nm, A, t, cs], i) => { const x = x0 + i * dx + 20; k.push(wl([[x, 130], [x, 150]], W.L), box(x - 18, 150, 36, 48), wt(x, 170, `${t}${A}`, { fs: 11, fw: 700 }), wt(x, 188, '30mA', { fs: 9, c: DIM }), wl([[x, 198], [x, 230]], W.L), wt(x, 248, nm, { fs: 10 }), wt(x, 262, `${cs} mm²`, { fs: 10, c: DIM })); });
-      k.push(wt(340, 290, 'RCBO on every circuit: a fault trips only its own circuit', { fs: 11, c: DIM }));
+      k.push(wt(340, 290, 'RCBO on every circuit: a fault trips only its own circuit', { fs: 11, c: DIM }), ii(x0 + 38, 150, 'rcbo'), ii(345, 120, 'busbar'));
     } else {
       k.push(wl([[40, 110], [40, 130], [x0 + 260, 130]], W.L, { w: 3 }));
       [[0, 3], [3, 6]].forEach(([a, b], g) => { const rx = x0 + g * 270 + 60; k.push(wl([[rx, 130], [rx, 140]], W.L), box(rx - 30, 140, 60, 30), wt(rx, 160, 'RCD 30mA', { fs: 10, fw: 700 }), wl([[rx, 170], [rx, 180], [x0 + a * dx + 20, 180], [x0 + (b - 1) * dx + 20, 180]], W.L, { w: 3 }));
         for (let i = a; i < b; i++) { const [nm, A, t, cs] = CIRC[i], x = x0 + i * dx + 20; k.push(wl([[x, 180], [x, 190]], W.L), box(x - 16, 190, 32, 34), wt(x, 212, `${t}${A}`, { fs: 11, fw: 700 }), wl([[x, 224], [x, 236]], W.L), wt(x, 250, nm, { fs: 10 }), wt(x, 264, `${cs} mm²`, { fs: 10, c: DIM })); } });
-      k.push(wt(340, 290, 'Split load: one fault trips every circuit on that RCD', { fs: 11, c: DIM }));
+      k.push(wt(340, 290, 'Split load: one fault trips every circuit on that RCD', { fs: 11, c: DIM }), ii(x0 + 90, 140, 'rcd'), ii(x0 + 36, 190, 'mcb'));
     }
     svg.append(...k); wrap.replaceChildren(svg);
     out.replaceChildren(U.note('Example single-phase board (UK practice): breaker type/rating over the cable size, typical for each circuit. Real ratings depend on the installation method, length and Zs: use the Wire & cable tab and the earth fault loop check. Neutrals and earths go to separate bars; with split-load boards each circuit\'s neutral must land on the bar of its own RCD.'));
@@ -888,7 +899,8 @@ function psuCard() {
     k.push(wl([[200, 60], [cx, 60], [cx, cy - r]], INK), wl([[200, 160], [cx, 160], [cx, cy + r]], INK));
     k.push(wl([[cx + r, cy], [420, cy], [420, 70], [600, 70]], W.P), wl([[cx - r, cy], [cx - r - 10, cy], [cx - r - 10, 190], [600, 190]], W.M));
     k.push(wl([[440, 70], [440, 118]], INK), wl([[426, 118], [454, 118]], INK, { w: 2.4 }), sv('path', { d: 'M426 128 Q440 122 454 128', fill: 'none', stroke: INK, 'stroke-width': 2.4 }), wl([[440, 126], [440, 190]], INK), wt(462, 126, `${s.C} µF`, { a: 'start', fs: 11 }), wt(432, 112, '+', { fs: 11 }));
-    k.push(rzig(560, 70, 560, 190), wt(576, 134, `load ${s.I} A`, { a: 'start', fs: 11 }), wt(600, 62, `+${fmt(Vpk, 1)} V peak`, { a: 'end', fs: 11, fw: 600 }));
+    k.push(rzig(560, 70, 560, 190), wt(576, 134, `load ${s.I} A`, { a: 'start', fs: 11 }), wt(600, 62, `+${fmt(Vpk, 1)} V peak`, { a: 'end', fs: 11, fw: 600 }),
+      ii(90, 198, 'transformer'), ii(298, 154, 'bridge'), ii(530, 122, 'smoothcap'), ii(640, 130, 'load'));
     svg.append(...k); wrap.replaceChildren(svg);
     out.replaceChildren(U.tiles(tile('Peak DC', fmt(Vpk, 1), 'V', '√2 × Vac − 2 diode drops'), tile('Ripple', fmt(dV, 2), 'V p-p', 'I ÷ (2fC)'), tile('Minimum voltage', fmt(Vmin, 1), 'V', Vmin > 0 ? 'regulator dropout must fit above this' : 'capacitor too small'),
       tile('Diode rating', `≥ ${fmt(Math.SQRT2 * s.Vac * 1.5, 0)} V, ${fmt(s.I * 1.5, 1)} A`, '', 'PIV and current with margin'), tile('Capacitor', `≥ ${fmt(Math.ceil(Vpk * 1.25), 0)}`, 'V', 'ripple current rated')),
@@ -907,7 +919,8 @@ function relayDriverCard() {
       wl([[260, 145], [300, 145]], INK), sv('circle', { cx: 320, cy: 145, r: 22, fill: 'none', stroke: INK, 'stroke-width': 1.6 }), wl([[304, 133], [304, 157]], INK, { w: 2.4 }), wl([[304, 138], [330, 122]], INK), wl([[304, 152], [330, 168]], INK), sv('path', { d: 'M330 168 l-9 -1 l5 -7 z', fill: INK }),
       wl([[330, 122], [330, 100]], INK), wl([[330, 168], [330, 200]], INK), ...ground(330, 200), wt(356, 150, 'NPN', { a: 'start', fs: 11 }),
       box(310, 50, 40, 50), wt(330, 80, 'K1', { fs: 11, fw: 700 }), wl([[330, 50], [330, 26], [520, 26]], W.P), wt(530, 30, `+${s.Vc} V`, { a: 'start', fs: 11, fw: 600 }),
-      wl([[330, 100], [420, 100], [420, 90]], INK), wl([[420, 34], [420, 26]], INK), sv('path', { d: 'M412 82 L428 82 L420 64 Z', fill: INK }), wl([[411, 62], [429, 62]], INK, { w: 2 }), wl([[420, 82], [420, 90]], INK), wl([[420, 62], [420, 34]], INK), wt(436, 70, 'flyback diode', { a: 'start', fs: 11 }), wt(436, 86, '(1N4148 / 1N4007)', { a: 'start', fs: 10, c: DIM }));
+      wl([[330, 100], [420, 100], [420, 90]], INK), wl([[420, 34], [420, 26]], INK), sv('path', { d: 'M412 82 L428 82 L420 64 Z', fill: INK }), wl([[411, 62], [429, 62]], INK, { w: 2 }), wl([[420, 82], [420, 90]], INK), wl([[420, 62], [420, 34]], INK), wt(436, 70, 'flyback diode', { a: 'start', fs: 11 }), wt(436, 86, '(1N4148 / 1N4007)', { a: 'start', fs: 10, c: DIM }),
+      ii(140, 120, 'mcu'), ii(264, 128, 'baseres'), ii(392, 146, 'npnT'), ii(296, 62, 'relay'), ii(530, 66, 'flyback'));
     svg.append(...k); wrap.replaceChildren(svg);
     out.replaceChildren(U.tiles(tile('Coil current', fmt(Ic * 1000, 1), 'mA'), tile('Base current', fmt(Ib * 1000, 2), 'mA', 'forced β = 10 for saturation'), tile('Base resistor', eng(Rstd, 'Ω'), '', `E12 below ${eng(Rb, 'Ω')}`), tile('Output pin load', fmt((s.Vo - 0.7) / Rstd * 1000, 2), 'mA', 'check the pin limit')),
       U.note('The diode across the coil (cathode to +V) clamps the voltage spike when the transistor turns off; without it the transistor fails. Use a transistor rated above the coil current (e.g. BC337 to 500 mA) or a logic-level MOSFET. PLC transistor outputs usually have the diode built in; check before adding one.'));

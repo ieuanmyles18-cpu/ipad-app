@@ -133,5 +133,32 @@ function stressStrain({ E, su, eu, sy, ey, metal }) {
 }
 const chartBox = () => { const svg = sv('svg', { role: 'img' }); return { svg, node: el('div', { class: 'chart-wrap' }, svg) }; };
 
-window.CMS.ui = { opt, tile, field, card, verdict, note, num, sel, controls, tiles, chips, bind, state, lineChart, chartBox, interp, niceStep, stressStrain, span };
+// ---------- ⓘ markers on diagrams: tap one to see what that part is and what it is for (texts in info.js) ----------
+const INFO = {};
+const infoDefs = o => Object.assign(INFO, o);
+function ii(x, y, key) {
+  return sv('g', { class: 'ifo', 'data-k': key, transform: `translate(${x} ${y})`, tabindex: '0', role: 'button', 'aria-label': `What is ${INFO[key]?.t || 'this'}?` },
+    sv('circle', { r: 16, class: 'ifo-hit' }), sv('circle', { r: 8 }), sv('text', { y: 4, 'text-anchor': 'middle', text: 'i' }));
+}
+const pop = el('div', { class: 'ifo-pop', role: 'dialog', 'aria-live': 'polite', hidden: true });
+document.body.append(pop);
+let popFor = null;
+function hideInfo() { pop.hidden = true; popFor?.classList.remove('on'); popFor = null; }
+function showInfo(g) {
+  const d = INFO[g.dataset.k]; if (!d) return;
+  if (popFor === g) { hideInfo(); return; }
+  hideInfo(); popFor = g; g.classList.add('on');
+  const line = (k, t) => t ? el('p', {}, el('span', { class: 'k', text: k }), t) : null;
+  pop.replaceChildren(el('div', { class: 'ifo-head' }, el('b', { text: d.t }), el('button', { class: 'icon-btn', type: 'button', text: '✕', 'aria-label': 'Close', onclick: hideInfo })),
+    el('p', { text: d.d }), line('Used for: ', d.use), line('Check: ', d.chk));
+  pop.hidden = false;
+  const r = g.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(innerWidth - pw - 8, r.left + r.width / 2 - pw / 2)) + 'px';
+  pop.style.top = (r.bottom + 8 + ph < innerHeight - 8 ? r.bottom + 8 : Math.max(8, r.top - ph - 8)) + 'px';
+}
+document.addEventListener('click', e => { const g = e.target.closest?.('.ifo'); if (g) { e.stopPropagation(); e.preventDefault(); showInfo(g); } else if (!pop.contains(e.target)) hideInfo(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideInfo(); else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.ifo')) { e.preventDefault(); showInfo(e.target.closest('.ifo')); } });
+addEventListener('scroll', () => popFor && hideInfo(), true);
+
+window.CMS.ui = { opt, tile, field, card, verdict, note, num, sel, controls, tiles, chips, bind, state, lineChart, chartBox, interp, niceStep, stressStrain, span, ii, infoDefs, info: INFO };
 })();

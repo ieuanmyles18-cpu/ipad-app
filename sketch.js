@@ -552,6 +552,7 @@ function svgToDataUrl(svg) {
   src.forEach((n, i) => { const cs = getComputedStyle(n), d = dst[i]; if (!d.setAttribute) return; for (const p of PROPS) { const v = cs.getPropertyValue(p); if (v && v !== 'normal') d.setAttribute(p, v); } d.removeAttribute('class'); d.style && (d.style.cssText = n.getAttribute('style')?.replace(/var\([^)]*\)/g, '') || ''); if (n.classList?.contains('draw')) { d.setAttribute('stroke-dasharray', 'none'); d.setAttribute('stroke-dashoffset', '0'); } });
   // hidden hover layers (crosshair, hit areas) stay invisible
   const vb = svg.viewBox.baseVal, w = vb && vb.width ? vb.width : svg.clientWidth, h = vb && vb.height ? vb.height : svg.clientHeight;
+  cl.querySelectorAll('.ifo').forEach(n => n.remove()); // info markers are for the screen only
   cl.setAttribute('width', w); cl.setAttribute('height', h); cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   return { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl)), w, h };
 }
@@ -566,13 +567,68 @@ function addSvg(svg, title) {
   const k = Math.min(1000 / w, 560 / h), W = w * k, H = h * k, y = freeY(H + (title ? 44 : 0)), x = (PW - W) / 2;
   place([title ? { t: 'text', c: INK, x, y, s: 28, text: title } : null, { t: 'img', src, x, y: y + (title ? 44 : 0), w: W, h: H, title, dark: true }].filter(Boolean));
 }
-function addText(text, mono) { open(); place([{ t: 'text', c: INK, x: 80, y: freeY(80), s: 30, text, mono }]); }
+function addText(text, mono, size = 30) { open(); const lines = String(text).split('\n').length; place([{ t: 'text', c: INK, x: 80, y: freeY(size * 1.3 * lines), s: size, text, mono }]); }
 
+
+// tables: drawn as a picture of the table (header repeated on each block of rows), so it can be annotated on the page
+const mctx = document.createElement('canvas').getContext('2d');
+const tw = (t, b) => { mctx.font = `${b ? 600 : 400} 13px -apple-system, system-ui, sans-serif`; return mctx.measureText(t).width; };
+function tableSvgs(tbl, per = 30) {
+  const SVGNS = 'http://www.w3.org/2000/svg', mk = (n, a = {}, txt) => { const e = document.createElementNS(SVGNS, n); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
+  const clip = t => t.length > 60 ? t.slice(0, 59) + '…' : t;
+  const rows = [...tbl.rows].filter(r => !r.hidden && r.style.display !== 'none').map(r => ({ part: r.parentNode.tagName, cells: [...r.cells].map(c => ({ t: clip(c.innerText.replace(/\s+/g, ' ').trim()), span: c.colSpan || 1, th: c.tagName === 'TH' })) }));
+  const head = rows.filter(r => r.part === 'THEAD'), body = rows.filter(r => r.part !== 'THEAD');
+  const n = Math.max(...rows.map(r => r.cells.reduce((a, c) => a + c.span, 0))), wcol = Array(n).fill(30);
+  for (const r of rows) { let i = 0; for (const c of r.cells) { if (c.span === 1) wcol[i] = Math.max(wcol[i], Math.min(260, tw(c.t, c.th || r.part === 'THEAD') + 18)); i += c.span; } }
+  const X = [0]; wcol.forEach(w => X.push(X[X.length - 1] + w)); const W = X[n], RH = 26;
+  const out = [];
+  for (let s0 = 0; s0 < Math.max(1, body.length); s0 += per) {
+    const part = [...head.map(r => ({ ...r, hd: true })), ...body.slice(s0, s0 + per)], H = part.length * RH;
+    const svg = mk('svg', { viewBox: `0 0 ${W + 2} ${H + 2}` }), g = mk('g', { transform: 'translate(1 1)' });
+    part.forEach((r, ri) => {
+      const y = ri * RH, fill = r.hd ? '#24364f' : r.part === 'TFOOT' ? '#22303f' : ri % 2 ? '#1b2027' : '#15191f';
+      g.append(mk('rect', { x: 0, y, width: W, height: RH, fill }));
+      let i = 0;
+      for (const c of r.cells) {
+        const x = X[i], w = X[i + c.span] - x, bold = r.hd || c.th, num = /^[−\-+]?[\d.,]+(\s|$)/.test(c.t) && !bold;
+        let t = c.t; while (t.length > 1 && tw(t, bold) > w - 14) t = t.slice(0, -2) + '…';
+        g.append(mk('text', { x: num ? x + w - 8 : x + 8, y: y + 17, 'text-anchor': num ? 'end' : 'start', fill: r.hd ? '#cfe2ff' : '#e8ecf2', 'font-size': 13, 'font-weight': bold ? 600 : 400, 'font-family': '-apple-system, system-ui, sans-serif' }, t));
+        if (i) g.append(mk('line', { x1: x, x2: x, y1: y, y2: y + RH, stroke: '#3a4452', 'stroke-width': 1 }));
+        i += c.span;
+      }
+      g.append(mk('line', { x1: 0, x2: W, y1: y + RH, y2: y + RH, stroke: r.hd ? '#5b7aa6' : '#2c343f', 'stroke-width': r.hd ? 1.5 : 1 }));
+    });
+    g.append(mk('rect', { x: 0, y: 0, width: W, height: H, fill: 'none', stroke: '#4a5566', 'stroke-width': 1.2, rx: 3 }));
+    svg.append(g); out.push(svg);
+  }
+  return { svgs: out, rows: body.length };
+}
+function tableTitle(wrap) {
+  const c = wrap.closest('.card'), h = c?.querySelector('h2')?.textContent || '', chip = c?.querySelector('.chip[aria-pressed=true]')?.textContent;
+  const sub = wrap.previousElementSibling?.matches?.('h3, h4') ? wrap.previousElementSibling.textContent : wrap.previousElementSibling?.previousElementSibling?.matches?.('h3') ? wrap.previousElementSibling.previousElementSibling.textContent : '';
+  return [h, chip, sub].filter(Boolean).join(' · ');
+}
+function addTable(wrap) {
+  const tbl = wrap.querySelector('table'); if (!tbl) return;
+  const { svgs, rows } = tableSvgs(tbl);
+  if (rows > 120 && !confirm(`This table has ${rows} rows. Copy them all to the sketch (${svgs.length} blocks)?`)) return;
+  const title = tableTitle(wrap);
+  svgs.forEach((svg, i) => addSvg(svg, i ? `${title} (cont.)` : title));
+}
 // buttons on every chart / diagram and on formulas
 const decorate = () => {
   for (const w of $$('main .chart-wrap')) {
     if (w.querySelector(':scope > .sk-copy') || !w.querySelector('svg')) continue;
     w.append(el('button', { class: 'sk-copy', type: 'button', title: 'Copy to sketch pad', 'aria-label': 'Copy to sketch pad', text: '✎ Sketch', onclick: e => { e.stopPropagation(); addSvg(w.querySelector('svg'), w.closest('.card')?.querySelector('h2')?.textContent); } }));
+  }
+  for (const w of $$('main .chart-wrap')) { // a hint under diagrams that carry ⓘ markers
+    const has = !!w.querySelector('.ifo'), tip = w.nextElementSibling?.classList.contains('ifo-tip') ? w.nextElementSibling : null;
+    if (has && !tip) w.after(el('p', { class: 'ifo-tip', text: 'Tap ⓘ to see what each part is and what it is for.' })); else if (!has && tip) tip.remove();
+  }
+  for (const w of $$('main .table-wrap')) { // tables: a small copy button just above each one
+    if (!w.querySelector('table') || w.previousElementSibling?.classList.contains('sk-tcopy')) continue;
+    const btn = el('button', { class: 'sk-tcopy', type: 'button', title: 'Copy this table to the sketch pad', text: '✎ Table to sketch', onclick: e => { e.stopPropagation(); const t = btn.nextElementSibling; if (t?.classList.contains('table-wrap')) addTable(t); } });
+    w.before(btn);
   }
   for (const r of $$('main .fx-row')) {
     const f = r.querySelector('.fx-f'); if (!f || f.querySelector('.sk-fx')) continue;
@@ -586,5 +642,5 @@ decorate();
 const hb = el('button', { class: 'icon-btn', title: 'Sketch pad', text: 'Sketch', onclick: () => { if (doc) open(); else { const L = list(); if (L.length) { open(); showList(); } else open(null); } } });
 const actions = $('.topbar .actions'); if (actions) actions.insertBefore(hb, [...actions.children].find(b => b.textContent === 'Jobs') || null);
 const toScreen = (x, y) => { const r = canvas.getBoundingClientRect(); return [r.left + ox + x * scale, r.top + oy + y * scale]; };
-window.CMS.sketch = { open, addSvg, addText, list, pages: () => doc?.pages.length || 0, goPage, addPage, ruler, toScreen };
+window.CMS.sketch = { open, addSvg, addText, addTable, tableSvgs, list, pages: () => doc?.pages.length || 0, goPage, addPage, ruler, toScreen };
 })();

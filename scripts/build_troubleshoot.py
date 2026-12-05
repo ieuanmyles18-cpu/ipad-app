@@ -66,6 +66,11 @@ for ln in SRC.strip().splitlines():
     d = dict(sec=s, area=a, problem=p, causes=[x.strip() for x in c.split(';')], fixes=[x.strip() for x in f.split(';')])
     if len(parts) > 5 and parts[5]: d['env'] = [x.strip() for x in parts[5].split(';')]
     out.append(d)
+# more problems and the step-by-step checks live in troubleshoot_extra.json (structured, easier to edit than one line)
+X = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'troubleshoot_extra.json')))
+for d in out:
+    if d['problem'] in X['flows']: d['flow'] = X['flows'][d['problem']]
+out += X['items']
 p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'troubleshoot.json')
-json.dump(dict(_about='Fault-finding guides: common causes and fixes from general practice. A starting point, not a substitute for the process specification.', items=out), open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump(dict(_about='Fault-finding guides: common causes and fixes from general practice, with step-by-step checks where useful (flow: [check, action if yes, optional info key]). A starting point, not a substitute for the process specification or equipment manual.', items=out), open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(out), 'problems')

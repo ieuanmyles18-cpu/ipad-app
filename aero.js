@@ -208,7 +208,7 @@ function propSvg(D, P) {
   k.push(sv('path', { d: `M${x0} ${y} C ${x0 + 40} ${y - 70}, ${x0 + 90} ${y - 70}, ${x0 + 130} ${y} S ${x0 + 220} ${y + 70}, ${x1} ${y}`, fill: 'none', stroke: '#fbb315', 'stroke-width': 2, 'stroke-dasharray': '6 5', class: 'flow' }),
     sv('line', { x1: x0, y1: 170, x2: x0 + 130, y2: 170, stroke: DIM }), sv('line', { x1: x0, y1: 164, x2: x0, y2: 176, stroke: DIM }), sv('line', { x1: x0 + 130, y1: 164, x2: x0 + 130, y2: 176, stroke: DIM }),
     sv('text', { x: x0 + 65, y: 186, 'text-anchor': 'middle', fill: DIM, 'font-size': 11.5, text: `pitch ${fmt(P, 1)} in per turn` }),
-    sv('text', { x: x0, y: 24, fill: DIM, 'font-size': 11.5, text: 'blade tip path as it moves forward' }));
+    sv('text', { x: x0, y: 24, fill: DIM, 'font-size': 11.5, text: 'blade tip path as it moves forward' }), window.CMS.ui.ii(186, 12, 'propdia'), window.CMS.ui.ii(436, 182, 'pitch'));
   s.append(...k); return s;
 }
 function propCard() {
@@ -298,6 +298,7 @@ function edfSvg(D, hub, fsa, blades, Ve) {
   k.push(sv('circle', { cx: fx, cy: fy, r: fr + 8, fill: `url(#${id})`, stroke: '#7fb2ff', 'stroke-width': 1.5 }), sv('circle', { cx: fx, cy: fy, r: fr, fill: '#0f1318' }),
     sv('g', { class: 'fan-spin', style: `transform-origin:${fx}px ${fy}px` }, ...bl), sv('circle', { cx: fx, cy: fy, r: fr * hub, fill: '#2a3a52', stroke: '#9cc6ff', 'stroke-width': 1.5 }),
     lab(fx, fy + fr + 26, `Ø${fmt(D, 0)} mm · ${blades} blades`));
+  const ii = window.CMS.ui.ii; k.push(ii(92, 14, 'inlet'), ii(148, 193, 'rotor'), ii(190, 23, 'stator'), ii(214, y0 + hr * 0.8 + 10, 'edfmotor'), ii(394, 23, 'thrusttube'));
   s.append(...k); return s;
 }
 function edfCard() {
