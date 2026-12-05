@@ -299,7 +299,7 @@ function toolkit(root) {
   show();
 }
 const tileM = (k, v, unit, d) => el('div', { class: 'tile' }, el('div', { class: 'k', text: k }), el('div', { class: 'v' }, v, unit ? el('small', { text: unit }) : null), d ? el('div', { class: 'd', text: d }) : null);
-const field = (label, control, hint) => el('label', { class: 'field' }, label, control, hint ? el('span', { class: 'hint', text: hint }) : null);
+const field = window.CMS.ui.field; // shared: redraws never move the box being typed in
 
 // ----- threads -----
 function threadSeries(sys) {

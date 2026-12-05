@@ -8,7 +8,7 @@ const { el, sv, fmt, store, showTip, hideTip, SERIES } = window.CMS;
 const $ = (s, r = document) => r.querySelector(s);
 const opt = (v, t, sel) => el('option', { value: v, text: t, selected: sel ? true : null });
 const tile = (k, v, unit, d, cls) => el('div', { class: 'tile' + (cls ? ' ' + cls : '') }, el('div', { class: 'k', text: k }), el('div', { class: 'v' }, v, unit ? el('small', { text: unit }) : null), d ? el('div', { class: 'd', text: d }) : null);
-const field = (label, control, hint) => el('label', { class: 'field' }, label, control, hint ? el('span', { class: 'hint', text: hint }) : null);
+const field = window.CMS.ui.field; // shared: redraws never move the box being typed in
 const num = (v, o = {}) => el('input', { type: 'number', inputmode: 'decimal', step: 'any', value: v, ...o });
 const um = v => `${v >= 0 ? '+' : '−'}${fmt(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)}`;
 

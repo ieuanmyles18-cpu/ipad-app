@@ -8,7 +8,7 @@ const { el, sv, fmt, store } = window.CMS;
 const $ = (s, r = document) => r.querySelector(s);
 const opt = (v, t, sel) => el('option', { value: v, text: t, selected: sel ? true : null });
 const tile = (k, v, unit, d, cls) => el('div', { class: 'tile' + (cls ? ' ' + cls : '') }, el('div', { class: 'k', text: k }), el('div', { class: 'v' }, v, unit ? el('small', { text: unit }) : null), d ? el('div', { class: 'd', text: d }) : null);
-const field = (label, control, hint) => el('label', { class: 'field' }, label, control, hint ? el('span', { class: 'hint', text: hint }) : null);
+const field = window.CMS.ui.field; // shared: keeps one label per control so redraws never move the box being typed in
 const card = (title, hint, ...kids) => el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: title }), hint ? el('span', { class: 'hint', text: hint }) : null), ...kids);
 const verdict = (txt, kind) => el('p', { class: 'th-verdict' + (kind ? ' ' + kind : ''), text: txt });
 const sel = (key, val, opts) => el('select', {}, ...opts.map(([v, t]) => opt(v, t, String(v) === String(val))));

@@ -32,7 +32,7 @@ function tableGroup(title, hint, tables, key, extra = []) {
   return U.card(title, hint, chips, el('div', { class: 'ref-tools' }, q), body, ...extra);
 }
 const tile = (k, v, u, d) => el('div', { class: 'tile' }, el('div', { class: 'k', text: k }), el('div', { class: 'v' }, v, u ? el('small', { text: u }) : null), d ? el('div', { class: 'd', text: d }) : null);
-const field = (label, control, hint) => el('label', { class: 'field' }, label, control, hint ? el('span', { class: 'hint', text: hint }) : null);
+const field = window.CMS.ui.field; // shared: redraws never move the box being typed in
 
 // ---------- formula book ----------
 function formulaCard(sec, F) {

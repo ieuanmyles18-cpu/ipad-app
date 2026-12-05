@@ -4,10 +4,24 @@
 'use strict';
 const { el, sv, fmt, store, showTip, hideTip, SERIES } = window.CMS;
 // Optional children are written as `cond ? node : null`: drop null/false so they never render as text.
-for (const m of ['replaceChildren', 'append']) { const f = Element.prototype[m]; Element.prototype[m] = function (...k) { return f.apply(this, k.filter(x => x != null && x !== false)); }; }
+for (const m of ['replaceChildren', 'append']) { const f = Element.prototype[m]; Element.prototype[m] = function (...k) { k = k.filter(x => x != null && x !== false); return m === 'replaceChildren' && typing(this) ? keepFocus(this, k) : f.apply(this, k); }; }
+// Moving the box being typed in (even back to the same place) drops its focus, and on iPad that hides the keyboard.
+// When a redraw touches the focused box's container, add and remove the nodes around it instead of moving it.
+function typing(box) { const a = document.activeElement; return !!a && a !== box && box.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
+function keepFocus(box, kids) {
+  const nodes = kids.map(x => x instanceof Node ? x : document.createTextNode(String(x))), keep = new Set(nodes);
+  for (const c of [...box.childNodes]) if (!keep.has(c)) c.remove();
+  nodes.forEach((n, i) => { const at = box.childNodes[i]; if (at !== n) box.insertBefore(n, at || null); });
+}
 const opt = (v, t, s) => el('option', { value: v, text: t, selected: s ? true : null });
 const tile = (k, v, unit, d, cls) => el('div', { class: 'tile' + (cls ? ' ' + cls : '') }, el('div', { class: 'k', text: k }), el('div', { class: 'v' }, v, unit ? el('small', { text: unit }) : null), d ? el('div', { class: 'd', text: d }) : null);
-const field = (label, control, hint) => { if (hint && /blank/i.test(hint) && control?.dataset) control.dataset.blank = '1'; return el('label', { class: 'field' }, label, control, hint ? el('span', { class: 'hint', text: hint }) : null); };
+// a control keeps one label across redraws, so a card that rebuilds its fields never moves the box being typed in
+const field = (label, control, hint) => {
+  if (hint && /blank/i.test(hint) && control?.dataset) control.dataset.blank = '1';
+  const kids = [label, control, hint ? el('span', { class: 'hint', text: hint }) : null], old = control instanceof Node && control.__field;
+  if (old && old.contains(control)) { old.replaceChildren(...kids); return old; }
+  const lab = el('label', { class: 'field' }, ...kids); if (control instanceof Node) control.__field = lab; return lab;
+};
 // values from a to b in steps; never loops forever on a zero, negative, NaN or infinite step
 function span(a, b, step, max = 5000) { const out = []; if (!(step > 0) || !Number.isFinite(step) || !Number.isFinite(a) || !Number.isFinite(b)) return out; for (let i = 0, v = a; v <= b + Math.abs(step) * 1e-9 && i < max; i++, v = a + i * step) out.push(v); return out; }
 const card = (title, hint, ...kids) => el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: title }), hint ? el('span', { class: 'hint', text: hint }) : null), ...kids.flat().filter(Boolean));
@@ -15,7 +29,9 @@ const verdict = (t, kind) => el('p', { class: 'th-verdict' + (kind ? ' ' + kind 
 const note = t => el('p', { class: 'note', text: t });
 const num = (v, o = {}) => el('input', { type: 'number', inputmode: 'decimal', step: 'any', value: v, ...o });
 const sel = (val, opts) => { const s = el('select', {}, ...opts.map(o => Array.isArray(o) ? opt(o[0], o[1], String(o[0]) === String(val)) : o)); return s; };
-const controls = (...f) => el('div', { class: 'tk-controls' }, ...f.filter(Boolean));
+const controls = (...f) => { f = f.filter(Boolean); const old = f[0]?.__ctl; // reused across redraws, like field()
+  if (old && old.contains(f[0])) { old.replaceChildren(...f); return old; }
+  const d = el('div', { class: 'tk-controls' }, ...f); if (f[0]) f[0].__ctl = d; return d; };
 const tiles = (...t) => el('div', { class: 'tiles' }, ...t.flat().filter(Boolean));
 // chips bound to st[k]
 function chips(st, k, opts, onchange) {
