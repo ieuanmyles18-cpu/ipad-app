@@ -202,23 +202,25 @@ function designerCard() {
     const posAdd = { low: -2.5, mid: 0, high: 1.5, parasol: 2 }[st.pos], sweepAdd = r.swLE / 10, effDih = +st.dih + posAdd + sweepAdd;
     const mcr = 1 / Math.cos(r.sw25 * D2R);
     out.replaceChildren(tiles(tile('Wing area', fmt(r.S, 2), 'm²'), tile('Aspect ratio', fmt(r.AR, 2)), tile('Taper (tip / root)', fmt(r.lam, 2)), tile('Mean aerodynamic chord', fmt(r.mac, 3), 'm', `at ${fmt(r.ymac, 2)} m from centreline`),
-      tile('Sweep', `${fmt(r.swLE, 1)}°`, '', `leading edge · quarter chord ${fmt(r.sw25, 1)}°`), tile('Oswald factor e', fmt(e, 2), '', `Raymer estimate × ${r.tip.name.toLowerCase()}`), tile('Lift slope', fmt(a, 3), '/°', 'low speed, DATCOM'), tile('Wing CLmax (clean)', fmt(r.CLmax, 2), '', `${r.af.name.split(' (')[0]} ${fmt(r.af.clmax, 2)} × 0.9 × cos Λ¼`),
-      tile('Trimmed CLmax', fmt(r.CLtrim, 2), '', `${r.tail.name} ×${r.tail.cl}`), tile('Oswald e with tips', fmt(r.e, 2), '', `${r.tip.name} ×${r.tip.e} · CD0 ×${fmt(r.cd0k, 3)}`),
+      tile('Sweep', `${fmt(r.swLE, 1)}°`, '', `leading edge · quarter chord ${fmt(r.sw25, 1)}°`), tile('Oswald factor e', fmt(e, 2), '', `Raymer ${fmt(r.eWing, 2)} × ${r.tip.name.toLowerCase()} ${r.tip.e}`), tile('Lift slope', fmt(a, 3), '/°', 'low speed, DATCOM'), tile('Wing CLmax (clean)', fmt(r.CLmax, 2), '', `${r.af.name.split(' (')[0]} ${fmt(r.af.clmax, 2)} × 0.9 × cos Λ¼`),
+      tile('Trimmed CLmax', fmt(r.CLtrim, 2), '', `${r.tail.name} ×${r.tail.cl}: used for stall and V–n`), tile('CD0 factor', '×' + fmt(r.cd0k, 3), '', `${r.tail.name} × ${r.tip.name.toLowerCase()}: applied to your CD0`),
+      tile('MAC leading edge', fmt(r.xmac * 1000, 0), 'mm', 'aft of the root leading edge'), tile('Zero-lift angle', fmt(r.alpha0, 1), '°', `aerofoil ${fmt(r.af.z, 1)}° + 0.4 × washout`), tile('Thickness', fmt(r.af.tc, 1), '% chord', `${fmt(r.cr * r.af.tc * 10, 0)} mm at the root`),
       tile('Critical Mach gain', '×' + fmt(mcr, 2), '', 'roughly 1/cos(quarter-chord sweep)'), tile('Effective dihedral', fmt(effDih, 1), '°', `geometric ${fmt(+st.dih, 1)}° · wing position ${posAdd >= 0 ? '+' : ''}${posAdd}° · sweep ${sweepAdd >= 0 ? '+' : ''}${fmt(sweepAdd, 1)}°`)),
       effDih < 1 ? verdict('Little effective dihedral: weak roll stability and a tendency to spiral. Pick more dihedral or a higher wing in the gallery, or rely on the autopilot.', 'warn') : effDih > 9 ? verdict('A lot of effective dihedral: strong roll stability but likely Dutch roll and sluggish roll response. Swept high wings often use anhedral for this reason.', 'warn') : null,
       st.type === 'fwd' ? verdict('Forward sweep: the tips twist up under load (divergence) unless the wing is very stiff, typically aeroelastically tailored composite skins.', 'warn') : null);
     const firstT = !top.firstChild;
     top.replaceChildren(topView({ type: st.type, p, W: 600, H: 260, fuselage: st.type !== 'flying' || st.tail !== 'none', tailKind: st.tail, tipKind: st.tip,
-      extra: ({ P }) => { const lx = r.xmac, mac = r.mac; return [sv('line', { x1: +P(r.ymac, lx).split(',')[0], y1: +P(r.ymac, lx).split(',')[1], x2: +P(r.ymac, lx + mac).split(',')[0], y2: +P(r.ymac, lx + mac).split(',')[1], stroke: '#5fd38d', 'stroke-width': 3, 'stroke-linecap': 'round' }),
+      extra: ({ P }) => { const lx = r.xmac, mac = r.mac, { le, te } = half(st.type, p), tp = le.length - 1, pt = (y, x) => P(y, x).split(',').map(Number), q1 = pt(0, le[0][1] + 0.25 * (te[0][1] - le[0][1])), q2 = pt(le[tp][0], le[tp][1] + 0.25 * (te[tp][1] - le[tp][1])), q3 = pt(-le[tp][0], le[tp][1] + 0.25 * (te[tp][1] - le[tp][1]));
+        return [sv('polyline', { points: [q3, q1, q2].map(q => q.join(',')).join(' '), fill: 'none', stroke: '#fbb315', 'stroke-width': 1.3, 'stroke-dasharray': '6 5' }), sv('line', { x1: +P(r.ymac, lx).split(',')[0], y1: +P(r.ymac, lx).split(',')[1], x2: +P(r.ymac, lx + mac).split(',')[0], y2: +P(r.ymac, lx + mac).split(',')[1], stroke: '#5fd38d', 'stroke-width': 3, 'stroke-linecap': 'round' }),
         sv('circle', { cx: +P(r.ymac, lx + mac / 4).split(',')[0], cy: +P(r.ymac, lx + mac / 4).split(',')[1], r: 4.5, fill: '#5fd38d', stroke: 'var(--surface-1)', 'stroke-width': 2 })]; } }));
     if (firstT) top.classList.add('animate');
     front.replaceChildren(frontView({ pos: st.pos, dih: +st.dih, style: st.style, W: 600, H: 150, span: 480, tailKind: st.tail, tipKind: st.tip, fuselage: st.type !== 'flying' || st.tail !== 'none' }));
   }
   wireWing(I, render); render();
   const { type: _t, ...rest } = I; Object.keys(I).forEach(k => k in rest || delete I[k]);
-  return card('Wing layout designer', 'pick the planform in the gallery above; size it here', controls(field('Span (m)', I.b), field('Root chord (m)', I.cr), field('Taper ratio', I.lam), field('Leading-edge sweep (°)', I.sw, 'negative = forward'), field('Aerofoil', I.af), field('Washout (°)', I.twist, 'tip nose-down twist'), ),
-    top, el('div', { class: 'legend th-legend' }, el('span', {}, el('i', { class: 'swatch', style: 'border-color:#5fd38d' }), 'mean aerodynamic chord'), el('span', {}, el('i', { class: 'swatch dot' }), '25% MAC: typical CG / aerodynamic centre')), front, out,
-    note('This is the same wing as Wings, lift & drag: change it in either place. Effective dihedral rules of thumb: a high wing adds about 1–2°, a low wing removes 2–3°, and every 10° of leading-edge sweep adds about 1°. Light aircraft aim for roughly 3–7° effective. Area, MAC and sweep are integrated from the drawn planform.'));
+  return card('Wing layout designer', 'your wing for all the calculations: pick shapes in the gallery above, size it here', controls(field('Span (m)', I.b), field('Root chord (m)', I.cr), field('Taper ratio', I.lam), field('Leading-edge sweep (°)', I.sw, 'negative = forward'), field('Aerofoil', I.af), field('Washout (°)', I.twist, 'tip nose-down twist'), ),
+    top, el('div', { class: 'legend th-legend' }, el('span', {}, el('i', { class: 'swatch', style: 'border-color:#5fd38d' }), 'mean aerodynamic chord'), el('span', {}, el('i', { class: 'swatch dot' }), '25% MAC: typical CG / aerodynamic centre'), el('span', {}, el('i', { class: 'swatch', style: 'border-color:#fbb315;border-top-style:dashed' }), 'quarter-chord line')), front, out,
+    note('One wing for the whole app: lift and drag, the lift curve, stall, V–n and climb use it when "Use my wing" is ticked; Systems › Mass & balance can take its MAC. Effective dihedral rules of thumb: a high wing adds about 1–2°, a low wing removes 2–3°, and every 10° of leading-edge sweep adds about 1°. Light aircraft aim for roughly 3–7° effective. Area, MAC and sweep are integrated from the drawn planform.'));
 }
 
 // ---------- gallery ----------
@@ -357,21 +359,8 @@ function galleryCard() {
   let was = ''; subs.add(() => { const key = GALLERY[st.cat].items.map(it => inUse(it[6]) ? 1 : 0).join(''); if (key === was) return; was = key; marks(); if (GALLERY[st.cat].items[st.i]?.[6]) show(st.i); });
   draw();
   return card('Shapes gallery', 'tap a shape to use it for your wing', chips(st, 'cat', Object.entries(GALLERY).map(([k, g]) => [k, g.name]), () => { st.i = 0; draw(); }), grid, detail,
-    note('Planforms, dihedral & wing position, tails and wing tips all set your wing (the same wing as the Wings tab). Tails and tips add correction factors: tails scale CD0 and the trimmed CLmax, tips scale the Oswald factor e. Stealth shaping is for reference. Generic drawings to show the idea, not any particular aircraft. Stealth shaping is described at the level found in public textbooks.'));
+    note('Planforms, dihedral & wing position, tails and wing tips all set your wing (the wing the calculations below use). Tails and tips add correction factors: tails scale CD0 and the trimmed CLmax, tips scale the Oswald factor e. Stealth shaping is for reference. Generic drawings to show the idea, not any particular aircraft. Stealth shaping is described at the level found in public textbooks.'));
 }
-// compact row of planform tiles for the Wings tab, in place of a drop-down
-function planformStrip() {
-  const row = el('div', { class: 'sh-strip no-swipe', role: 'group', 'aria-label': 'Planform' });
-  const draw = () => row.replaceChildren(...Object.entries(TYPES).map(([k, t]) => el('button', { class: 'sh-tile sh-mini', type: 'button', title: t.name, 'aria-pressed': String(wing.type === k), onclick: () => pickWing({ type: k }) }, T(k, { fuselage: false, tail: false })(), el('span', { text: t.name.replace(' (double) delta', ' delta').replace('Ogee / ogival delta', 'Ogee delta') }))));
-  let last = wing.type; subs.add(() => { if (wing.type !== last) { last = wing.type; draw(); } }); draw(); return row;
-}
-// tail or tip chips for the Wings tab, kept in step with the gallery
-function pickRow(label, key, opts) {
-  const row = el('div', { class: 'chips sh-pick no-swipe', role: 'group', 'aria-label': label });
-  const draw = () => row.replaceChildren(el('span', { class: 'sh-pick-lab', text: label }), ...Object.entries(opts).map(([k, o]) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(wing[key] === k), text: o.name.replace(/ tips?$| tail$/i, '').replace('Tip fences', 'Fences'), title: `${o.name}: ${o.why}`, onclick: () => setWing({ [key]: k }) })));
-  let last = wing[key]; subs.add(() => { if (wing[key] !== last) { last = wing[key]; draw(); } }); draw(); return row;
-}
-
 // ---------- radar reflection and RCS ----------
 function radarSvg() {
   const s = sv('svg', { viewBox: '0 0 600 200', class: 'aero-fig', role: 'img', 'aria-label': 'Reflections from a flat face and from a tilted facet' }), k = [];
@@ -404,34 +393,7 @@ function stealthCard() {
 }
 
 const col = (...k) => el('div', { class: 'tk-col' }, ...k);
-// ---------- "Your wing" card for Wings, lift & drag: edits the same shared wing ----------
-function wingCard() {
-  const I = wingInputs(), out = el('div'), fig = el('div', { class: 'chart-wrap aero-wrap' }), front = el('div', { class: 'chart-wrap aero-wrap sh-front' }), leg = el('div', { class: 'legend th-legend' });
-  function render() {
-    const r = wingCalc(), ft2 = r.S * 10.7639;
-    out.replaceChildren(tiles(tile('Wing area', fmt(r.S, r.S < 10 ? 3 : 2), 'm²', `${fmt(ft2, 2)} ft²`), tile('Aspect ratio', fmt(r.AR, 2), '', 'b²/S'), tile('Taper (tip / root)', fmt(r.lam, 2), '', `tip chord ${fmt(r.ct * 1000, 0)} mm`),
-      tile('Mean aerodynamic chord', fmt(r.mac * 1000, 0), 'mm', `at ${fmt(r.ymac * 1000, 0)} mm from the centreline`), tile('MAC leading edge', fmt(r.xmac * 1000, 0), 'mm', 'aft of the root leading edge'),
-      tile('Sweep', `${fmt(r.swLE, 1)}°`, '', `leading edge · quarter chord ${fmt(r.sw25, 1)}°`), tile('Oswald factor e', fmt(r.e, 2), '', `Raymer ${fmt(r.eWing, 2)} × ${r.tip.name.toLowerCase()} ${r.tip.e}`),
-      tile('Lift slope', fmt(r.a, 4), '/°', `aerofoil ${fmt(r.af.a0, 3)}/°`), tile('Wing CLmax (clean)', fmt(r.CLmax, 2), '', `aerofoil ${fmt(r.af.clmax, 2)} × 0.9 × cos Λ¼`), tile('Trimmed CLmax', fmt(r.CLtrim, 2), '', `${r.tail.name} ×${r.tail.cl}: used for stall and V–n`), tile('CD0 factor', '×' + fmt(r.cd0k, 3), '', `${r.tail.name} × ${r.tip.name.toLowerCase()}: applied to your CD0`), tile('Zero-lift angle', fmt(r.alpha0, 1), '°', `aerofoil ${fmt(r.af.z, 1)}° + 0.4 × washout`),
-      tile('Thickness', fmt(r.af.tc, 1), '% chord', `${fmt(r.cr * r.af.tc * 10, 0)} mm at the root`)));
-    const first = !fig.firstChild;
-    const fus = wing.type !== 'flying' || wing.tail !== 'none', hq = half(wing.type, r.p), ext = Math.max(...hq.te.map(v => v[1])) - Math.min(...hq.le.map(v => v[1])) + (fus ? 0.95 * r.p.cr + 0.16 * r.p.b : 0), FH = Math.round(Math.min(340, Math.max(120, 520 / r.p.b * ext + 30)));
-    fig.replaceChildren(topView({ type: wing.type, p: r.p, W: 600, H: FH, fuselage: fus, tailKind: wing.tail, tipKind: wing.tip,
-      extra: ({ P }) => { const pt = (y, x) => P(y, x).split(',').map(Number); const [a1, b1] = pt(r.ymac, r.xmac), [a2, b2] = pt(r.ymac, r.xmac + r.mac), [a3, b3] = pt(r.ymac, r.xmac + r.mac / 4);
-        const { le, te } = half(wing.type, r.p), tip = le.length - 1, qc = f => pt(f[0], f[1]);
-        const [q1x, q1y] = qc([0, le[0][1] + 0.25 * (te[0][1] - le[0][1])]), [q2x, q2y] = qc([le[tip][0], le[tip][1] + 0.25 * (te[tip][1] - le[tip][1])]);
-        return [sv('line', { x1: q1x, y1: q1y, x2: q2x, y2: q2y, stroke: '#fbb315', 'stroke-width': 1.5, 'stroke-dasharray': '7 5' }), sv('line', { x1: 2 * 300 - q1x, y1: q1y, x2: 2 * 300 - q2x, y2: q2y, stroke: '#fbb315', 'stroke-width': 1.5, 'stroke-dasharray': '7 5' }),
-          sv('line', { x1: a1, y1: b1, x2: a2, y2: b2, stroke: '#5fd38d', 'stroke-width': 3, 'stroke-linecap': 'round' }), sv('circle', { cx: a3, cy: b3, r: 5, fill: '#5fd38d', stroke: 'var(--surface-1)', 'stroke-width': 2 })]; } }));
-    front.replaceChildren(frontView({ pos: wing.pos, dih: +wing.dih, style: wing.style, W: 600, H: 150, span: 480, tailKind: wing.tail, tipKind: wing.tip, fuselage: fus }));
-    if (first) { fig.classList.add('animate'); front.classList.add('animate'); }
-    leg.replaceChildren(el('span', {}, el('i', { class: 'swatch', style: 'border-color:#5fd38d' }), `MAC ${fmt(r.mac * 1000, 0)} mm`), el('span', {}, el('i', { class: 'swatch dot', style: 'background:#5fd38d' }), '25% MAC: typical CG and aerodynamic centre'), el('span', {}, el('i', { class: 'swatch', style: 'border-color:#fbb315;border-top-style:dashed' }), 'quarter-chord line'));
-  }
-  wireWing(I, render); render();
-  delete I.type;
-  return card('Your wing', 'shared with Shapes & layout', planformStrip(), pickRow('Tail', 'tail', TAILS), pickRow('Wing tips', 'tip', TIPS), controls(field('Span (m)', I.b, 'tip to tip'), field('Root chord (m)', I.cr), field('Taper ratio', I.lam), field('Leading-edge sweep (°)', I.sw), field('Aerofoil', I.af), field('Washout (°)', I.twist, 'tip nose-down twist')),
-    fig, leg, front, out, note('One wing for the whole app: planform, tail and tips picked here or in Shapes & layout carry through; lift and drag, the lift curve, stall, V–n and climb use it when "Use my wing" is ticked; Systems › Mass & balance can take its MAC.'));
-}
-window.CMS.wing = { TYPES, AF, get: () => wing, calc: wingCalc, set: setWing, on: f => subs.add(f), card: wingCard };
+window.CMS.wing = { TYPES, AF, get: () => wing, calc: wingCalc, set: setWing, on: f => subs.add(f) };
 
 $('#view-shapes').replaceChildren(el('div', { class: 'sh-page' }, galleryCard(), el('div', { class: 'tk-grid' }, col((() => { const c = designerCard(); c.classList.add('sh-designer'); return c; })()), col(stealthCard()))));
 })();

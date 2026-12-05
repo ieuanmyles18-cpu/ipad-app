@@ -61,7 +61,7 @@ document.addEventListener('scroll', hideTip, { passive: true });
 
 // ---------- tabs ----------
 const tabs = document.querySelectorAll('.tabs button');
-const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate', 'refc', 'glc'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'units', 'cnc', 'refm', 'glm'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams', 'refe', 'gle'], aero: ['shapes', 'wing', 'atmos', 'thrust', 'perf', 'refa', 'gla'], systems: ['batt', 'motors', 'fuel', 'hybrid', 'ebudget', 'mass', 'mission', 'refs', 'gls'] };
+const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate', 'refc', 'glc'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'units', 'cnc', 'refm', 'glm'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams', 'refe', 'gle'], aero: ['shapes', 'atmos', 'thrust', 'perf', 'refa', 'gla'], systems: ['batt', 'motors', 'fuel', 'hybrid', 'ebudget', 'mass', 'mission', 'refs', 'gls'] };
 let mode = MODES[store.get('mode')] ? store.get('mode') : 'composite';
 function setView(v) {
   tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
@@ -81,7 +81,7 @@ function setMode(m) {
 const SHORT = { adhesives: 'Adhesive', plies: 'Plies', catalog: 'Prepregs', tooling: 'Tooling', process: 'Cure', laminate: 'Laminate', refc: 'Ref', glc: 'Glossary',
   fasteners: 'Bolts', materials: 'Material', toolkit: 'Toolkit', struct: 'Beams', units: 'Units', cnc: 'CNC', refm: 'Ref', glm: 'Glossary',
   ebasics: 'Basics', heaters: 'Heaters', cables: 'Cable', power: 'Power', sensors: 'Sensors', diagrams: 'Diagrams', refe: 'Ref', gle: 'Glossary',
-  atmos: 'Air', wing: 'Wing', shapes: 'Shapes', thrust: 'Thrust', perf: 'Perf.', refa: 'Ref', gla: 'Glossary',
+  atmos: 'Air', wing: 'Wing', shapes: 'Wing', thrust: 'Thrust', perf: 'Perf.', refa: 'Ref', gla: 'Glossary',
   batt: 'Battery', motors: 'Motor', fuel: 'Fuel', hybrid: 'Hybrid', ebudget: 'Power', mass: 'Mass', mission: 'Mission', refs: 'Ref', gls: 'Glossary' };
 tabs.forEach(b => { b.title = b.textContent; if (SHORT[b.dataset.view] && SHORT[b.dataset.view] !== b.textContent) b.dataset.short = SHORT[b.dataset.view]; b.addEventListener('click', () => { const was = store.get('view.' + mode); setView(b.dataset.view); if (was !== b.dataset.view) fadeView(b.dataset.view); }); });
 const MSHORT = { composite: 'Comp.', mechanical: 'Mech.', electrical: 'Elec.', aero: 'Aero', systems: 'Sys.' };

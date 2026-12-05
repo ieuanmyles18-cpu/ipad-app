@@ -136,7 +136,7 @@ function linkWing(key, st, I, map, render) {
   cb.addEventListener('change', () => { st.link = cb.checked; apply(); window.CMS.store.set(key, st); render(); });
   W.on(() => { if (st.link) { apply(); window.CMS.store.set(key, st); render(); } });
   apply();
-  return el('label', { class: 'field wl-link' }, el('span', { class: 'wl-row' }, cb, 'Use my wing'), el('span', { class: 'hint', text: 'from the Your wing card (Wings tab)' }));
+  return el('label', { class: 'field wl-link' }, el('span', { class: 'wl-row' }, cb, 'Use my wing'), el('span', { class: 'hint', text: 'from the wing layout designer' }));
 }
 function liftDragCard() {
   const st = state('aero.ld', { m: 750, S: 11, AR: 9.2, e: '', cd0: 0.028, v: 55, u: 'ms', alt: 0, au: 'm', dT: 0 });
@@ -463,7 +463,8 @@ const typicalCard = () => card('Typical values', 'for first sizing', el('div', {
 const col = (...k) => el('div', { class: 'tk-col' }, ...k);
 const grid = (a, b) => el('div', { class: 'tk-grid' }, a, b);
 $('#view-atmos').replaceChildren(grid(col(isaCard(), reynoldsCard()), col(airspeedCard(), pitotCard())));
-$('#view-wing').replaceChildren(grid(col(window.CMS.wing.card(), liftCurveCard()), col(liftDragCard(), bodyDragCard())));
+// lift and drag sit on the same page as the wing design: designer and lift curve on the left, drag and stealth on the right
+{ const [c1, c2] = document.querySelectorAll('#view-shapes .tk-grid > .tk-col'); c1.append(liftCurveCard()); c2.prepend(liftDragCard(), bodyDragCard()); }
 $('#view-thrust').replaceChildren(grid(col(propCard(), jetCard()), col(edfCard(), hoverCard())));
 $('#view-perf').replaceChildren(grid(col(stallCard(), vnCard()), col(turnCard(), climbGlideCard(), rangeCard())));
 window.CMS.aero = { isa, densityAlt, refCards: () => [isaTableCard(), typicalCard()] };
