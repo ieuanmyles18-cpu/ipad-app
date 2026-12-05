@@ -1748,6 +1748,61 @@
      "bkeuler"
     ]
    ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Fasteners",
+   "problem": "Bolted or riveted joint slipped, holes elongated or fastener sheared",
+   "causes": [
+    "load higher than the joint was sized for, or an offset load putting extra force on the end fasteners",
+    "thread in the shear plane where a plain shank was intended",
+    "plate too thin for the fastener diameter (bearing)",
+    "end distance too short (tear-out)",
+    "bolts lost preload and the joint worked in its clearance holes",
+    "reversing or vibrating load on a bearing-type joint",
+    "wrong fastener grade or rivet alloy fitted"
+   ],
+   "fixes": [
+    "recheck the load and the most loaded fastener; add fasteners or spread the group",
+    "use a longer-shank bolt or a washer so the shank is in the plane",
+    "add a doubler or use a thicker plate; ream and fit an oversize fastener where the repair scheme allows",
+    "move holes inboard or extend the plate to 2·d0 end distance",
+    "retorque to the specified value; use a locking method",
+    "use fitted bolts, dowels or preloaded friction-grip bolts",
+    "check head markings against the drawing and replace"
+   ],
+   "flow": [
+    [
+     "Is the fastener cut through, with a smooth worn face and a rough final break?",
+     "Fastener shear overload: check the load, number of planes and what passes through the shear plane",
+     "fsplane"
+    ],
+    [
+     "Is thread visible on the sheared face?",
+     "Thread in the shear plane: fit a longer-shank bolt",
+     "fsthread"
+    ],
+    [
+     "Are the holes oval or the plate crushed beside the fastener?",
+     "Bearing overload or a joint that worked loose: thicken locally and refit",
+     "fsbear"
+    ],
+    [
+     "Has a slug torn out between the hole and the plate end?",
+     "Tear-out: increase the end distance to at least 2·d0",
+     "fsedge"
+    ],
+    [
+     "Are the worst-damaged fasteners at one end or corner of the group?",
+     "Eccentric or long joint: the moment loads the outer fasteners most; re-size on the most loaded one",
+     "fsmax"
+    ],
+    [
+     "Is the joint also loaded in tension, or levered open?",
+     "Shear with tension: check the interaction and prying",
+     "fsinter"
+    ]
+   ]
   }
  ],
  "flows": {

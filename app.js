@@ -61,7 +61,7 @@ document.addEventListener('scroll', hideTip, { passive: true });
 
 // ---------- tabs ----------
 const tabs = document.querySelectorAll('.tabs button');
-const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate', 'refc', 'glc'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'buck', 'units', 'cnc', 'refm', 'glm'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams', 'refe', 'gle'], aero: ['shapes', 'atmos', 'thrust', 'perf', 'refa', 'gla'], systems: ['batt', 'motors', 'fuel', 'hybrid', 'ebudget', 'mass', 'mission', 'sdia', 'refs', 'gls'], energy: ['wind', 'hydro', 'solar', 'store', 'payback', 'refn', 'gln'], radiation: ['spectrum', 'light', 'infrared', 'uv', 'gamma', 'radio', 'refr', 'glr'], heat: ['cond', 'conv', 'hx', 'thermo', 'psy', 'trans', 'reft', 'glt'] };
+const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate', 'refc', 'glc'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'buck', 'fshear', 'units', 'cnc', 'refm', 'glm'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams', 'refe', 'gle'], aero: ['shapes', 'atmos', 'thrust', 'perf', 'refa', 'gla'], systems: ['batt', 'motors', 'fuel', 'hybrid', 'ebudget', 'mass', 'mission', 'sdia', 'refs', 'gls'], energy: ['wind', 'hydro', 'solar', 'store', 'payback', 'refn', 'gln'], radiation: ['spectrum', 'light', 'infrared', 'uv', 'gamma', 'radio', 'refr', 'glr'], heat: ['cond', 'conv', 'hx', 'thermo', 'psy', 'trans', 'reft', 'glt'] };
 let mode = MODES[store.get('mode')] ? store.get('mode') : 'composite';
 function setView(v) {
   tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
@@ -79,7 +79,7 @@ function setMode(m) {
   setView(MODES[m].includes(v) ? v : MODES[m][0]);
 }
 const SHORT = { adhesives: 'Adhesive', plies: 'Plies', catalog: 'Prepregs', tooling: 'Tooling', process: 'Cure', laminate: 'Laminate', refc: 'Ref', glc: 'Glossary',
-  fasteners: 'Bolts', materials: 'Material', toolkit: 'Toolkit', struct: 'Beams', buck: 'Buckling', units: 'Units', cnc: 'CNC', refm: 'Ref', glm: 'Glossary',
+  fasteners: 'Bolts', materials: 'Material', toolkit: 'Toolkit', struct: 'Beams', buck: 'Buckling', fshear: 'Shear', units: 'Units', cnc: 'CNC', refm: 'Ref', glm: 'Glossary',
   ebasics: 'Basics', heaters: 'Heaters', cables: 'Cable', power: 'Power', sensors: 'Sensors', diagrams: 'Diagrams', refe: 'Ref', gle: 'Glossary',
   atmos: 'Air', wing: 'Wing', shapes: 'Wing', thrust: 'Thrust', perf: 'Perf.', refa: 'Ref', gla: 'Glossary',
   batt: 'Battery', motors: 'Motor', fuel: 'Fuel', hybrid: 'Hybrid', ebudget: 'Power', mass: 'Mass', mission: 'Mission', sdia: 'Diagrams', refs: 'Ref', gls: 'Glossary',

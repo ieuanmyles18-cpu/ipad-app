@@ -302,6 +302,15 @@ mechanical | Buckling | Cylinder, axial (classical) | σcl = E·t / (R·√(3(1 
 mechanical | Buckling | Shell knockdown factor (NASA SP-8007) | γ = 1 − 0.901·(1 − e^(−φ)), φ = √(R/t) / 16 | R/t radius to thickness | 0.58 at R/t = 100
 mechanical | Buckling | Long cylinder, external pressure | pcr = 2E / (1 − ν²)·(t / D)³ | D mean diameter | longer than Lc = 1.11·D·√(D/t)
 mechanical | Buckling | Short cylinder, external pressure (Windenburg–Trilling) | pcr = 2.42·E·(t/D)^2.5 / ((1 − ν²)^0.75·(L/D − 0.45·√(t/D))) | L length between stiffeners | full vacuum ≈ 0.101 MPa
+mechanical | Fasteners | Shear stress in fasteners | τ = F / (n·m·A) | n fasteners, m shear planes (1 single, 2 double), A shank area or As in the thread | shear strength ≈ 0.6 × tensile
+mechanical | Fasteners | Bearing stress | σb = F / (n·d·t) | d fastener diameter, t plate thickness | thin sheet usually governs
+mechanical | Fasteners | Bolt shear resistance (EN 1993-1-8) | Fv,Rd = αv·fub·A / γM2 | αv 0.6 (0.5 for 10.9 with thread in the plane), γM2 1.25 | per shear plane
+mechanical | Fasteners | Bearing resistance (EN 1993-1-8) | Fb,Rd = k1·αb·fu·d·t / γM2 | αb = min(e1/3d0, p1/3d0 − ¼, fub/fu, 1), k1 = min(2.8·e2/d0 − 1.7, 2.5) | e1 end distance, d0 hole
+mechanical | Fasteners | Tear-out (shear-out) | F ≈ 2·t·(e1 − d0/2)·0.6·fu | two shear lines from the hole to the plate end | keep e1 ≥ 2·d0
+mechanical | Fasteners | Net section in tension | Nu,Rd = 0.9·(w − n·d0)·t·fu / γM2 | n holes across the section | EN 1993-1-8 3.10
+mechanical | Fasteners | Eccentric fastener group (elastic) | R = √((P/n + M·x/Σr²)² + (M·y/Σr²)²), M = P·e | x, y from the group centre, Σr² = Σ(x² + y²) | worst fastener furthest from the centre
+mechanical | Fasteners | Shear and tension interaction (EN 1993-1-8) | Fv,Ed/Fv,Rd + Ft,Ed/(1.4·Ft,Rd) ≤ 1 | Ft,Rd = 0.9·fub·As / γM2 (0.63 countersunk) | elliptical (Fv/Fvu)² + (Ft/Ftu)² ≤ 1 elsewhere
+mechanical | Fasteners | Long joint reduction | βLf = 1 − (Lj − 15d) / (200d), 0.75 to 1 | Lj distance between end fasteners | for Lj > 15d
 '''
 F = []
 for ln in SRC.strip().splitlines():
