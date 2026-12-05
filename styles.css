@@ -694,3 +694,18 @@ table.sy-edit input[type=checkbox] { width: 20px; height: 20px; accent-color: va
 .sh-mini span { line-height: 1.2; text-align: center; }
 .sh-mini .draw { animation: none !important; stroke-dasharray: none !important; } .sh-mini polygon.draw { fill-opacity: 1 !important; }
 .sh-fudge { margin-top: 6px !important; padding: 6px 8px; border-radius: 8px; background: rgba(251,179,21,.1); color: #ffd98a; font-size: 12px !important; }
+/* sketch pad: pages, selection bar, ruler, colours */
+.sk-pages { position: absolute; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 4px; padding: 4px; background: rgba(22,26,32,.92); border: 1px solid #2c333d; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+.sk-pages .sk-btn { min-height: 32px; min-width: 34px; padding: 0 8px; }
+.sk-page-lab { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; color: var(--text-secondary); font-size: 14px; }
+.sk-selbar { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 12px; background: rgba(22,26,32,.94); border: 1px solid #2c4a75; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.4); animation: fade-in .18s ease-out; white-space: nowrap; }
+.sk-selbar[hidden] { display: none; }
+.sk-selbar .sk-btn { min-height: 32px; padding: 0 10px; }
+.sk-ruler[aria-pressed="true"], .sk-dash[aria-pressed="true"] { border-color: var(--accent); background: #1d2a40; }
+.sk-pick { width: 30px; height: 30px; margin: 2px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); cursor: pointer; overflow: hidden; -webkit-appearance: none; appearance: none; }
+.sk-pick::-webkit-color-swatch-wrapper { padding: 0; } .sk-pick::-webkit-color-swatch { border: 0; border-radius: 50%; opacity: 0; }
+.sk-pick.on { border-color: #fff; }
+.sk-pick.on::-webkit-color-swatch { opacity: 1; }
+.sk-export { min-width: 0; }
+
+@media (orientation: landscape) and (max-height: 1100px) { .sk-tools { grid-template-columns: repeat(3, auto) !important; } }
