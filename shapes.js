@@ -129,7 +129,11 @@ function topView({ type, p, W = 160, H = 120, fuselage = true, tail = true, tail
   if (tailKind) tail = tailKind !== 'none';
   const [id, defs] = fillDefs(), s = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'aero-fig sh-fig', role: 'img', 'aria-label': TYPES[type]?.name || type });
   const { le, te } = half(type, p), h = p.b / 2, xmin = Math.min(...le.map(q => q[1])), xmax = Math.max(...te.map(q => q[1]));
-  const deltaLike = ['delta', 'ogive', 'cranked'].includes(type), fl = fuselage ? (deltaLike ? [xmin - (tailKind === 'canard' ? 0.5 : 0.12) * p.cr, xmax + 0.05 * p.cr] : [xmin - 0.35 * p.cr - 0.06 * p.b, xmax + (tail ? 0.6 * p.cr + 0.1 * p.b : 0.2 * p.cr)]) : [xmin, xmax];
+  const deltaLike = ['delta', 'ogive', 'cranked'].includes(type), tk = tailKind || (tail ? 'conv' : 'none'), te0 = te[0][1];
+  // without a fuselage: tail surfaces sit just behind the root trailing edge, a canard ahead of the apex on a short pod
+  const bare = !fuselage && tk !== 'none', txBare = te0 + 0.07 * p.cr;
+  const fl = fuselage ? (deltaLike ? [xmin - (tailKind === 'canard' ? 0.5 : 0.12) * p.cr, xmax + 0.05 * p.cr] : [xmin - 0.35 * p.cr - 0.06 * p.b, xmax + (tail ? 0.6 * p.cr + 0.1 * p.b : 0.2 * p.cr)])
+    : bare ? (tk === 'canard' ? [xmin - 0.55 * p.cr, xmax] : [xmin, Math.max(xmax, txBare + 0.35 * p.cr)]) : [xmin, xmax];
   const ext = tipKind === 'raked' ? 1.14 : tipKind === 'revrake' ? 1.1 : tipKind === 'round' ? 1.06 : 1;
   const lo = Math.min(fl[0], xmin), hi = Math.max(fl[1], xmax), pad = 10, sc = Math.min((W - 2 * pad) / (p.b * ext), (H - 2 * pad) / (hi - lo));
   const cx = W / 2, oy = H / 2 - (lo + hi) / 2 * sc, P = (y, x) => `${(cx + y * sc).toFixed(1)},${(oy + x * sc).toFixed(1)}`;
@@ -141,16 +145,17 @@ function topView({ type, p, W = 160, H = 120, fuselage = true, tail = true, tail
   const right = [...le, ...tipPts, ...te.slice().reverse()];
   const outline = [...right.map(q => P(q[0], q[1])), ...right.slice().reverse().map(q => P(-q[0], q[1]))];
   const k = [defs];
-  if (fuselage) {
+  if (fuselage || bare) {
     const fw = Math.max(3, 0.055 * p.b * sc);
-    k.push(sv('rect', { x: cx - fw / 2, y: oy + fl[0] * sc, width: fw, height: (fl[1] - fl[0]) * sc, rx: fw / 2, fill: '#2a3a52', stroke: '#9cc6ff', 'stroke-width': 1 }));
+    if (fuselage) k.push(sv('rect', { x: cx - fw / 2, y: oy + fl[0] * sc, width: fw, height: (fl[1] - fl[0]) * sc, rx: fw / 2, fill: '#2a3a52', stroke: '#9cc6ff', 'stroke-width': 1 }));
+    else if (tk === 'canard') k.push(sv('rect', { x: cx - fw * 0.35, y: oy + fl[0] * sc, width: fw * 0.7, height: (xmin + 0.4 * p.cr - fl[0]) * sc, rx: fw * 0.35, fill: '#2a3a52', stroke: '#9cc6ff', 'stroke-width': 1 }));
     const surf = (x0, span, sweep = 0.17, d = 0.18) => sv('path', { d: `M${P(0, x0 - 0.12 * p.cr)} L${P(span, x0 + sweep * p.cr - 0.12 * p.cr)} L${P(span, x0 + (sweep + d) * p.cr - 0.12 * p.cr)} L${P(0, x0 + 0.25 * p.cr)} L${P(-span, x0 + (sweep + d) * p.cr - 0.12 * p.cr)} L${P(-span, x0 + sweep * p.cr - 0.12 * p.cr)} Z`, fill: `url(#${id})`, stroke: BLUE, 'stroke-width': 1 });
     const fin = (y, x0, len) => sv('line', { x1: +P(y, x0).split(',')[0], y1: +P(y, x0).split(',')[1], x2: +P(y, x0 + len).split(',')[0], y2: +P(y, x0 + len).split(',')[1], stroke: '#9cc6ff', 'stroke-width': 2.5, 'stroke-linecap': 'round' });
-    const tk = tailKind || (tail ? 'conv' : 'none'), tx = fl[1] - 0.3 * p.cr, ts = 0.13 * p.b;
+    const tx = fuselage ? fl[1] - 0.3 * p.cr : txBare, ts = (fuselage ? 0.13 : 0.1) * p.b;
     if (['conv', 't', 'cross'].includes(tk)) k.push(surf(tx, ts), fin(0, tx - 0.2 * p.cr, 0.42 * p.cr));
     else if (tk === 'v' || tk === 'iv') k.push(surf(tx, ts * 0.8, 0.28, 0.16), tk === 'iv' ? fin(0, tx - 0.05 * p.cr, 0.25 * p.cr) : null);
     else if (tk === 'h') k.push(surf(tx, ts), fin(ts, tx - 0.05 * p.cr, 0.3 * p.cr), fin(-ts, tx - 0.05 * p.cr, 0.3 * p.cr));
-    else if (tk === 'canard') k.push(surf(deltaLike ? fl[0] + 0.2 * p.cr : fl[0] + 0.32 * p.cr + 0.04 * p.b, deltaLike ? ts * 0.6 : ts * 0.8, 0.12, deltaLike ? 0.1 : 0.16), fin(0, fl[1] - 0.45 * p.cr, 0.4 * p.cr));
+    else if (tk === 'canard') k.push(surf(!fuselage ? fl[0] + 0.15 * p.cr : deltaLike ? fl[0] + 0.2 * p.cr : fl[0] + 0.32 * p.cr + 0.04 * p.b, !fuselage ? Math.max(ts * 0.6, 0.2 * p.b) : deltaLike ? ts * 0.6 : ts * 0.8, 0.12, deltaLike || !fuselage ? 0.1 : 0.16), fin(0, fuselage ? fl[1] - 0.45 * p.cr : te0 - 0.4 * p.cr, 0.4 * p.cr));
   }
   k.push(sv('polygon', { points: outline.join(' '), fill: `url(#${id})`, stroke: highlight || BLUE, 'stroke-width': 1.6, 'stroke-linejoin': 'round', class: 'draw', pathLength: 1 }));
   // winglets and fences seen from above: a thin plate along the tip chord
@@ -214,12 +219,12 @@ function designerCard() {
       effDih < 1 ? verdict('Little effective dihedral: weak roll stability and a tendency to spiral. Pick more dihedral or a higher wing in the gallery, or rely on the autopilot.', 'warn') : effDih > 9 ? verdict('A lot of effective dihedral: strong roll stability but likely Dutch roll and sluggish roll response. Swept high wings often use anhedral for this reason.', 'warn') : null,
       st.type === 'fwd' ? verdict('Forward sweep: the tips twist up under load (divergence) unless the wing is very stiff, typically aeroelastically tailored composite skins.', 'warn') : null);
     const firstT = !top.firstChild;
-    top.replaceChildren(topView({ type: st.type, p, W: 600, H: 260, fuselage: st.type !== 'flying' || st.tail !== 'none', tailKind: st.tail, tipKind: st.tip,
+    top.replaceChildren(topView({ type: st.type, p, W: 600, H: 260, fuselage: !TAILLESS.includes(st.type), tailKind: st.tail, tipKind: st.tip,
       extra: ({ P }) => { const lx = r.xmac, mac = r.mac, { le, te } = half(st.type, p), tp = le.length - 1, pt = (y, x) => P(y, x).split(',').map(Number), q1 = pt(0, le[0][1] + 0.25 * (te[0][1] - le[0][1])), q2 = pt(le[tp][0], le[tp][1] + 0.25 * (te[tp][1] - le[tp][1])), q3 = pt(-le[tp][0], le[tp][1] + 0.25 * (te[tp][1] - le[tp][1]));
         return [sv('polyline', { points: [q3, q1, q2].map(q => q.join(',')).join(' '), fill: 'none', stroke: '#fbb315', 'stroke-width': 1.3, 'stroke-dasharray': '6 5' }), sv('line', { x1: +P(r.ymac, lx).split(',')[0], y1: +P(r.ymac, lx).split(',')[1], x2: +P(r.ymac, lx + mac).split(',')[0], y2: +P(r.ymac, lx + mac).split(',')[1], stroke: '#5fd38d', 'stroke-width': 3, 'stroke-linecap': 'round' }),
         sv('circle', { cx: +P(r.ymac, lx + mac / 4).split(',')[0], cy: +P(r.ymac, lx + mac / 4).split(',')[1], r: 4.5, fill: '#5fd38d', stroke: 'var(--surface-1)', 'stroke-width': 2 })]; } }));
     if (firstT) top.classList.add('animate');
-    front.replaceChildren(frontView({ pos: st.pos, dih: +st.dih, style: st.style, W: 600, H: 150, span: 480, tailKind: st.tail, tipKind: st.tip, fuselage: st.type !== 'flying' || st.tail !== 'none' }));
+    front.replaceChildren(frontView({ pos: st.pos, dih: +st.dih, style: st.style, W: 600, H: 150, span: 480, tailKind: st.tail, tipKind: st.tip, fuselage: !TAILLESS.includes(st.type) }));
   }
   wireWing(I, render); render();
   const { type: _t, ...rest } = I; Object.keys(I).forEach(k => k in rest || delete I[k]);
