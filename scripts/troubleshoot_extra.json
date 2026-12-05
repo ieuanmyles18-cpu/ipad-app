@@ -1954,6 +1954,106 @@
      "btcone"
     ]
    ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Fasteners",
+   "problem": "Thread insert or rivet nut spins, pulls out or strips",
+   "causes": [
+    "hole oversize or worn tap (wire insert jumps out, rivet nut spins)",
+    "rivet nut sheet outside the grip range or under-set",
+    "key-locking keys not driven, or insert not deep enough",
+    "clinch nut in sheet that is too thin or harder than the nut",
+    "heat-set insert lifted after the tip was removed too soon",
+    "engagement too short for the bolt and parent material",
+    "over-torqued: bolt torque above what the insert or sheet can hold"
+   ],
+   "fixes": [
+    "drill and tap to the insert maker's sizes with a sharp STI tap",
+    "choose the right grip length and set by force or stroke as specified",
+    "drive the keys fully; set the insert below the face",
+    "use the stated minimum sheet thickness and nut material",
+    "hold flat until the plastic cools",
+    "longer insert or larger outer diameter (key-locking)",
+    "use the insert maker's torque; hexagon or knurled rivet nut bodies"
+   ],
+   "flow": [
+    [
+     "Does a rivet nut or clinch nut turn when the bolt is tightened?",
+     "Turning: check the hole size, grip range and setting; use a hexagon body or adhesive",
+     "inrivnut"
+    ],
+    [
+     "Did a wire insert come out on the bolt or stretch?",
+     "Hole oversize or tap worn: redrill or fit a key-locking insert",
+     "inwire"
+    ],
+    [
+     "Did a key-locking insert unscrew?",
+     "Keys not driven: drill out and fit a new insert, drive the keys",
+     "inkeys"
+    ],
+    [
+     "Did the internal thread strip with the bolt intact?",
+     "Engagement too short for the parent: check the stripping calculator; longer or larger insert",
+     "inkey"
+    ],
+    [
+     "Is the insert in plastic loose or proud?",
+     "Heat-set not held while cooling, or boss too thin",
+     "inknurl"
+    ]
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Composites",
+   "problem": "Bolted composite joint: elongated holes, delamination or cracks at fasteners",
+   "causes": [
+    "bearing stress too high: holes elongate and the fastener works loose",
+    "edge distance or pitch too small: shear-out or net-tension cracks",
+    "countersink too deep: knife edge cracks",
+    "drilling damage: exit delamination and fibre breakout",
+    "clamp-up too high: laminate crushed under the head",
+    "galvanic corrosion: aluminium or plated steel fasteners against carbon",
+    "moisture in the hole: hot/wet loss of bearing strength"
+   ],
+   "fixes": [
+    "larger or more fasteners; add laminate thickness locally",
+    "keep e/d ≥ 3 and w/d 4–6",
+    "keep the countersink under half the thickness; local pad",
+    "sharp carbide or PCD drills, backing board, ream to size",
+    "large washers and controlled torque",
+    "titanium, A286 or stainless fasteners, wet installed",
+    "seal holes and fasteners; design with hot/wet allowables"
+   ],
+   "flow": [
+    [
+     "Are the holes oval in the load direction?",
+     "Bearing overload: lower bearing stress or raise the allowable",
+     "cjbear"
+    ],
+    [
+     "Is there a crack from the hole to the free edge?",
+     "Shear-out: increase the edge distance or the ±45° plies",
+     "cjshear"
+    ],
+    [
+     "Is there a crack across the hole at right angles to the load?",
+     "Net tension: widen the pitch or use a smaller fastener",
+     "cjnet"
+    ],
+    [
+     "Is the countersink edge cracked or the head pulled into the skin?",
+     "Knife edge: shallower countersink, local pad or protruding head",
+     "cjcsk"
+    ],
+    [
+     "Is there white fluffy delamination round the exit side of the hole?",
+     "Drilling damage: better drills, backing and feeds; repair or oversize",
+     "cjedge"
+    ]
+   ]
   }
  ],
  "flows": {

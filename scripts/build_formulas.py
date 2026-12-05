@@ -333,6 +333,12 @@ mechanical | Fasteners | Assembly preload (VDI 2230) | FM,zul = ν·Rp0.2·As / 
 mechanical | Fasteners | Load factor of a bolted joint | Φn = n·δP / (δS + δP) | δS bolt, δP plate resilience (mm/N), n load introduction | FSA = Φn·FA
 mechanical | Fasteners | Residual clamp force | FKR = FM,min − FZ − (1 − Φn)·FA | FZ = fZ / (δS + δP), fZ ≈ 3.29·(lk/d)^0.34 µm | must stay above zero
 mechanical | Fasteners | Bolt fatigue limit (VDI 2230) | σASV = 0.85·(150/d + 45) MPa | rolled before heat treatment, d in mm | σa = FSA / (2·As)
+mechanical | Fasteners | Thread stripping force | Fs ≈ 0.6·Rm·C·π·D·Le, C ≈ 0.75 | D outer diameter of the thread the parent carries, Le engaged length | tapped: D = d; wire insert: D ≈ d + 1.3P
+mechanical | Fasteners | Engagement length for bolt failure first | Le = As·Rm,bolt / (0.6·Rm,parent·C·π·D) | As stress area of the bolt | rule of thumb 1d steel, 2d aluminium
+mechanical | Composites | Bolted laminate bearing strength | Pbr = Fbr·d·teff·ks | teff = t − countersink depth/2, ks 0.8 single shear | bearing should govern
+mechanical | Composites | Bolted laminate net tension | Pnt = σOHT·w·t | σOHT open-hole tension (gross), w pitch or width | aim w/d 4–6
+mechanical | Composites | Bolted laminate shear-out | Pso = 2·(e − d/2)·t·τso | e edge distance in the load direction | aim e/d ≥ 3
+mechanical | Composites | Washer clamp-up pressure | p = (T / (K·d)) / (π/4·(Dw² − dh²)) | T torque, K nut factor, Dw washer outer Ø | keep under the through-thickness allowable
 '''
 F = []
 for ln in SRC.strip().splitlines():

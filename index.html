@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <script>window.__errs=[];addEventListener("error",function(e){__errs.push(e.message+" ("+String(e.filename||"").split("/").pop()+":"+e.lineno+")")});</script>
-<link rel="stylesheet" href="styles.css?v=67">
+<link rel="stylesheet" href="styles.css?v=68">
 </head>
 <body>
 <header class="topbar">
@@ -21,7 +21,7 @@
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,3 28.4,12 23.6,26.5 8.4,26.5 3.6,12" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="16,9 23,14 20,22 12,22 9,14" fill="currentColor" opacity=".35"/></svg>
     <div>
       <h1>The Engineer Handbook</h1>
-      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v67</span></p>
+      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v68</span></p>
     </div>
   </div>
   <div class="navs">
@@ -50,6 +50,8 @@
       <button role="tab" data-view="fshear" data-sub="gjoints" data-mode="mechanical" aria-selected="false" hidden>Fastener shear</button>
       <button role="tab" data-view="btens" data-sub="gjoints" data-mode="mechanical" aria-selected="false" hidden>Bolts in tension</button>
       <button role="tab" data-view="weld" data-sub="gjoints" data-mode="mechanical" aria-selected="false" hidden>Welds</button>
+      <button role="tab" data-view="insert" data-sub="gjoints" data-mode="mechanical" aria-selected="false" hidden>Inserts &amp; rivnuts</button>
+      <button role="tab" data-view="cjoint" data-sub="gjoints" data-mode="mechanical" aria-selected="false" hidden>Composite joints</button>
       <!-- /mech groups -->
       <button role="tab" data-view="units" data-mode="mechanical" aria-selected="false" hidden>Units</button>
       <button role="tab" data-view="cnc" data-mode="mechanical" aria-selected="false" hidden>CNC</button>
@@ -257,6 +259,8 @@
   <section id="view-shaft" class="view tool" data-view="shaft" hidden></section>
   <section id="view-btens" class="view tool" data-view="btens" hidden></section>
   <section id="view-weld" class="view tool" data-view="weld" hidden></section>
+  <section id="view-insert" class="view tool" data-view="insert" hidden></section>
+  <section id="view-cjoint" class="view tool" data-view="cjoint" hidden></section>
   <section id="view-units" class="view tool" data-view="units" hidden></section>
   <section id="view-sensors" class="view tool" data-view="sensors" hidden></section>
   <section id="view-diagrams" class="view tool" data-view="diagrams" hidden></section>
@@ -310,32 +314,34 @@
 
 <dialog id="sheet"><div class="sheet-body"><button class="close" id="sheet-close" aria-label="Close">✕</button><div id="sheet-content"></div></div></dialog>
 <div id="tip" class="tip" role="status" hidden></div>
-<script src="app.js?v=67"></script>
-<script src="kit.js?v=67"></script>
-<script src="info.js?v=67"></script>
-<script src="mech.js?v=67"></script>
-<script src="thermal.js?v=67"></script>
-<script src="electrical.js?v=67"></script>
-<script src="process.js?v=67"></script>
-<script src="cnc.js?v=67"></script>
-<script src="struct.js?v=67"></script>
-<script src="buckling.js?v=67"></script>
-<script src="fshear.js?v=67"></script>
-<script src="weld.js?v=67"></script>
-<script src="btens.js?v=67"></script>
-<script src="fatigue.js?v=67"></script>
-<script src="shapes.js?v=67"></script>
-<script src="aero.js?v=67"></script>
-<script src="systems.js?v=67"></script>
-<script src="energy.js?v=67"></script>
-<script src="radiation.js?v=67"></script>
-<script src="heat.js?v=67"></script>
-<script src="symbols.js?v=67"></script>
-<script src="reference.js?v=67"></script>
-<script src="glossary.js?v=67"></script>
-<script src="shell.js?v=67"></script>
-<script src="book.js?v=67"></script>
-<script src="sketch.js?v=67"></script>
-<script src="tds.js?v=67"></script>
+<script src="app.js?v=68"></script>
+<script src="kit.js?v=68"></script>
+<script src="info.js?v=68"></script>
+<script src="mech.js?v=68"></script>
+<script src="thermal.js?v=68"></script>
+<script src="electrical.js?v=68"></script>
+<script src="process.js?v=68"></script>
+<script src="cnc.js?v=68"></script>
+<script src="struct.js?v=68"></script>
+<script src="buckling.js?v=68"></script>
+<script src="fshear.js?v=68"></script>
+<script src="cjoint.js?v=68"></script>
+<script src="inserts.js?v=68"></script>
+<script src="weld.js?v=68"></script>
+<script src="btens.js?v=68"></script>
+<script src="fatigue.js?v=68"></script>
+<script src="shapes.js?v=68"></script>
+<script src="aero.js?v=68"></script>
+<script src="systems.js?v=68"></script>
+<script src="energy.js?v=68"></script>
+<script src="radiation.js?v=68"></script>
+<script src="heat.js?v=68"></script>
+<script src="symbols.js?v=68"></script>
+<script src="reference.js?v=68"></script>
+<script src="glossary.js?v=68"></script>
+<script src="shell.js?v=68"></script>
+<script src="book.js?v=68"></script>
+<script src="sketch.js?v=68"></script>
+<script src="tds.js?v=68"></script>
 </body>
 </html>
