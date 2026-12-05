@@ -8,9 +8,10 @@ const ROOT = path.resolve(__dirname, '..');
   await p.route('http://app.test/**', r => { let f = new URL(r.request().url()).pathname; if (f === '/') f = '/index.html'; const fp = path.join(ROOT, f); fs.existsSync(fp) ? r.fulfill({ body: fs.readFileSync(fp), contentType: T[fp.split('.').pop()] }) : r.fulfill({ status: 404 }); });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://app.test/'); await p.waitForTimeout(1200);
+  const tab = v => p.evaluate(v => document.querySelector(`.tabs button[data-view="${v}"]`).click(), v); // sub-tabs sit in a strip, not the tab bar
   let fail = 0; const ok = (name, got, want, tol = 1e-4) => { const good = Math.abs(got - want) <= tol * Math.max(1, Math.abs(want)); if (!good) fail++; console.log(good ? 'OK  ' : 'FAIL', name, got, good ? '' : `(want ${want})`); };
   // unit converter: drive the card
-  await p.click('.modes [data-mode=mechanical]'); await p.locator('button[data-view=units]').click();
+  await p.click('.modes [data-mode=mechanical]'); await tab('units');
   const card = p.locator('#view-units .card', { has: p.locator('select') }).first();
   const conv = async (cat, from, v, to) => { await card.locator('select').nth(0).selectOption(cat); await card.locator('select').nth(1).selectOption(from); await card.locator('input[type=number]').first().fill(String(v));
     const t = await card.locator('.tile', { has: p.locator('.k', { hasText: new RegExp(`^${to.replace(/[()|.*+?^$[\]\\]/g, '\\$&')}$`) }) }).locator('.v').innerText(); return parseFloat(t.replace(/,/g, '')); };
@@ -30,18 +31,18 @@ const ROOT = path.resolve(__dirname, '..');
   ok('1 W/m·K in BTU/h·ft·°F', await conv('Thermal conductivity', 'W/m·K', 1, 'BTU/h·ft·°F'), 0.577789, 1e-4);
   // calculators against hand values
   const tileVal = async (view, key) => parseFloat((await p.locator(`#view-${view} .tile`, { has: p.locator('.k', { hasText: key }) }).first().locator('.v').innerText()).replace(/,/g, ''));
-  await p.locator('button[data-view=struct]').click();
+  await tab('struct');
   ok('Beam 40×80 I (cm⁴)', await tileVal('struct', 'Second moment I'), 170.67, 1e-3);
-  await p.click('.modes [data-mode=electrical]'); await p.locator('button[data-view=sensors]').click();
+  await p.click('.modes [data-mode=electrical]'); await tab('sensors');
   ok('Pt100 at 120 °C (Ω)', await tileVal('sensors', 'Resistance'), 146.068, 1e-4);
   { const v = await tileVal('sensors', 'EMF (0 °C reference)'), d = Math.abs(v - 4.920), good = d < 0.02; if (!good) fail++; console.log(good ? 'OK  ' : 'FAIL', 'Type K EMF at 120 °C', v, `mV vs NIST 4.920 (${(d / 0.0407).toFixed(2)} °C, limit 0.5 °C)`); }
-  await p.locator('button[data-view=heaters]').click();
+  await tab('heaters');
   // ISA against the standard table (ICAO / ISO 2533, geopotential altitude)
   const isa = (h, k) => p.evaluate(([h, k]) => window.CMS.aero.isa(h)[k], [h, k]);
   ok('ISA 0 m pressure (Pa)', await isa(0, 'p'), 101325); ok('ISA 0 m density', await isa(0, 'rho'), 1.225, 1e-4); ok('ISA 0 m speed of sound', await isa(0, 'a'), 340.294, 1e-5);
   ok('ISA 5000 m temperature (K)', await isa(5000, 'T'), 255.65); ok('ISA 5000 m pressure (Pa)', await isa(5000, 'p'), 54019.9, 1e-4); ok('ISA 5000 m density', await isa(5000, 'rho'), 0.73612, 1e-4);
   ok('ISA 11000 m pressure (Pa)', await isa(11000, 'p'), 22632.1, 1e-4); ok('ISA 20000 m pressure (Pa)', await isa(20000, 'p'), 5474.89, 1e-4);
-  await p.click('.modes [data-mode=aero]'); await p.locator('button[data-view=perf]').click();
+  await p.click('.modes [data-mode=aero]'); await tab('perf');
   const wg = await p.evaluate(() => { const w = window.CMS.wing.calc(); return { S: w.S, CL: w.CLmax, CLt: w.CLtrim }; });
   ok('Stall 750 kg on my wing (kt)', await tileVal('perf', 'Stall, clean'), Math.sqrt(2 * 750 * 9.80665 / (1.225 * wg.S * wg.CLt)) / 0.514444, 3e-3);
   ok('Trimmed CLmax = wing CLmax × 0.95 (conventional tail)', wg.CLt, wg.CL * 0.95, 1e-6);
@@ -56,39 +57,39 @@ const ROOT = path.resolve(__dirname, '..');
   // tail and tip fudge factors through the shared wing: winglets raise e by 7%, a V-tail scales CD0 by 0.97 (with winglets ×1.01)
   { const r = await p.evaluate(() => { const W = window.CMS.wing, w0 = W.calc(); W.set({ tail: 'v', tip: 'winglet' }); const w1 = W.calc(); W.set({ tail: 'conv', tip: 'round' }); return { e0: w0.e, e1: w1.e, k: w1.cd0k, cl: w1.CLtrim / w1.CLmax }; });
     ok('Winglets: Oswald e × 1.07', r.e1 / r.e0, 1.07, 1e-6); ok('V-tail + winglets: CD0 × 0.9797', r.k, 0.97 * 1.01, 1e-6); ok('V-tail: trimmed CLmax × 0.94', r.cl, 0.94, 1e-6); }
-  await p.locator('button[data-view=thrust]').click();
+  await tab('thrust');
   ok('Hover induced velocity 1.6 kg quad 10 in (m/s)', await tileVal('thrust', 'Induced velocity'), 5.6, 1e-2);
   // 70 mm EDF, hub 0.4, exit 90% FSA, 1200 W × 0.85 × 0.70 → Ve = (2P/ρAe)^⅓ = 73.7 m/s, T = ρ·Ae·Ve² = 19.4 N
   ok('EDF 70 mm static thrust (g)', await tileVal('thrust', 'Thrust per watt') * 1200, 1975, 5e-3);
-  await p.locator('button[data-view=shapes]').click();
+  await tab('shapes');
   ok('Default wing area 10 m × 1.5 m, λ 0.45 (m²)', await tileVal('shapes', 'Wing area'), 10.875, 3e-3);
   console.log(errs.length ? `PAGE ERRORS: ${errs.join(' | ')}` : 'no page errors'); if (errs.length) fail++;
   // Systems
-  await p.click('.modes [data-mode=systems]'); await p.locator('button[data-view=batt]').click();
+  await p.click('.modes [data-mode=systems]'); await tab('batt');
   ok('6S 5000 mAh LiPo energy (Wh)', await tileVal('batt', 'Energy'), 111, 1e-3);
   ok('6S pack resistance (mΩ)', await tileVal('batt', 'Pack resistance'), 18, 1e-3);
-  await p.locator('button[data-view=fuel]').click();
+  await tab('fuel');
   // 75 kW at 65%: BSFC 0.28 × (1 + 0.5·0.35²) = 0.2972 kg/kWh × 48.75 kW
   ok('Piston fuel flow at 65% (kg/h)', await tileVal('fuel', 'Fuel flow'), 14.49, 2e-3);
-  await p.locator('button[data-view=hybrid]').click();
+  await tab('hybrid');
   ok('Hydrogen for 800 W × 4 h at 50% (g)', await tileVal('hybrid', 'Hydrogen needed'), 192, 3e-3);
-  await p.locator('button[data-view=ebudget]').click();
+  await tab('ebudget');
   ok('Wire drop 30 A, 1 m, 2.5 mm² (V)', await tileVal('ebudget', 'Voltage drop'), 0.413, 2e-3);
-  await p.locator('button[data-view=mission]').click();
+  await tab('mission');
   ok('Car 100 km/h consumption (Wh/km)', await tileVal('mission', 'Consumption'), 140, 4e-3);
-  await p.locator('button[data-view=mass]').click();
+  await tab('mass');
   ok('Fixed-wing CG (% MAC)', await tileVal('mass', 'CG, full'), 29.6, 3e-3);
   await p.locator('#view-mass button', { hasText: 'Save design' }).click();
   ok('Design saved', await p.evaluate(() => Object.keys(window.CMS.store.get('sys.designs', {})).length), 1, 0);
   // Motors & ESC: 2814 700 Kv on 4S, 10×4.5 (hand check: rpm where Kt·(I−Io) = Cp·ρ·n²·D⁵/2π)
-  await p.locator('button[data-view=motors]').click();
+  await tab('motors');
   { const r = await p.evaluate(() => { const t = [...document.querySelectorAll('#view-motors .tile')].map(x => [x.querySelector('.k').textContent, parseFloat(x.querySelector('.v').textContent.replace(/,/g, ''))]); return Object.fromEntries(t); });
     const kv = 700, Rm = 0.08, Io = 0.6, Vb = 14.8, Rb = 0.015 / 4, D = 0.254, pd = 0.45, ct = 0.065 + 0.06 * pd, cp = 0.15 * pd ** 1.5, Kt = 60 / (2 * Math.PI * kv);
     let lo = 0, hi = Vb * kv; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2, n = m / 60, I = (Vb - m / kv) / (Rm + Rb * 4); if (Kt * (I - Io) > cp * 1.225 * n * n * D ** 5 / (2 * Math.PI)) lo = m; else hi = m; }
     const n = lo / 60; ok('Motor 2814 700 Kv 10×4.5 thrust (g)', r['Full-throttle thrust'], ct * 1.225 * n * n * D ** 4 / 9.80665 * 1000, 5e-3);
     ok('ESC rating from motor current (A)', r['ESC rating'], 25, 0); }
   // Adhesive mix: 2:1 by volume, densities 1.2 / 1.0 → by weight 2.4:1, 50 g → A 35.29 g
-  await p.click('.modes [data-mode=composite]'); await p.locator('button[data-view=process]').click();
+  await p.click('.modes [data-mode=composite]'); await tab('process');
   { const c = p.locator('#view-process .card', { hasText: 'Adhesive mix' }), f = l => c.locator('label.field', { hasText: l }).locator('input');
     await f('Part A').fill('2'); await f('Part B').fill('1'); await f('Density A').fill('1.2'); await f('Density B').fill('1.0'); await f('Total mixed').fill('50');
     ok('Mix 2:1 by volume, part A (g)', parseFloat(await c.locator('.tile', { hasText: 'Part A' }).locator('.v').innerText()), 35.29, 2e-3); }
@@ -97,14 +98,14 @@ const ROOT = path.resolve(__dirname, '..');
       const a = window.CMS.tds.analyse(L, '', 'adh'); return { ls: a.pick.lapShear_MPa?.v, tg: a.pick.tg_C?.v, wl: a.pick.workLife_min?.v, mix: a.info.mix.v }; });
     ok('TDS paste: lap shear 3,000 psi → MPa', r.ls, 20.68, 2e-3); ok('TDS paste: Tg (°C)', r.tg, 68, 0); ok('TDS paste: pot life (min)', r.wl, 45, 0); ok('TDS paste: mix ratio A', r.mix?.[0], 2, 0); }
   // Typing must never move the focused box (iPad hides the keyboard when it does): cards that redraw their own fields
-  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)'], ['mechanical', 'buck', 'Length L (mm)'], ['mechanical', 'fshear', 'Load on the joint (kN)']]) {
-    await p.click(`.modes [data-mode=${m}]`); await p.locator(`button[data-view=${v}]`).click(); await p.waitForTimeout(150);
+  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)'], ['mechanical', 'buck', 'Length L (mm)'], ['mechanical', 'fshear', 'Load on the joint (kN)'], ['mechanical', 'fatigue', 'Maximum nominal stress (MPa)'], ['mechanical', 'shaft', 'Bending moment M (N·m)']]) {
+    await p.click(`.modes [data-mode=${m}]`); await tab(v); await p.waitForTimeout(150);
     const box = p.locator(`#view-${v} label.field`, { hasText: lab }).first().locator('input'); await box.focus(); await p.keyboard.press('End'); await p.keyboard.press('1'); await p.keyboard.press('Backspace');
     ok(`Keeps focus while typing: ${lab}`, +(await box.evaluate(i => document.activeElement === i)), 1, 0);
   }
   // ⓘ markers: every marker on every diagram has an explanation; tables copy to the sketch; fault guides load with their flows
-  { await p.click('.modes [data-mode=electrical]'); await p.locator('button[data-view=diagrams]').click(); await p.waitForTimeout(300);
-    await p.click('.modes [data-mode=systems]'); await p.locator('button[data-view=refs]').click(); await p.waitForTimeout(300);
+  { await p.click('.modes [data-mode=electrical]'); await tab('diagrams'); await p.waitForTimeout(300);
+    await p.click('.modes [data-mode=systems]'); await tab('refs'); await p.waitForTimeout(300);
     const r = await p.evaluate(() => { const all = [...document.querySelectorAll('.ifo')], I = window.CMS.ui.info;
       const tbl = document.createElement('table'); tbl.innerHTML = '<thead><tr><th>A</th><th>B</th></tr></thead><tbody>' + Array.from({ length: 45 }, (_, i) => `<tr><td>${i}</td><td>x</td></tr>`).join('') + '</tbody>';
       const t = window.CMS.sketch.tableSvgs(tbl), tr = window.CMS.reference.trouble;
@@ -114,7 +115,7 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Table to sketch: 45 rows in blocks of 30', r.blocks, 2, 0); ok('Table to sketch: body rows', r.rows, 45, 0);
     ok('Fault guides loaded', +(r.guides >= 80), 1, 0); ok('Fault guides with step-by-step flows', +(r.flows >= 25), 1, 0); ok('Flow steps: question → yes action', r.badFlow, 0, 0); ok('Flow ⓘ keys defined', r.badKey, 0, 0); }
   // CNC diagrams: drawn live from the inputs, every marker explained, typing keeps focus while they redraw
-  { await p.click('.modes [data-mode=mechanical]'); await p.locator('button[data-view=cnc]').click(); await p.waitForTimeout(200);
+  { await p.click('.modes [data-mode=mechanical]'); await tab('cnc'); await p.waitForTimeout(200);
     const mill = p.locator('#view-cnc .card', { hasText: 'end mill speeds and feeds' }).first(), box = mill.locator('label.field', { hasText: 'Radial width ae' }).locator('input');
     const phi = () => mill.locator('.cnc-fig text', { hasText: 'φ' }).first().textContent();
     const before = await phi(); await box.focus(); await p.keyboard.press('End'); await p.keyboard.press('Backspace'); await p.keyboard.press('5'); await p.waitForTimeout(100);
@@ -124,7 +125,7 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Keeps focus while typing: milling ae', +(await box.evaluate(i => document.activeElement === i)), 1, 0);
     await p.keyboard.press('Backspace'); await p.keyboard.press('3'); }
   // Energy: hand checks of the wind, hydro and solar models, scale presets, every marker explained
-  { await p.click('.modes [data-mode=energy]'); await p.locator('button[data-view=wind]').click(); await p.waitForTimeout(200);
+  { await p.click('.modes [data-mode=energy]'); await tab('wind'); await p.waitForTimeout(200);
     const r = await p.evaluate(() => { const E = window.CMS.energy;
       const w = E.windCalc({ z0: 0.03, v: 8, hub: 10, zref: 10, alt: 0, tC: 15, D: 10, cp: 0.4, rated: 1e9, vin: 0, vout: 99, k: 2, loss: 0, n: 1, tsr: 7 });
       const h = E.hydroCalc({ Q: 100, d: 400, L: 50, H: 50, pipe: 'hdpe', K: 0, turb: 'pelton', gen: 90, run: 100 });
@@ -138,7 +139,7 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Scale preset loads utility rotor (m)', +(await card.locator('label.field', { hasText: 'Rotor diameter' }).locator('input').inputValue()), 150, 0);
     await card.locator('.chip', { hasText: 'Farm' }).click(); }
   // Radiation: Wien, Planck, free-space loss and colour by hand; every marker explained on every tab
-  { await p.click('.modes [data-mode=radiation]'); await p.locator('button[data-view=spectrum]').click(); await p.waitForTimeout(200);
+  { await p.click('.modes [data-mode=radiation]'); await tab('spectrum'); await p.waitForTimeout(200);
     const r = await p.evaluate(() => { const R = window.CMS.radiation, h = 6.62607015e-34, c = 299792458, k = 1.380649e-23, l = 500e-9, T = 5778;
       const v = [...document.querySelectorAll('#view-spectrum .ifo, #view-light .ifo, #view-infrared .ifo, #view-uv .ifo, #view-gamma .ifo, #view-radio .ifo')];
       return { w: R.wien(T) * 1e6, pl: R.planck(l, T), plRef: 2 * h * c * c / l ** 5 / (Math.exp(h * c / (l * k * T)) - 1), f: R.fspl(1, 2400), k1: R.kRGB(6600), k2: R.kRGB(1900), n: v.length, miss: v.filter(g => !window.CMS.ui.info[g.dataset.k]).length, refs: document.querySelectorAll('#view-refr .card').length, g0: R.doseRate('co60', 1, 1, 'none', 0).r, g1: R.doseRate('co60', 1, 1, 'lead', 12).r, g2: R.doseRate('ir192', 100, 2, 'lead', 0).r }; });
@@ -147,7 +148,7 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Radiation ⓘ markers explained', r.miss, 0, 0); ok('Radiation ⓘ markers', +(r.n >= 30), 1, 0); ok('Radiation reference cards', +(r.refs >= 5), 1, 0);
     ok('Gamma: Co-60 1 GBq at 1 m (µSv/h)', r.g0, 351, 1e-9); ok('Gamma: one half-value layer halves it', r.g1, 175.5, 1e-9); ok('Gamma: inverse square, Ir-192 100 GBq at 2 m', r.g2, 0.13 * 100 / 4 * 1000, 1e-9); }
   // Thermal: wall U, ε-NTU, dew point, steam, adiabatic and Otto by hand; every marker explained
-  { await p.click('.modes [data-mode=heat]'); await p.locator('button[data-view=cond]').click(); await p.waitForTimeout(200);
+  { await p.click('.modes [data-mode=heat]'); await tab('cond'); await p.waitForTimeout(200);
     const r = await p.evaluate(() => { const H = window.CMS.heat, v = [...document.querySelectorAll('#view-cond .ifo, #view-conv .ifo, #view-hx .ifo, #view-thermo .ifo, #view-psy .ifo, #view-trans .ifo')];
       const w = H.wallCalc({ geo: 'flat', m1: 'alu', t1: 20, m2: 'none', t2: 0, m3: 'none', t3: 0, m4: 'none', t4: 0, Ti: 30, To: 10, hi: 10, ho: 10, A: 1, d: 50 });
       const g = H.gasProc({ gas: 'air', proc: 'adiab', p1: 1, T1: 20, V1: 1, r: 8, n: 1.3 }), o = H.cycCalc({ cyc: 'otto', T1: 25, p1: 1, r: 10, Tmax: 2000 });
@@ -159,7 +160,7 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Thermal: adiabatic compression 8:1 from 20 °C (K)', r.T2, 293.15 * 8 ** 0.4, 1e-9); ok('Thermal: Otto efficiency at r = 10', r.oe, 1 - 1 / 10 ** 0.4, 1e-6);
     ok('Thermal ⓘ markers explained', r.miss, 0, 0); ok('Thermal ⓘ markers', +(r.n >= 40), 1, 0); ok('Thermal reference cards', +(r.refs >= 5), 1, 0); }
   // Buckling: Euler, Johnson, plate k, shell knockdown and long-cylinder collapse by hand; every marker explained
-  { await p.click('.modes [data-mode=mechanical]'); await p.locator('button[data-view=buck]').click(); await p.waitForTimeout(200);
+  { await p.click('.modes [data-mode=mechanical]'); await tab('buck'); await p.waitForTimeout(200);
     const r = await p.evaluate(() => { const B = window.CMS.buckling, v = [...document.querySelectorAll('#view-buck .ifo')], col = { shape: 'round', d: 20, E: 200, sy: 250, ends: 'pp', kb: 'theory', P: 5, e: 0 };
       return { n: v.length, miss: v.filter(x => !window.CMS.ui.info[x.dataset.k]).length, eu: B.colCalc({ ...col, L: 1000 }), jo: B.colCalc({ ...col, L: 200 }),
         k1: B.kPlate('ss', 'comp', 1), k2: B.kPlate('ss', 'shear', 1), k3: B.kPlate('ss', 'comp', 2.5), kd: B.cylCalc({ load: 'axial', D: 200, t: 1, E: 200, nu: 0.3, sy: 250, F: 10 }).gam,
@@ -171,7 +172,7 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Buckling: long cylinder collapse 2E/(1−ν²)·(t/D)³ (MPa)', r.pl.pcr, 2 * 200000 / 0.91 * 0.005 ** 3, 1e-9); ok('Buckling: 20 m is longer than the critical length', +r.pl.long, 1, 0);
     ok('Buckling ⓘ markers explained', r.miss, 0, 0); ok('Buckling ⓘ markers', +(r.n >= 12), 1, 0); }
   // Fastener shear: bolt shear in shank and thread, bearing with end distance, net section, eccentric group, shear–tension interaction
-  { await p.click('.modes [data-mode=mechanical]'); await p.locator('button[data-view=fshear]').click(); await p.waitForTimeout(200);
+  { await p.click('.modes [data-mode=mechanical]'); await tab('fshear'); await p.waitForTimeout(200);
     const r = await p.evaluate(() => { const S = window.CMS.fshear, v = [...document.querySelectorAll('#view-fshear .ifo')];
       const j = { ft: 'b88', d: 12, planes: 1, thr: 'no', n: 1, t1: 8, t2: 10, fu: 410, e1: 30, p1: 40, w: 60, F: 20 };
       const a = S.jointCalc(j), b = S.jointCalc({ ...j, thr: 'yes' }), c = S.jointCalc({ ...j, ft: 'b109', thr: 'yes', planes: 2 }), d = S.jointCalc({ ...j, e1: 16.8 });
@@ -186,8 +187,30 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Fastener shear: eccentric 2 × 2 group, worst bolt (N)', r.g.Rmax, Math.hypot(30000 * 200 * 40 / 12800, 7500 + 30000 * 200 * 40 / 12800), 1e-9); ok('Fastener shear: central load shares equally', r.g0.Rmax, 10000, 1e-9);
     ok('Fastener shear: EN interaction Fv/FvRd + Ft/(1.4 FtRd)', r.it.u, 20000 / (0.6 * 800 * Math.PI / 4 * 144 / 1.25) + 15000 / (1.4 * 0.9 * 800 * Math.PI / 4 * (12 - 0.9382 * 1.75) ** 2 / 1.25), 1e-9);
     ok('Fastener shear ⓘ markers explained', r.miss, 0, 0); ok('Fastener shear ⓘ markers', +(r.n >= 9), 1, 0); }
+  // Tab groups: Structures and Joints open a strip of sub-tabs; the group tab remembers the last one
+  { await p.click('.modes [data-mode=mechanical]'); await p.click('.tabs button[data-group=gstruct]'); await p.waitForTimeout(150);
+    const sub = await p.evaluate(() => [...document.querySelectorAll('.subnav button')].map(b => b.dataset.sv));
+    ok('Structures group has its sub-tabs', +(['struct', 'buck', 'fatigue', 'shaft'].every(v => sub.includes(v))), 1, 0);
+    await p.click('.subnav button[data-sv=fatigue]'); await p.waitForTimeout(150); await p.click('.tabs button[data-group=gjoints]'); await p.waitForTimeout(150);
+    ok('Joints group opens its first sub-tab', +(await p.evaluate(() => !document.querySelector('#view-fshear').hidden)), 1, 0);
+    await p.click('.tabs button[data-group=gstruct]'); await p.waitForTimeout(150);
+    ok('Group tab returns to the last sub-tab', +(await p.evaluate(() => !document.querySelector('#view-fatigue').hidden && document.querySelector('.tabs button[data-group=gstruct]').getAttribute('aria-selected') === 'true')), 1, 0);
+    ok('Sub-tabs hidden from the tab bar', await p.evaluate(() => [...document.querySelectorAll('.tabs button[data-sub]')].filter(b => !b.hidden).length), 0, 0); }
+  // Fatigue and shafts: Kt, notch sensitivity, Marin endurance, Goodman, DE-Goodman shaft and key pressure by hand
+  { await tab('fatigue'); await p.waitForTimeout(200);
+    const r = await p.evaluate(() => { const F = window.CMS.fatigue, v = [...document.querySelectorAll('#view-fatigue .ifo, #view-shaft .ifo')];
+      const m = { fam: 'steel', su: 1000, sy: 750, surf: 'machined', rel: 90, size: 30, load: 'bend' };
+      return { n: v.length, miss: v.filter(x => !window.CMS.ui.info[x.dataset.k]).length, kts: F.shoulderKt(36, 30, 1.5, 'bend').kt, kth: F.ktCalc({ geo: 'hole', W: 40, hd: 10 }).kt, q: F.qOf('steel', 1000, 1.5, 'bend'),
+        se: F.endurance(m, 30, 'bend').Se, g: F.fatCalc({ ...m, smax: 300, smin: 100 }, 1), sh: F.shaftCalc({ fam: 'steel', su: 1000, sy: 750, surf: 'machined', rel: 90, d: 35, M: 250, T: 400, Ta: 0, kf: 1.7, kfs: 1.5 }), key: F.keyCalc({ d: 35, T: 400, l: 65, form: 'A', pa: 150 }) }; });
+    const se = 500 * 4.51 * 1000 ** -0.265 * 1.24 * 30 ** -0.107 * 0.897, se35 = 500 * 4.51 * 1000 ** -0.265 * 1.24 * 35 ** -0.107 * 0.897;
+    ok('Fatigue: shoulder fillet D/d 1.2, r/d 0.05, bending (Peterson ≈ 1.96)', r.kts, 1.96, 0.01); ok('Fatigue: hole d/W 0.25, Kt = 2 + 0.75³', r.kth, 2 + 0.75 ** 3, 1e-9);
+    ok('Fatigue: Peterson q for Su 1,000 MPa, r 1.5 mm', r.q, 1 / (1 + 0.0254 * (2070 / 1000) ** 1.8 / 1.5), 1e-9); ok('Fatigue: Marin endurance, machined, 30 mm, 90%', r.se, se, 1e-9);
+    ok('Fatigue: Goodman factor, σa 100, σm 200', r.g.good, 1 / (100 / se + 200 / 1000), 1e-9);
+    ok('Shaft: DE-Goodman factor, d 35, M 250, T 400 N·m', r.sh.nf, 1 / (16 / (Math.PI * 35 ** 3) * (2 * 1.7 * 250000 / se35 + Math.sqrt(3) * 1.5 * 400000 / 1000)), 1e-9);
+    ok('Shaft: key 10 × 8 side pressure (MPa)', r.key.p, 2 * 400000 / 35 / (3 * 55), 1e-9);
+    ok('Fatigue and shaft ⓘ markers explained', r.miss, 0, 0); ok('Fatigue and shaft ⓘ markers', +(r.n >= 10), 1, 0); }
   // Figures: the Sketch and enlarge buttons sit in their own strip above the figure; enlarge opens and closes; ⓘ pop-up never covers its marker
-  { await p.click('.modes [data-mode=heat]'); await p.locator('button[data-view=hx]').click(); await p.waitForTimeout(250);
+  { await p.click('.modes [data-mode=heat]'); await tab('hx'); await p.waitForTimeout(250);
     const r = await p.evaluate(() => { const w = document.querySelector('#view-hx .chart-wrap.has-sk'), s = w.querySelector('svg').getBoundingClientRect(), b = [...w.querySelectorAll('.sk-copy, .sk-zoom')].map(x => x.getBoundingClientRect());
       return { n: b.length, clear: b.every(x => x.bottom <= s.top + 1) }; });
     ok('Figure buttons present', r.n, 2, 0); ok('Figure buttons clear of the figure', +r.clear, 1, 0);
@@ -198,7 +221,7 @@ const ROOT = path.resolve(__dirname, '..');
     ok('ⓘ pop-up clear of its marker', await p.evaluate(() => { const a = document.querySelector('.ifo.on circle:not(.ifo-hit)').getBoundingClientRect(), c = document.querySelector('.ifo-pop').getBoundingClientRect(); return +(a.right < c.left || a.left > c.right || a.bottom < c.top || a.top > c.bottom); }), 1, 0);
     await p.keyboard.press('Escape'); }
   // System diagrams: all vehicles drawn, markers explained, detailed view lists numbered connections
-  { await p.click('.modes [data-mode=systems]'); await p.locator('button[data-view=sdia]').click(); await p.waitForTimeout(200);
+  { await p.click('.modes [data-mode=systems]'); await tab('sdia'); await p.waitForTimeout(200);
     const v = p.locator('#view-sdia'), rows = () => v.locator('tbody tr').count(), before = await rows();
     await v.locator('.chip', { hasText: 'Detailed' }).first().click(); await p.waitForTimeout(150);
     const after = await rows(), r = await p.evaluate(() => { const all = [...document.querySelectorAll('#view-sdia .ifo')]; return { n: all.length, miss: all.filter(g => !window.CMS.ui.info[g.dataset.k]).length, marks: document.querySelectorAll('#view-sdia .cnc-fig circle').length }; });

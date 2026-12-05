@@ -1803,6 +1803,61 @@
      "fsinter"
     ]
    ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Structures",
+   "problem": "Shaft or part cracked or broken by fatigue",
+   "causes": [
+    "sharp fillet, keyseat, groove or cross hole at a highly stressed place",
+    "bending moment higher than designed (misalignment, overhung load, belt over-tensioned)",
+    "rough surface, corrosion pits or machining marks",
+    "running near the critical speed, or unbalance",
+    "fretting under a loose hub or bearing",
+    "reversing or shock torque not allowed for",
+    "wrong material or heat treatment"
+   ],
+   "fixes": [
+    "increase the radius, use a sled-runner keyseat, add a relief groove",
+    "realign; support overhung loads; set belt tension to the maker's value",
+    "grind or polish; protect from corrosion; shot peen",
+    "change the speed, stiffen the shaft or balance the rotor",
+    "use an interference fit or clamp the hub; check bearing fits",
+    "redesign for the alternating torque; add a coupling that absorbs shock",
+    "check certificates and hardness"
+   ],
+   "flow": [
+    [
+     "Does the fracture face show beach marks and a small smooth zone with a rough final break?",
+     "Fatigue: find the origin at the edge of the smooth zone and check the notch there",
+     "ftpeak"
+    ],
+    [
+     "Did it start at a shoulder, keyseat or groove?",
+     "Stress concentration: increase the radius or move the feature to a lower moment",
+     "ftfillet"
+    ],
+    [
+     "Is the shaft misaligned or carrying more side load than designed?",
+     "Bending overload: realign and recheck the moment",
+     "shmom"
+    ],
+    [
+     "Is there fretting (rust-red powder) under a hub or bearing?",
+     "Fretting fatigue: tighten the fit or clamp the hub",
+     "shstep"
+    ],
+    [
+     "Did vibration rise at a particular speed?",
+     "Near the critical speed: change speed, stiffen or balance",
+     "shcrit"
+    ],
+    [
+     "Is the key or keyway rolled or burred?",
+     "Key overload or reversing torque: lengthen the key or use a spline",
+     "shkey"
+    ]
+   ]
   }
  ],
  "flows": {

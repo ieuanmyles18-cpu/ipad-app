@@ -15,10 +15,10 @@ const ALL = process.argv.includes('--presets'), ONLY = process.argv.slice(2).fin
   for (const m of modes) {
     if (ONLY && !ONLY.split(',').includes(m)) continue;
     await p.click(`.modes [data-mode=${m}]`); await p.waitForTimeout(300);
-    const views = await p.evaluate(m => [...document.querySelectorAll(`button[role=tab][data-mode=${m}]`)].map(b => b.dataset.view), m);
+    const views = await p.evaluate(m => [...document.querySelectorAll(`button[role=tab][data-mode=${m}]:not([data-group])`)].map(b => b.dataset.view), m);
     for (const v of views) {
       if (/^gl/.test(v)) continue;
-      await p.locator(`button[role=tab][data-view=${v}]`).click(); await p.waitForTimeout(400);
+      await p.evaluate(v => document.querySelector(`.tabs button[data-view="${v}"]`).click(), v); await p.waitForTimeout(400);
       const check = () => p.evaluate(v => {
         const out = [], sec = document.querySelector('#view-' + v);
         const R = e => e.getBoundingClientRect();
@@ -56,7 +56,7 @@ const ALL = process.argv.includes('--presets'), ONLY = process.argv.slice(2).fin
       const rep = await check();
       if (ALL) { const chips = p.locator(`#view-${v} .card .chip`), nc = await chips.count();
         for (let c = 0; c < nc; c++) { const ch = chips.nth(c); if (!(await ch.isVisible())) continue; const lab = (await ch.innerText()).slice(0, 24); await ch.click(); await p.waitForTimeout(120);
-          if (await p.evaluate(v => document.querySelector('#view-' + v).hidden, v)) { await p.click(`.modes [data-mode=${m}]`); await p.waitForTimeout(150); await p.locator(`button[role=tab][data-view=${v}]`).click(); await p.waitForTimeout(150); continue; } // a link chip jumped to another tab
+          if (await p.evaluate(v => document.querySelector('#view-' + v).hidden, v)) { await p.click(`.modes [data-mode=${m}]`); await p.waitForTimeout(150); await p.evaluate(v => document.querySelector(`.tabs button[data-view="${v}"]`).click(), v); await p.waitForTimeout(150); continue; } // a link chip jumped to another tab
           for (const x of await check()) if (!rep.includes(x)) rep.push(`[${lab}] ${x}`); } }
       if (rep.length) { console.log(`== ${m}/${v} (${rep.length})`); rep.forEach(x => console.log('  ' + x)); total += rep.length; }
     }

@@ -311,6 +311,20 @@ mechanical | Fasteners | Net section in tension | Nu,Rd = 0.9·(w − n·d0)·t�
 mechanical | Fasteners | Eccentric fastener group (elastic) | R = √((P/n + M·x/Σr²)² + (M·y/Σr²)²), M = P·e | x, y from the group centre, Σr² = Σ(x² + y²) | worst fastener furthest from the centre
 mechanical | Fasteners | Shear and tension interaction (EN 1993-1-8) | Fv,Ed/Fv,Rd + Ft,Ed/(1.4·Ft,Rd) ≤ 1 | Ft,Rd = 0.9·fub·As / γM2 (0.63 countersunk) | elliptical (Fv/Fvu)² + (Ft/Ftu)² ≤ 1 elsewhere
 mechanical | Fasteners | Long joint reduction | βLf = 1 − (Lj − 15d) / (200d), 0.75 to 1 | Lj distance between end fasteners | for Lj > 15d
+mechanical | Fatigue | Fatigue notch factor | Kf = 1 + q·(Kt − 1), q = 1 / (1 + a/r) | a Peterson constant (steel 0.0254·(2070/Su)^1.8 mm), r notch radius | q ≤ 1
+mechanical | Fatigue | Plate with a hole in tension (Heywood) | Kt = 2 + (1 − d/W)³ | on the net section F / ((W − d)·t) | d hole, W width
+mechanical | Fatigue | Elliptical hole | Kt = 1 + 2a/b | a half-width across the load, b along it | cracks: b → 0
+mechanical | Fatigue | Endurance limit (Marin) | Se = ka·kb·kc·ke·Se′, Se′ ≈ 0.5·Su (steel, Su ≤ 1,400 MPa) | ka surface, kb size, kc load (axial 0.85), ke reliability | aluminium: 0.4·Su at 5 × 10⁸
+mechanical | Fatigue | Surface factor | ka = a·Su^b | ground 1.58, −0.085; machined 4.51, −0.265; hot-rolled 57.7, −0.718; forged 272, −0.995 | Su in MPa
+mechanical | Fatigue | Size factor (bending, torsion) | kb = 1.24·d^−0.107 (2.8–51 mm), 1.51·d^−0.157 (51–254 mm) | d diameter in mm | axial kb = 1
+mechanical | Fatigue | Goodman criterion | σa/Se + σm/Su = 1/n | σa alternating, σm mean stress | Soderberg uses Sy in place of Su
+mechanical | Fatigue | Gerber criterion | n·σa/Se + (n·σm/Su)² = 1 | | fits ductile steel tests
+mechanical | Fatigue | S–N line (Basquin) | σa = a·N^b, through f·Su at 10³ and Se at 10⁶ | f ≈ 0.9 (Su ≤ 490 MPa) | N = (σa/a)^(1/b)
+mechanical | Fatigue | Miner's rule | D = Σ nᵢ / Nᵢ | nᵢ cycles applied at level i, Nᵢ cycles to failure | failure near D = 1
+mechanical | Shafts & bearings | Shaft diameter (DE-Goodman) | 1/n = 16/(πd³)·[√(4(Kf·Ma)² + 3(Kfs·Ta)²)/Se + √(4(Kf·Mm)² + 3(Kfs·Tm)²)/Su] | rotating bending fully alternating | Shigley
+mechanical | Shafts & bearings | Critical speed of a shaft | ω = (π/L)²·√(EI/(ρA)); mass at mid-span ω = √(48EI/(mL³)) | combine by Dunkerley 1/ω² = Σ 1/ωᵢ² | keep running under 0.7 × critical
+mechanical | Shafts & bearings | Parallel key side pressure | p = 2T / (d·(h − t1)·l) | t1 keyway depth in the shaft, l bearing length | steel hub about 100–150 MPa
+mechanical | Shafts & bearings | Bearing rating life | L10 = (C/P)^p million rev, p = 3 ball, 10/3 roller | L10h = L10·10⁶ / (60·n) | P = X·Fr + Y·Fa
 '''
 F = []
 for ln in SRC.strip().splitlines():

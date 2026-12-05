@@ -61,10 +61,20 @@ document.addEventListener('scroll', hideTip, { passive: true });
 
 // ---------- tabs ----------
 const tabs = document.querySelectorAll('.tabs button');
-const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate', 'refc', 'glc'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'buck', 'fshear', 'units', 'cnc', 'refm', 'glm'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams', 'refe', 'gle'], aero: ['shapes', 'atmos', 'thrust', 'perf', 'refa', 'gla'], systems: ['batt', 'motors', 'fuel', 'hybrid', 'ebudget', 'mass', 'mission', 'sdia', 'refs', 'gls'], energy: ['wind', 'hydro', 'solar', 'store', 'payback', 'refn', 'gln'], radiation: ['spectrum', 'light', 'infrared', 'uv', 'gamma', 'radio', 'refr', 'glr'], heat: ['cond', 'conv', 'hx', 'thermo', 'psy', 'trans', 'reft', 'glt'] };
+const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate', 'refc', 'glc'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'buck', 'fatigue', 'shaft', 'fshear', 'units', 'cnc', 'refm', 'glm'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams', 'refe', 'gle'], aero: ['shapes', 'atmos', 'thrust', 'perf', 'refa', 'gla'], systems: ['batt', 'motors', 'fuel', 'hybrid', 'ebudget', 'mass', 'mission', 'sdia', 'refs', 'gls'], energy: ['wind', 'hydro', 'solar', 'store', 'payback', 'refn', 'gln'], radiation: ['spectrum', 'light', 'infrared', 'uv', 'gamma', 'radio', 'refr', 'glr'], heat: ['cond', 'conv', 'hx', 'thermo', 'psy', 'trans', 'reft', 'glt'] };
 let mode = MODES[store.get('mode')] ? store.get('mode') : 'composite';
+// tab groups: one tab in the bar opens a strip of sub-tabs (each still its own view, so search, favourites and swipe work as before)
+const GROUPS = { gstruct: ['Structures', [['struct', 'Beams & bonded joints'], ['buck', 'Buckling'], ['fatigue', 'Fatigue'], ['shaft', 'Shafts & bearings']]], gjoints: ['Joints', [['fshear', 'Fastener shear']]] };
+const GROUP_OF = {}; for (const [g, [, list]] of Object.entries(GROUPS)) for (const [v] of list) GROUP_OF[v] = g;
+const subnav = el('div', { class: 'seg subnav', role: 'tablist', hidden: true }); $('main').prepend(subnav);
+function showSub(v) {
+  const g = GROUP_OF[v]; subnav.hidden = !g; if (!g) return;
+  store.set('sub.' + g, v);
+  subnav.replaceChildren(...GROUPS[g][1].map(([k, t]) => el('button', { type: 'button', 'data-sv': k, 'aria-pressed': String(k === v), text: t, onclick: () => { if (k !== store.get('view.' + mode)) { setView(k); fadeView(k); } } })));
+}
 function setView(v) {
-  tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+  tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v || (!!b.dataset.group && GROUP_OF[v] === b.dataset.group))));
+  showSub(v);
   document.querySelectorAll('.view').forEach(s => { s.hidden = s.dataset.view !== v; });
   store.set('view.' + mode, v);
   hideTip();
@@ -74,19 +84,19 @@ function setView(v) {
 function setMode(m) {
   mode = m; store.set('mode', m);
   document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
-  tabs.forEach(b => { b.hidden = b.dataset.mode !== m; });
+  tabs.forEach(b => { b.hidden = b.dataset.mode !== m || !!b.dataset.sub; });
   const v = store.get('view.' + m);
   setView(MODES[m].includes(v) ? v : MODES[m][0]);
 }
 const SHORT = { adhesives: 'Adhesive', plies: 'Plies', catalog: 'Prepregs', tooling: 'Tooling', process: 'Cure', laminate: 'Laminate', refc: 'Ref', glc: 'Glossary',
-  fasteners: 'Bolts', materials: 'Material', toolkit: 'Toolkit', struct: 'Beams', buck: 'Buckling', fshear: 'Shear', units: 'Units', cnc: 'CNC', refm: 'Ref', glm: 'Glossary',
+  fasteners: 'Bolts', materials: 'Material', toolkit: 'Toolkit', gstruct: 'Struct.', gjoints: 'Joints', units: 'Units', cnc: 'CNC', refm: 'Ref', glm: 'Glossary',
   ebasics: 'Basics', heaters: 'Heaters', cables: 'Cable', power: 'Power', sensors: 'Sensors', diagrams: 'Diagrams', refe: 'Ref', gle: 'Glossary',
   atmos: 'Air', wing: 'Wing', shapes: 'Wing', thrust: 'Thrust', perf: 'Perf.', refa: 'Ref', gla: 'Glossary',
   batt: 'Battery', motors: 'Motor', fuel: 'Fuel', hybrid: 'Hybrid', ebudget: 'Power', mass: 'Mass', mission: 'Mission', sdia: 'Diagrams', refs: 'Ref', gls: 'Glossary',
   wind: 'Wind', hydro: 'Hydro', solar: 'Solar', store: 'Storage', payback: 'Payback', refn: 'Ref', gln: 'Glossary',
   spectrum: 'Spectrum', light: 'Light', infrared: 'IR', uv: 'UV', gamma: 'Gamma', radio: 'Radio', refr: 'Ref', glr: 'Glossary',
   cond: 'Conduction', conv: 'Convection', hx: 'Exchangers', thermo: 'Thermo', psy: 'Air & steam', trans: 'Warm-up', reft: 'Ref', glt: 'Glossary' };
-tabs.forEach(b => { b.title = b.textContent; if (SHORT[b.dataset.view] && SHORT[b.dataset.view] !== b.textContent) b.dataset.short = SHORT[b.dataset.view]; b.addEventListener('click', () => { const was = store.get('view.' + mode); setView(b.dataset.view); if (was !== b.dataset.view) fadeView(b.dataset.view); }); });
+tabs.forEach(b => { b.title = b.textContent; if (SHORT[b.dataset.view] && SHORT[b.dataset.view] !== b.textContent) b.dataset.short = SHORT[b.dataset.view]; b.addEventListener('click', () => { const was = store.get('view.' + mode), g = b.dataset.group, last = g && store.get('sub.' + g), to = g ? (GROUP_OF[last] === g ? last : GROUPS[g][1][0][0]) : b.dataset.view; setView(to); if (was !== to) fadeView(to); }); });
 const MSHORT = { composite: 'Comp.', mechanical: 'Mech.', electrical: 'Elec.', aero: 'Aero', systems: 'Sys.', energy: 'Energy', radiation: 'Rad.', heat: 'Therm.' };
 document.querySelectorAll('.modes button').forEach(b => { b.title = b.textContent; b.dataset.short = MSHORT[b.dataset.mode]; });
 const fadeView = v => { const s = $('#view-' + v); if (!s) return; s.classList.remove('fade-in', 'swipe-l', 'swipe-r'); void s.offsetWidth; s.classList.add('fade-in'); };

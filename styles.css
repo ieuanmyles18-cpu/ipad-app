@@ -217,6 +217,10 @@ button.addcustom { width: 100%; min-height: 44px; margin-top: 4px; border-style:
 /* toolkit */
 .tk-head .card-head { margin-bottom: 0; }
 .tk-nav { flex-wrap: wrap; }
+.subnav { flex-wrap: wrap; margin: 0 0 12px; }
+.subnav[hidden] { display: none; }
+.subnav button { font-size: 14px; }
+@media (max-width: 700px) { .subnav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px 10px; padding: 0 14px; } .subnav::-webkit-scrollbar { display: none; } .subnav button { white-space: nowrap; font-size: 13px; min-height: 34px; padding: 6px 10px; flex: none; } }
 .tk-body { display: grid; gap: 16px; }
 .tk-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .tk-controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
