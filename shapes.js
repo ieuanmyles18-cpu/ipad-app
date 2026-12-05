@@ -225,7 +225,7 @@ function designerCard() {
   const { type: _t, ...rest } = I; Object.keys(I).forEach(k => k in rest || delete I[k]);
   return card('Wing layout designer', 'your wing for all the calculations: pick shapes in the gallery above, size it here', controls(field('Span (m)', I.b), field('Root chord (m)', I.cr), field('Taper ratio', I.lam), field('Leading-edge sweep (°)', I.sw, 'negative = forward'), field('Aerofoil', I.af), field('Washout (°)', I.twist, 'tip nose-down twist'), ),
     top, el('div', { class: 'legend th-legend' }, el('span', {}, el('i', { class: 'swatch', style: 'border-color:#5fd38d' }), 'mean aerodynamic chord'), el('span', {}, el('i', { class: 'swatch dot' }), '25% MAC: typical CG / aerodynamic centre'), el('span', {}, el('i', { class: 'swatch', style: 'border-color:#fbb315;border-top-style:dashed' }), 'quarter-chord line')), front, out,
-    note('One wing for the whole app: lift and drag, the lift curve, stall, V–n and climb use it when "Use my wing" is ticked; Systems › Mass & balance can take its MAC. Effective dihedral rules of thumb: a high wing adds about 1–2°, a low wing removes 2–3°, and every 10° of leading-edge sweep adds about 1°. Light aircraft aim for roughly 3–7° effective. Area, MAC and sweep are integrated from the drawn planform.'));
+    note('One wing for the whole app: lift and drag, the lift curve, stall, V–n and climb always use it; Systems › Mass & balance can take its MAC. Effective dihedral rules of thumb: a high wing adds about 1–2°, a low wing removes 2–3°, and every 10° of leading-edge sweep adds about 1°. Light aircraft aim for roughly 3–7° effective. Area, MAC and sweep are integrated from the drawn planform.'));
 }
 
 // ---------- gallery ----------

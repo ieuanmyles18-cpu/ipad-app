@@ -128,16 +128,16 @@ function pitotCard() {
 }
 
 // ===================== Wings, lift & drag =====================
-// "Use my wing": fill wing-dependent inputs from the shared wing (Shapes & layout / Your wing) and follow its changes
+// wing-dependent inputs always come from your wing (the wing layout designer) and follow its changes
 function linkWing(key, st, I, map, render) {
   const W = window.CMS.wing; if (!W) return null;
-  if (st.link === undefined) st.link = true;
-  const cb = el('input', { type: 'checkbox', checked: st.link ? true : null });
-  const apply = () => { const w = W.calc(); for (const [k, f] of Object.entries(map)) { if (st.link) { st[k] = +(+f(w)).toPrecision(4); I[k].value = st[k]; } I[k].disabled = !!st.link; } };
-  cb.addEventListener('change', () => { st.link = cb.checked; apply(); window.CMS.store.set(key, st); render(); });
-  W.on(() => { if (st.link) { apply(); window.CMS.store.set(key, st); render(); } });
+  st.link = true;
+  const hint = el('span', { class: 'hint' });
+  const apply = () => { const w = W.calc(); for (const [k, f] of Object.entries(map)) { st[k] = +(+f(w)).toPrecision(4); I[k].value = st[k]; I[k].disabled = true; I[k].title = 'From your wing: change it in the wing layout designer'; }
+    hint.textContent = `${W.TYPES[W.get().type]?.name || ''} · ${+(+w.b).toPrecision(3)} m span · ${w.tail.name.toLowerCase()}`; };
+  W.on(() => { apply(); window.CMS.store.set(key, st); render(); });
   apply();
-  return el('label', { class: 'field wl-link' }, el('span', { class: 'wl-row' }, cb, 'Use my wing'), el('span', { class: 'hint', text: 'from the wing layout designer' }));
+  return el('div', { class: 'field wl-link' }, el('button', { class: 'wl-row', type: 'button', title: 'Change your wing in the wing layout designer', text: '✓ Your wing', onclick: () => { document.querySelector('button[data-view=shapes]')?.click(); requestAnimationFrame(() => document.querySelector('#view-shapes .sh-designer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); } }), hint);
 }
 function liftDragCard() {
   const st = state('aero.ld', { m: 750, S: 11, AR: 9.2, e: '', cd0: 0.028, v: 55, u: 'ms', alt: 0, au: 'm', dT: 0 });

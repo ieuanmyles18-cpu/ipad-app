@@ -46,11 +46,12 @@ const ROOT = path.resolve(__dirname, '..');
   ok('Stall 750 kg on my wing (kt)', await tileVal('perf', 'Stall, clean'), Math.sqrt(2 * 750 * 9.80665 / (1.225 * wg.S * wg.CLt)) / 0.514444, 3e-3);
   ok('Trimmed CLmax = wing CLmax × 0.95 (conventional tail)', wg.CLt, wg.CL * 0.95, 1e-6);
   ok('Linked wing CLmax = 0.9 × 1.6 × cos Λ¼', wg.CL, 0.9 * 1.6 * Math.cos(Math.atan(Math.tan(3 * Math.PI / 180) - (1 - 0.45) / (9.195 * (1 + 0.45))) ), 1e-2);
-  // unlink, change area: stall follows the typed value
-  const stallCard = p.locator('#view-perf .card', { hasText: 'Stall, take-off' });
-  await stallCard.locator('.wl-link input').uncheck(); await stallCard.locator('label.field', { hasText: 'Wing area' }).locator('input').fill('11');
-  await stallCard.locator('label.field', { hasText: 'CLmax clean' }).locator('input').fill('1.4');
-  ok('Stall 750 kg, 11 m², CLmax 1.4 (kt)', await tileVal('perf', 'Stall, clean'), 54.29, 2e-3);
+  // the cards always follow the wing: an 11 m × 1 m rectangular wing gives 11 m²
+  const w2 = await p.evaluate(() => { window.CMS.wing.set({ type: 'rect', b: 11, cr: 1 }); const w = window.CMS.wing.calc(); return { S: w.S, CLt: w.CLtrim }; }); await p.waitForTimeout(100);
+  ok('Rectangular 11 m × 1 m wing area (m²)', w2.S, 11, 1e-6);
+  ok('Stall follows the wing (kt)', await tileVal('perf', 'Stall, clean'), Math.sqrt(2 * 750 * 9.80665 / (1.225 * 11 * w2.CLt)) / 0.514444, 3e-3);
+  ok('Wing boxes are locked', await p.locator('#view-perf .card', { hasText: 'Stall, take-off' }).locator('label.field', { hasText: 'Wing area' }).locator('input').isDisabled() ? 1 : 0, 1);
+  await p.evaluate(() => window.CMS.wing.set({ type: 'taper', b: 10, cr: 1.5, lam: 0.45, sw: 3 }));
   ok('Turn radius 100 kt, 30° (m)', await tileVal('perf', 'Turn radius'), 467.1, 2e-3);
   // tail and tip fudge factors through the shared wing: winglets raise e by 7%, a V-tail scales CD0 by 0.97 (with winglets ×1.01)
   { const r = await p.evaluate(() => { const W = window.CMS.wing, w0 = W.calc(); W.set({ tail: 'v', tip: 'winglet' }); const w1 = W.calc(); W.set({ tail: 'conv', tip: 'round' }); return { e0: w0.e, e1: w1.e, k: w1.cd0k, cl: w1.CLtrim / w1.CLmax }; });
