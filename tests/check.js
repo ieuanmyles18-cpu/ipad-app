@@ -113,6 +113,16 @@ const ROOT = path.resolve(__dirname, '..');
     ok('ⓘ markers drawn on diagrams', +(r.n >= 60), 1, 0); ok('ⓘ markers without an explanation', r.missing, 0, 0);
     ok('Table to sketch: 45 rows in blocks of 30', r.blocks, 2, 0); ok('Table to sketch: body rows', r.rows, 45, 0);
     ok('Fault guides loaded', +(r.guides >= 80), 1, 0); ok('Fault guides with step-by-step flows', +(r.flows >= 25), 1, 0); ok('Flow steps: question → yes action', r.badFlow, 0, 0); ok('Flow ⓘ keys defined', r.badKey, 0, 0); }
+  // CNC diagrams: drawn live from the inputs, every marker explained, typing keeps focus while they redraw
+  { await p.click('.modes [data-mode=mechanical]'); await p.locator('button[data-view=cnc]').click(); await p.waitForTimeout(200);
+    const mill = p.locator('#view-cnc .card', { hasText: 'end mill speeds and feeds' }).first(), box = mill.locator('label.field', { hasText: 'Radial width ae' }).locator('input');
+    const phi = () => mill.locator('.cnc-fig text', { hasText: 'φ' }).first().textContent();
+    const before = await phi(); await box.focus(); await p.keyboard.press('End'); await p.keyboard.press('Backspace'); await p.keyboard.press('5'); await p.waitForTimeout(100);
+    const r = await p.evaluate(() => { const v = document.querySelector('#view-cnc'), all = [...v.querySelectorAll('.ifo')], I = window.CMS.ui.info; return { figs: v.querySelectorAll('.cnc-fig').length, missing: all.filter(g => !I[g.dataset.k]).length, n: all.length }; });
+    ok('CNC diagrams drawn', +(r.figs >= 8), 1, 0); ok('CNC ⓘ markers explained', r.missing, 0, 0); ok('CNC ⓘ markers', +(r.n >= 30), 1, 0);
+    ok('Milling diagram follows ae (3 → 5 mm on Ø10: φ 66° → 90°)', +(before.includes('66') && (await phi()).includes('90')), 1, 0);
+    ok('Keeps focus while typing: milling ae', +(await box.evaluate(i => document.activeElement === i)), 1, 0);
+    await p.keyboard.press('Backspace'); await p.keyboard.press('3'); }
   // AI reading (own key): the schema lists every property and is strict; quotes map back to their line
   { const r = await p.evaluate(() => { const A = window.CMS.tds.ai, sa = A.schema('adh'), sp = A.schema('ply'), it = sa.properties.properties.items;
       return { na: it.properties.key.enum.length, np: sp.properties.properties.items.properties.key.enum.length, strict: sa.additionalProperties === false && it.additionalProperties === false, mix: !!sa.properties.mix && !sp.properties.mix,

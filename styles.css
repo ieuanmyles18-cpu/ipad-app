@@ -747,3 +747,6 @@ input.bad { border-color: #d65a5a !important; box-shadow: 0 0 0 2px rgba(214,90,
 .tr-fh { margin: 12px 0 4px; }
 .tr-flow svg { max-width: 660px; }
 .tr-acts { display: flex; justify-content: flex-end; }
+.cnc-fig { width: 100%; height: auto; display: block; margin-top: 4px; }
+.cnc-wrap { margin: 8px 0; }
+.cnc-h { margin: 12px 0 2px; font-size: 13px; color: var(--text-secondary); font-weight: 600; }
