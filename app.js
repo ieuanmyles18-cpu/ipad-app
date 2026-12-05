@@ -61,10 +61,10 @@ document.addEventListener('scroll', hideTip, { passive: true });
 
 // ---------- tabs ----------
 const tabs = document.querySelectorAll('.tabs button');
-const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate', 'refc', 'glc'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'buck', 'fatigue', 'shaft', 'fshear', 'units', 'cnc', 'refm', 'glm'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams', 'refe', 'gle'], aero: ['shapes', 'atmos', 'thrust', 'perf', 'refa', 'gla'], systems: ['batt', 'motors', 'fuel', 'hybrid', 'ebudget', 'mass', 'mission', 'sdia', 'refs', 'gls'], energy: ['wind', 'hydro', 'solar', 'store', 'payback', 'refn', 'gln'], radiation: ['spectrum', 'light', 'infrared', 'uv', 'gamma', 'radio', 'refr', 'glr'], heat: ['cond', 'conv', 'hx', 'thermo', 'psy', 'trans', 'reft', 'glt'] };
+const MODES = { composite: ['adhesives', 'plies', 'catalog', 'tooling', 'process', 'laminate', 'refc', 'glc'], mechanical: ['fasteners', 'materials', 'toolkit', 'struct', 'buck', 'fatigue', 'shaft', 'fshear', 'btens', 'weld', 'units', 'cnc', 'refm', 'glm'], electrical: ['ebasics', 'heaters', 'cables', 'power', 'sensors', 'diagrams', 'refe', 'gle'], aero: ['shapes', 'atmos', 'thrust', 'perf', 'refa', 'gla'], systems: ['batt', 'motors', 'fuel', 'hybrid', 'ebudget', 'mass', 'mission', 'sdia', 'refs', 'gls'], energy: ['wind', 'hydro', 'solar', 'store', 'payback', 'refn', 'gln'], radiation: ['spectrum', 'light', 'infrared', 'uv', 'gamma', 'radio', 'refr', 'glr'], heat: ['cond', 'conv', 'hx', 'thermo', 'psy', 'trans', 'reft', 'glt'] };
 let mode = MODES[store.get('mode')] ? store.get('mode') : 'composite';
 // tab groups: one tab in the bar opens a strip of sub-tabs (each still its own view, so search, favourites and swipe work as before)
-const GROUPS = { gstruct: ['Structures', [['struct', 'Beams & bonded joints'], ['buck', 'Buckling'], ['fatigue', 'Fatigue'], ['shaft', 'Shafts & bearings']]], gjoints: ['Joints', [['fshear', 'Fastener shear']]] };
+const GROUPS = { gstruct: ['Structures', [['struct', 'Beams & bonded joints'], ['buck', 'Buckling'], ['fatigue', 'Fatigue'], ['shaft', 'Shafts & bearings']]], gjoints: ['Joints', [['fshear', 'Fastener shear'], ['btens', 'Bolts in tension'], ['weld', 'Welds']]] };
 const GROUP_OF = {}; for (const [g, [, list]] of Object.entries(GROUPS)) for (const [v] of list) GROUP_OF[v] = g;
 const subnav = el('div', { class: 'seg subnav', role: 'tablist', hidden: true }); $('main').prepend(subnav);
 function showSub(v) {

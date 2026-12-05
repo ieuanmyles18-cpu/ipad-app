@@ -1858,6 +1858,102 @@
      "shkey"
     ]
    ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Structures",
+   "problem": "Fillet weld cracked or failed",
+   "causes": [
+    "throat too small for the load, or welds too short",
+    "load offset from the weld group (bracket moment)",
+    "lack of fusion, porosity or undercut",
+    "hydrogen cracking: no preheat on thick or high-carbon steel",
+    "fatigue at the weld toe under cyclic load",
+    "starts and stops at highly stressed ends"
+   ],
+   "fixes": [
+    "recalculate with the real load; increase the throat or length",
+    "size for the most loaded corner; add welds further from the centre",
+    "grind out and reweld to a qualified procedure",
+    "preheat and use low-hydrogen consumables",
+    "grind toes, move the weld away from high stress, or use a better fatigue detail",
+    "wrap round the ends; use run-on plates"
+   ],
+   "flow": [
+    [
+     "Is the crack through the throat of the weld (face split along its length)?",
+     "Throat overload: check the throat size and effective length",
+     "wdthroat"
+    ],
+    [
+     "Did it start at a corner of a bracket weld?",
+     "Eccentric load: size the throat for the most loaded corner",
+     "wdmax"
+    ],
+    [
+     "Does the face show beach marks starting at the weld toe?",
+     "Fatigue: improve the detail class or reduce the stress range",
+     "ftpeak"
+    ],
+    [
+     "Are there pores, undercut or unfused edges on the broken face?",
+     "Welding defect: reweld to a qualified procedure and inspect",
+     "wdleg"
+    ],
+    [
+     "Did it crack within a day of welding, in thick or high-carbon steel?",
+     "Hydrogen cracking: preheat and use low-hydrogen consumables",
+     "wdeff"
+    ]
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Fasteners",
+   "problem": "Bolted joint loses preload, opens or bolts break in fatigue",
+   "causes": [
+    "preload too low or scattered (impact wrench, friction unknown)",
+    "embedding and creep of paint, gaskets or soft parts",
+    "working load higher than the lowest preload can hold",
+    "short stiff bolts taking much of an alternating load",
+    "pressure under the head above the material limit",
+    "sideways slip loosening the nut"
+   ],
+   "fixes": [
+    "use a calibrated torque, angle or tensioning method",
+    "remove paint and gaskets from the clamp; retighten if the procedure allows",
+    "larger or more bolts, or more preload",
+    "longer or waisted bolts; spacer sleeves",
+    "hardened washers or flanged heads",
+    "raise the clamp force; use wedge-locking washers"
+   ],
+   "flow": [
+    [
+     "Is the bolt broken in the first engaged thread with beach marks?",
+     "Bolt fatigue: lower the load factor (longer bolt) or raise the preload",
+     "btphi"
+    ],
+    [
+     "Can you see a gap or fretting between the clamped parts?",
+     "Joint opened: residual clamp too low for the working load",
+     "btfkr"
+    ],
+    [
+     "Was it tightened with an impact wrench or with unknown friction?",
+     "Preload scatter: use a controlled method so the lowest preload is high enough",
+     "btpre"
+    ],
+    [
+     "Is the part dented or crushed under the head?",
+     "Surface pressure too high: hardened washer or flanged head",
+     "btpress"
+    ],
+    [
+     "Are there gaskets, paint or soft layers in the clamp?",
+     "Embedding and creep: remove them from the clamp or allow for the loss",
+     "btcone"
+    ]
+   ]
   }
  ],
  "flows": {

@@ -325,6 +325,14 @@ mechanical | Shafts & bearings | Shaft diameter (DE-Goodman) | 1/n = 16/(πd³)�
 mechanical | Shafts & bearings | Critical speed of a shaft | ω = (π/L)²·√(EI/(ρA)); mass at mid-span ω = √(48EI/(mL³)) | combine by Dunkerley 1/ω² = Σ 1/ωᵢ² | keep running under 0.7 × critical
 mechanical | Shafts & bearings | Parallel key side pressure | p = 2T / (d·(h − t1)·l) | t1 keyway depth in the shaft, l bearing length | steel hub about 100–150 MPa
 mechanical | Shafts & bearings | Bearing rating life | L10 = (C/P)^p million rev, p = 3 ball, 10/3 roller | L10h = L10·10⁶ / (60·n) | P = X·Fr + Y·Fa
+mechanical | Welds | Fillet weld resistance (simplified) | Fw,Rd = fvw,d·a·L, fvw,d = fu / (√3·βw·γM2) | a throat, L effective length, βw 0.8 (S235) to 1.0 (S420+) | γM2 1.25
+mechanical | Welds | Fillet weld (directional method) | √(σ⊥² + 3(τ⊥² + τ∥²)) ≤ fu / (βw·γM2) and σ⊥ ≤ 0.9·fu / γM2 | loaded across: σ⊥ = τ⊥ = F / (√2·a·L) | EN 1993-1-8 4.5.3
+mechanical | Welds | Fillet throat from leg | a = 0.707·z | z leg length | equal legs
+mechanical | Welds | Weld group with an eccentric load | f = √((P/Lw + M·x/Ju)² + (M·y/Ju)²) | Lw total weld length, Ju = Σ r²·ds about the centroid | throat a = f / fvw,d
+mechanical | Fasteners | Assembly preload (VDI 2230) | FM,zul = ν·Rp0.2·As / √(1 + 3[1.5·(d2/ds)·(P/(π·d2) + 1.155·μG)]²) | ν 0.9, ds = (d2 + d3)/2 | FM,min = FM,zul / αA
+mechanical | Fasteners | Load factor of a bolted joint | Φn = n·δP / (δS + δP) | δS bolt, δP plate resilience (mm/N), n load introduction | FSA = Φn·FA
+mechanical | Fasteners | Residual clamp force | FKR = FM,min − FZ − (1 − Φn)·FA | FZ = fZ / (δS + δP), fZ ≈ 3.29·(lk/d)^0.34 µm | must stay above zero
+mechanical | Fasteners | Bolt fatigue limit (VDI 2230) | σASV = 0.85·(150/d + 45) MPa | rolled before heat treatment, d in mm | σa = FSA / (2·As)
 '''
 F = []
 for ln in SRC.strip().splitlines():

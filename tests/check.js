@@ -98,7 +98,7 @@ const ROOT = path.resolve(__dirname, '..');
       const a = window.CMS.tds.analyse(L, '', 'adh'); return { ls: a.pick.lapShear_MPa?.v, tg: a.pick.tg_C?.v, wl: a.pick.workLife_min?.v, mix: a.info.mix.v }; });
     ok('TDS paste: lap shear 3,000 psi → MPa', r.ls, 20.68, 2e-3); ok('TDS paste: Tg (°C)', r.tg, 68, 0); ok('TDS paste: pot life (min)', r.wl, 45, 0); ok('TDS paste: mix ratio A', r.mix?.[0], 2, 0); }
   // Typing must never move the focused box (iPad hides the keyboard when it does): cards that redraw their own fields
-  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)'], ['mechanical', 'buck', 'Length L (mm)'], ['mechanical', 'fshear', 'Load on the joint (kN)'], ['mechanical', 'fatigue', 'Maximum nominal stress (MPa)'], ['mechanical', 'shaft', 'Bending moment M (N·m)']]) {
+  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)'], ['mechanical', 'buck', 'Length L (mm)'], ['mechanical', 'fshear', 'Load on the joint (kN)'], ['mechanical', 'fatigue', 'Maximum nominal stress (MPa)'], ['mechanical', 'shaft', 'Bending moment M (N·m)'], ['mechanical', 'weld', 'Design load F (kN)'], ['mechanical', 'btens', 'Axial working load FA per bolt (kN)']]) {
     await p.click(`.modes [data-mode=${m}]`); await tab(v); await p.waitForTimeout(150);
     const box = p.locator(`#view-${v} label.field`, { hasText: lab }).first().locator('input'); await box.focus(); await p.keyboard.press('End'); await p.keyboard.press('1'); await p.keyboard.press('Backspace');
     ok(`Keeps focus while typing: ${lab}`, +(await box.evaluate(i => document.activeElement === i)), 1, 0);
@@ -209,6 +209,25 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Shaft: DE-Goodman factor, d 35, M 250, T 400 N·m', r.sh.nf, 1 / (16 / (Math.PI * 35 ** 3) * (2 * 1.7 * 250000 / se35 + Math.sqrt(3) * 1.5 * 400000 / 1000)), 1e-9);
     ok('Shaft: key 10 × 8 side pressure (MPa)', r.key.p, 2 * 400000 / 35 / (3 * 55), 1e-9);
     ok('Fatigue and shaft ⓘ markers explained', r.miss, 0, 0); ok('Fatigue and shaft ⓘ markers', +(r.n >= 10), 1, 0); }
+  // Welds and bolted joints in tension: EN 1993-1-8 fillet weld, weld group, VDI 2230 preload, load factor and fatigue limit by hand
+  { await tab('weld'); await p.waitForTimeout(200);
+    const r = await p.evaluate(() => { const W = window.CMS.weld, v = [...document.querySelectorAll('#view-weld .ifo')];
+      const w = { grade: 'S355', size: 'throat', a: 5, z: 7, L: 120, ends: 'no', n: 2, dir: 'trans', F: 100 };
+      return { n: v.length, miss: v.filter(x => !window.CMS.ui.info[x.dataset.k]).length, fvw: W.fvwOf('S355'), s: W.weldCalc(w), t: W.weldCalc(w), g: W.wgroupCalc({ shape: 'box', b: 120, d: 120, P: 40, e: 0 }) }; });
+    const fvw = 490 / (Math.sqrt(3) * 0.9 * 1.25);
+    ok('Weld: fvw for S355 (MPa)', r.fvw, fvw, 1e-9); ok('Weld: simplified resistance = fvw·a·(L − 2a)·n', r.s.simp, fvw * 5 * 110 * 2, 1e-6);
+    ok('Weld: transverse directional / simplified = √1.5', r.t.dir / r.t.simp, Math.sqrt(1.5), 1e-9);
+    ok('Weld group: central load spreads evenly (N/mm)', r.g.fmax, r.g.P / r.g.Lw, 1e-6);
+    ok('Weld ⓘ markers explained', r.miss, 0, 0);
+    await tab('btens'); await p.waitForTimeout(200);
+    const b = await p.evaluate(() => { const B = window.CMS.btens, v = [...document.querySelectorAll('#view-btens .ifo')];
+      const s = { size: 12, cls: '8.8', mu: 0.12, muK: 0.12, nu: 90, method: 'torque', ls: 0, lk: 30, plate: 'steel', head: 'hex', DA: 40, n: 0.5, FA: 10, cyc: 'yes', Fk: 5, pG: 0 };
+      return { n: v.length, miss: v.filter(x => !window.CMS.ui.info[x.dataset.k]).length, c: B.btCalc(s) }; });
+    const P = 1.75, d2 = 12 - 0.649519 * P, d3 = 12 - 1.226869 * P, ds = (d2 + d3) / 2, As = Math.PI / 4 * ds * ds, k = 1.5 * d2 / ds * (P / (Math.PI * d2) + 1.155 * 0.12);
+    ok('Bolt: M12 stress area (mm²)', b.c.As, 84.3, 0.1); ok('Bolt: VDI FMzul, M12 8.8, µ 0.12, ν 0.9 (N)', b.c.FMzul, 0.9 * 640 * As / Math.sqrt(1 + 3 * k * k), 1e-6);
+    ok('Bolt: load factor between 0 and 1', +(b.c.phi > 0 && b.c.phi < 1), 1, 0); ok('Bolt: residual clamp FKR = FV − (1 − Φ)·FA', b.c.FKR, b.c.FV - (1 - b.c.phi) * 10000, 1e-6);
+    ok('Bolt: fatigue limit σASV, M12 rolled (MPa)', b.c.sASV, 0.85 * (150 / 12 + 45), 1e-9);
+    ok('Bolt ⓘ markers explained', b.miss, 0, 0); ok('Weld and bolt ⓘ markers', +(r.n + b.n >= 10), 1, 0); }
   // Figures: the Sketch and enlarge buttons sit in their own strip above the figure; enlarge opens and closes; ⓘ pop-up never covers its marker
   { await p.click('.modes [data-mode=heat]'); await tab('hx'); await p.waitForTimeout(250);
     const r = await p.evaluate(() => { const w = document.querySelector('#view-hx .chart-wrap.has-sk'), s = w.querySelector('svg').getBoundingClientRect(), b = [...w.querySelectorAll('.sk-copy, .sk-zoom')].map(x => x.getBoundingClientRect());
