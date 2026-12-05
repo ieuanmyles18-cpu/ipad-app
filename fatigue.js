@@ -26,7 +26,8 @@ const title = (x, y, t) => T(x, y, t, { a: 'start', c: INK, w: 600, s: 12 });
 const h4 = t => el('h4', { class: 'cnc-h', text: t });
 const grid = (...c) => el('div', { class: 'tk-grid' }, ...c), col = (...k) => el('div', { class: 'tk-col' }, ...k);
 const table = (head, rows) => el('div', { class: 'table-wrap' }, el('table', { class: 'data' }, el('thead', {}, el('tr', {}, head.map(h => el('th', { text: h })))), el('tbody', {}, rows.map(r => el('tr', {}, r.map(c => el('td', { text: String(c) })))))));
-const presetRow = (key, st, I, P, render, k = 'preset') => chips(st, k, Object.entries(P).map(([id, p]) => [id, p.name]), () => { for (const [f, v] of Object.entries(P[st[k]])) if (f !== 'name') { st[f] = v; if (I[f]) I[f].value = v; } store.set(key, st); render(); });
+const MATK = new Set(['mat', 'fam', 'su', 'sy', 'E']); // material choices: kept when a load case is picked
+const presetRow = (key, st, I, P, render, k = 'preset') => el('div', { class: 'preset-row' }, el('div', { class: 'chips-label', text: 'Load case (sets geometry and loads; material is chosen below)' }), chips(st, k, Object.entries(P).map(([id, p]) => [id, p.name]), () => { const p = P[st[k]]; for (const [f, v] of Object.entries(p)) if (f !== 'name' && !MATK.has(f)) { st[f] = v; if (I[f]) I[f].value = v; } store.set(key, st); render(); }));
 const sfCol = sf => sf >= 2 ? GREEN : sf >= 1.3 ? AMBER : RED;
 const cyc = n => !isFinite(n) ? 'infinite' : n >= 1e9 ? fmt(n / 1e9, 1) + ' billion' : n >= 1e6 ? fmt(n / 1e6, n >= 1e7 ? 0 : 1) + ' million' : fmt(n, 0);
 
@@ -153,10 +154,10 @@ function notchCard() {
     note('Plate with a hole: Heywood, Kt = 2 + (1 − d/W)³ on the net section. Shoulder fillet: Roark\'s fitted curves to Peterson\'s data. Elliptical hole: Kt = 1 + 2a/b. Kf = 1 + q(Kt − 1), with Peterson\'s notch sensitivity q = 1/(1 + a/r). Sharp notches in strong steels lose little of Kt; soft metals and cast iron are less notch sensitive.'));
 }
 const FPRE = {
-  shaft: { name: 'Rotating steel shaft', mat: '42crmo4', fam: 'steel', su: 1000, sy: 750, surf: 'machined', load: 'bend', size: 30, rel: 90, smax: 100, smin: -100, useKf: 'yes' },
-  bracket: { name: 'Aluminium bracket, pulsating', mat: '6082-t6', fam: 'alu', su: 310, sy: 270, surf: 'machined', load: 'axial', size: 10, rel: 90, smax: 60, smin: 0, useKf: 'yes' },
-  spring: { name: 'Torsion bar', mat: '34crnimo6', fam: 'steel', su: 1100, sy: 900, surf: 'ground', load: 'torsion', size: 25, rel: 99, smax: 300, smin: 50, useKf: 'no' },
-  hot: { name: 'Hot-rolled steel link', mat: 's355', fam: 'steel', su: 470, sy: 355, surf: 'hot', load: 'axial', size: 20, rel: 90, smax: 120, smin: 20, useKf: 'yes' },
+  shaft: { name: 'Rotating shaft, reversed bending', mat: '42crmo4', fam: 'steel', su: 1000, sy: 750, surf: 'machined', load: 'bend', size: 30, rel: 90, smax: 100, smin: -100, useKf: 'yes' },
+  bracket: { name: 'Bracket, pulsating tension', mat: '6082-t6', fam: 'alu', su: 310, sy: 270, surf: 'machined', load: 'axial', size: 10, rel: 90, smax: 60, smin: 0, useKf: 'yes' },
+  spring: { name: 'Torsion bar, ground', mat: '34crnimo6', fam: 'steel', su: 1100, sy: 900, surf: 'ground', load: 'torsion', size: 25, rel: 99, smax: 300, smin: 50, useKf: 'no' },
+  hot: { name: 'Link, as-rolled surface', mat: 's355', fam: 'steel', su: 470, sy: 355, surf: 'hot', load: 'axial', size: 20, rel: 90, smax: 120, smin: 20, useKf: 'yes' },
 };
 function fatigueCard() {
   const st = FST;

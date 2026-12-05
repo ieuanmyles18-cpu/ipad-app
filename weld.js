@@ -23,7 +23,8 @@ const title = (x, y, t) => T(x, y, t, { a: 'start', c: INK, w: 600, s: 12 });
 const h4 = t => el('h4', { class: 'cnc-h', text: t });
 const grid = (...c) => el('div', { class: 'tk-grid' }, ...c), col = (...k) => el('div', { class: 'tk-col' }, ...k);
 const table = (head, rows) => el('div', { class: 'table-wrap' }, el('table', { class: 'data' }, el('thead', {}, el('tr', {}, head.map(h => el('th', { text: h })))), el('tbody', {}, rows.map(r => el('tr', {}, r.map(c => el('td', { text: String(c) })))))));
-const presetRow = (key, st, I, P, render, k = 'preset') => chips(st, k, Object.entries(P).map(([id, p]) => [id, p.name]), () => { for (const [f, v] of Object.entries(P[st[k]])) if (f !== 'name') { st[f] = v; if (I[f]) I[f].value = v; } store.set(key, st); render(); });
+const MATK = new Set(['grade']); // material choices: kept when a load case is picked
+const presetRow = (key, st, I, P, render, k = 'preset') => el('div', { class: 'preset-row' }, el('div', { class: 'chips-label', text: 'Load case (sets geometry and loads; material is chosen below)' }), chips(st, k, Object.entries(P).map(([id, p]) => [id, p.name]), () => { const p = P[st[k]]; for (const [f, v] of Object.entries(p)) if (f !== 'name' && !MATK.has(f)) { st[f] = v; if (I[f]) I[f].value = v; } store.set(key, st); render(); }));
 const uCol = u => u <= 0.8 ? GREEN : u <= 1 ? AMBER : RED;
 
 // EN 1993-1-1 Table 3.1 (t ≤ 40 mm) and EN 1993-1-8 Table 4.1 correlation factor βw

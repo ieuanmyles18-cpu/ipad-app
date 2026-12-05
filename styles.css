@@ -55,6 +55,8 @@ svg { display: block; width: 100%; height: auto; }
 input[type=search], input[type=number], input[type=text], select { width: 100%; background: #0f1216; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-height: 44px; }
 input[type=search]:focus, input[type=number]:focus, input[type=text]:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips-label { font-size: 12.5px; color: var(--text-secondary); margin: 2px 0 6px; }
+.preset-row { margin-bottom: 4px; }
 .chip { border: 1px solid var(--border); background: #1c2026; border-radius: 999px; padding: 6px 12px; min-height: 34px; font-size: 13px; cursor: pointer; color: var(--text-secondary); }
 .chip[aria-pressed="true"] { background: #23364d; border-color: #2f5f93; color: var(--text-primary); }
 .list-head { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-secondary); }

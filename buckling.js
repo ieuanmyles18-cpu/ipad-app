@@ -26,18 +26,21 @@ const title = (x, y, t) => T(x, y, t, { a: 'start', c: INK, w: 600, s: 12 });
 const h4 = t => el('h4', { class: 'cnc-h', text: t });
 const grid = (...c) => el('div', { class: 'tk-grid' }, ...c), col = (...k) => el('div', { class: 'tk-col' }, ...k);
 const table = (head, rows) => el('div', { class: 'table-wrap' }, el('table', { class: 'data' }, el('thead', {}, el('tr', {}, head.map(h => el('th', { text: h })))), el('tbody', {}, rows.map(r => el('tr', {}, r.map(c => el('td', { text: String(c) })))))));
-const presetRow = (key, st, I, P, render, k = 'preset') => chips(st, k, Object.entries(P).map(([id, p]) => [id, p.name]), () => { for (const [f, v] of Object.entries(P[st[k]])) if (f !== 'name') { st[f] = v; if (I[f]) I[f].value = v; } store.set(key, st); render(); });
+const MATK = new Set(['mat', 'E', 'sy', 'nu']); // material choices: kept when a load case is picked
+const presetRow = (key, st, I, P, render, k = 'preset') => el('div', { class: 'preset-row' }, el('div', { class: 'chips-label', text: 'Load case (sets geometry and loads; material is chosen below)' }), chips(st, k, Object.entries(P).map(([id, p]) => [id, p.name]), () => { const p = P[st[k]]; for (const [f, v] of Object.entries(p)) if (f !== 'name' && !MATK.has(f)) { st[f] = v; if (I[f]) I[f].value = v; } store.set(key, st); render(); }));
 const sfCol = sf => sf >= 2 ? GREEN : sf >= 1.2 ? AMBER : RED;
 const kN = n => Math.abs(n) >= 1e6 ? [fmt(n / 1e6, 2), 'MN'] : Math.abs(n) >= 1000 ? [fmt(n / 1000, Math.abs(n) >= 1e5 ? 0 : 2), 'kN'] : [fmt(n, 0), 'N'];
 const sfVerdict = (sf, what) => sf < 1 ? verdict(`Buckles: the load is ${fmt(1 / sf, 2)} × the ${what}. Shorten, stiffen, brace or change the section.`, 'bad') : sf < 1.5 ? verdict(`Safety factor ${fmt(sf, 2)} on buckling: too little for most work. Buckling is sudden and sensitive to imperfections; 2–3 is usual for struts.`, 'warn') : sf < 2 ? verdict(`Safety factor ${fmt(sf, 2)}: acceptable only where loads, imperfections and end conditions are well known.`, 'warn') : verdict(`Safety factor ${fmt(sf, 2)} on buckling.`, 'good');
 
 // ---------- materials: the Mechanical materials list fills E and yield; both stay editable ----------
 let MATS = [];
-const ready = fetch('data/materials.json').then(r => r.json()).then(m => { MATS = m.items.map(i => ({ id: i.id, name: i.name, group: i.group, E: i.properties.modulus_GPa?.value, ys: i.properties.yield_MPa?.value })).filter(x => x.E); }).catch(() => {});
+// typical laminate values for buckling (compressive strength as the 'yield'); replace with your laminate's data
+const COMPS = [{ id: 'cfrp-ud', name: 'Carbon tube, mostly 0° (pultruded or roll-wrapped)', group: 'Composite (typical)', E: 110, ys: 500, nu: 0.3 }, { id: 'cfrp-qi', name: 'Carbon/epoxy quasi-isotropic', group: 'Composite (typical)', E: 50, ys: 400, nu: 0.3 }, { id: 'gfrp', name: 'Glass/epoxy woven', group: 'Composite (typical)', E: 22, ys: 300, nu: 0.15 }];
+const ready = fetch('data/materials.json').then(r => r.json()).then(m => { MATS = m.items.map(i => ({ id: i.id, name: i.name, group: i.group, E: i.properties.modulus_GPa?.value, ys: i.properties.yield_MPa?.value, nu: i.properties.poisson?.value })).filter(x => x.E).concat(COMPS); }).catch(() => {});
 function matPick(st, I, render) {
   const s = sel(st.mat || 'custom', [['custom', 'Type E and yield below']]);
   ready.then(() => { const groups = [...new Set(MATS.map(m => m.group))]; s.replaceChildren(U.opt('custom', 'Type E and yield below', st.mat === 'custom'), ...groups.map(g => el('optgroup', { label: g }, MATS.filter(m => m.group === g).map(m => U.opt(m.id, `${m.name} · ${m.E} GPa${m.ys ? ` · ${m.ys} MPa` : ''}`, m.id === st.mat))))); });
-  s.addEventListener('change', () => { st.mat = s.value; const m = MATS.find(x => x.id === s.value); if (m) { st.E = m.E; I.E.value = m.E; if (m.ys) { st.sy = m.ys; I.sy.value = m.ys; } } render(); });
+  s.addEventListener('change', () => { st.mat = s.value; const m = MATS.find(x => x.id === s.value); if (m) { st.E = m.E; I.E.value = m.E; if (m.ys) { st.sy = m.ys; I.sy.value = m.ys; } if (m.nu && I.nu) { st.nu = m.nu; I.nu.value = m.nu; } } render(); });
   return s;
 }
 
@@ -71,11 +74,11 @@ function colCalc(s) {
   return { ...p, E, sy, K, Le, lam, Cc, se, scr, euler, Pcr, P, sa, sf, smax, PE: se * p.A };
 }
 const CPRE = {
-  strut: { name: 'Aluminium tube strut', shape: 'tube', d: 25, t: 1.5, b: 40, h: 40, tf: 8, tw: 5, L: 600, ends: 'pp', kb: 'design', mat: 'custom', E: 70, sy: 240, P: 5, e: 0.6 },
+  strut: { name: 'Tube strut, pinned', shape: 'tube', d: 25, t: 1.5, b: 40, h: 40, tf: 8, tw: 5, L: 600, ends: 'pp', kb: 'design', mat: '6082-t6', E: 70, sy: 270, P: 5, e: 0.6 },
   jack: { name: 'Screw jack / pushrod', shape: 'round', d: 16, t: 2, b: 40, h: 40, tf: 8, tw: 5, L: 400, ends: 'fr', kb: 'design', mat: 'custom', E: 200, sy: 350, P: 3, e: 0.4 },
-  column: { name: 'Steel I column', shape: 'I', d: 100, t: 5, b: 150, h: 150, tf: 10, tw: 7, L: 4000, ends: 'pp', kb: 'design', mat: 'custom', E: 210, sy: 275, P: 300, e: 4 },
+  column: { name: 'I column', shape: 'I', d: 100, t: 5, b: 150, h: 150, tf: 10, tw: 7, L: 4000, ends: 'pp', kb: 'design', mat: 'custom', E: 210, sy: 275, P: 300, e: 4 },
   leg: { name: 'Box-section stand leg', shape: 'box', d: 40, t: 3, b: 40, h: 40, tf: 8, tw: 5, L: 900, ends: 'fr', kb: 'design', mat: 'custom', E: 200, sy: 235, P: 8, e: 0.9 },
-  boom: { name: 'CFRP tube boom', shape: 'tube', d: 20, t: 1, b: 40, h: 40, tf: 8, tw: 5, L: 1000, ends: 'pp', kb: 'theory', mat: 'custom', E: 110, sy: 500, P: 1, e: 1 },
+  boom: { name: 'Thin tube boom', shape: 'tube', d: 20, t: 1, b: 40, h: 40, tf: 8, tw: 5, L: 1000, ends: 'pp', kb: 'theory', mat: 'custom', E: 110, sy: 500, P: 1, e: 1 },
 };
 const SHAPES = [['round', 'Solid round'], ['tube', 'Round tube'], ['rect', 'Solid rectangle'], ['box', 'Box section (RHS / SHS)'], ['I', 'I or H section']];
 function sectionSvg(s, p, cx, cy, box) {
@@ -106,9 +109,9 @@ function columnCard() {
   const ctl = el('div'), out = el('div'), fig = figBox(), ch = chartBox(), leg = el('div'), mp = matPick(st, I, () => render());
   function render() {
     const s = st.shape, c = colCalc(st), en = ENDS[st.ends];
-    ctl.replaceChildren(controls(field('Section', I.shape), s === 'round' || s === 'tube' ? field('Outside diameter (mm)', I.d) : field('Width b (mm)', I.b), s === 'round' || s === 'tube' ? null : field('Depth h (mm)', I.h),
+    ctl.replaceChildren(controls(field('Material', mp), field('E (GPa)', I.E), field('Yield (MPa)', I.sy, '0.2% proof for aluminium; compressive strength for composites'), field('Section', I.shape), s === 'round' || s === 'tube' ? field('Outside diameter (mm)', I.d) : field('Width b (mm)', I.b), s === 'round' || s === 'tube' ? null : field('Depth h (mm)', I.h),
       s === 'tube' || s === 'box' ? field('Wall t (mm)', I.t) : null, s === 'I' ? field('Flange tf (mm)', I.tf) : null, s === 'I' ? field('Web tw (mm)', I.tw) : null,
-      field('Length L (mm)', I.L, 'between the end supports'), field('Ends', I.ends, en.ex), field('Effective length factor', I.kb), field('Material', mp), field('E (GPa)', I.E), field('Yield (MPa)', I.sy, '0.2% proof for aluminium'),
+      field('Length L (mm)', I.L, 'between the end supports'), field('Ends', I.ends, en.ex), field('Effective length factor', I.kb),
       field('Axial load (kN)', I.P), field('Crookedness or load offset e (mm)', I.e, 'L/1000 is typical for straight stock')));
     const yieldPct = c.smax / c.sy * 100;
     out.replaceChildren(tiles(tile('Buckling load', ...kN(c.Pcr), c.euler ? 'Euler (slender)' : 'Johnson (short: yield and buckling mix)'), tile('Safety factor', fmt(c.sf, 2), '', `load ${kN(c.P).join(' ')}`), tile('Slenderness KL/r', fmt(c.lam, 0), '', `changes over at ${fmt(c.Cc, 0)}`),
@@ -166,9 +169,9 @@ function plateCalc(s) {
   return { E, phi, k, m, se, scr, fy, sf, treq, be, bt: s.b / s.t, plastic: se > fy / 2 };
 }
 const PPRE = {
-  skin: { name: 'Aluminium skin panel', load: 'comp', edges: 'ss', a: 300, b: 150, t: 1, mat: 'custom', E: 70, nu: 0.33, sy: 280, sig: 40 },
+  skin: { name: 'Skin panel in compression', load: 'comp', edges: 'ss', a: 300, b: 150, t: 1, mat: '2024-t3', E: 73, nu: 0.33, sy: 345, sig: 40 },
   flange: { name: 'Outstand flange (one free edge)', load: 'comp', edges: 'free', a: 300, b: 25, t: 3, mat: 'custom', E: 200, nu: 0.3, sy: 275, sig: 150 },
-  web: { name: 'Steel beam web in shear', load: 'shear', edges: 'ss', a: 1000, b: 500, t: 6, mat: 'custom', E: 200, nu: 0.3, sy: 275, sig: 60 },
+  web: { name: 'Beam web in shear', load: 'shear', edges: 'ss', a: 1000, b: 500, t: 6, mat: 'custom', E: 200, nu: 0.3, sy: 275, sig: 60 },
   cover: { name: 'Clamped cover plate', load: 'comp', edges: 'cl', a: 400, b: 200, t: 2, mat: 'custom', E: 200, nu: 0.3, sy: 235, sig: 80 },
 };
 function plateCard() {
@@ -179,8 +182,8 @@ function plateCard() {
   function render() {
     if (st.load === 'shear' && st.edges === 'free') { st.edges = 'ss'; I.edges.value = 'ss'; }
     const c = plateCalc(st), sh = st.load === 'shear';
-    ctl.replaceChildren(controls(field('Load', I.load), field('Edges', I.edges, sh ? 'free edge not offered for shear' : st.edges === 'free' ? 'flange outstands, angle legs' : 'stiffeners and frames give roughly simple support'), field('Length a (mm)', I.a, sh ? '' : 'along the load'), field(st.edges === 'free' ? 'Outstand width b (mm)' : 'Width b (mm)', I.b, 'between supports'), field('Thickness t (mm)', I.t),
-      field('Material', mp), field('E (GPa)', I.E), field('Poisson\'s ratio', I.nu), field('Yield (MPa)', I.sy), field(sh ? 'Applied shear stress (MPa)' : 'Applied compressive stress (MPa)', I.sig)));
+    ctl.replaceChildren(controls(field('Material', mp), field('E (GPa)', I.E), field('Poisson\'s ratio', I.nu), field('Yield (MPa)', I.sy), field('Load', I.load), field('Edges', I.edges, sh ? 'free edge not offered for shear' : st.edges === 'free' ? 'flange outstands, angle legs' : 'stiffeners and frames give roughly simple support'), field('Length a (mm)', I.a, sh ? '' : 'along the load'), field(st.edges === 'free' ? 'Outstand width b (mm)' : 'Width b (mm)', I.b, 'between supports'), field('Thickness t (mm)', I.t),
+      field(sh ? 'Applied shear stress (MPa)' : 'Applied compressive stress (MPa)', I.sig)));
     out.replaceChildren(tiles(tile(sh ? 'Buckling shear stress' : 'Buckling stress', fmt(c.scr, c.scr < 10 ? 2 : 0), 'MPa', c.plastic ? 'reduced for yield (thick plate)' : 'elastic'), tile('Safety factor', fmt(c.sf, 2)), tile('Coefficient k', fmt(c.k, 2), '', `a/b ${fmt(c.phi, 2)} · ${c.m} half-wave${c.m > 1 ? 's' : ''}`),
       tile('Width to thickness b/t', fmt(c.bt, 0)), tile('Thickness for factor 1.5', fmt(c.treq, 2), 'mm', 'elastic'), !sh && st.edges !== 'free' ? tile('Effective width at yield', fmt(c.be, 1), 'mm', 'still carries load after buckling') : null),
       sfVerdict(c.sf, 'buckling stress'),
@@ -231,10 +234,10 @@ function cylCalc(s) {
   return { axial: false, Rt, Lc, long, pel, py, pcr, yieldLimited: pel > py, n, p, sf: pcr / p, at: L => { const ld = L / s.D; return Math.min(L >= Lc ? pLong : Math.max(pLong, 2.42 * E * tD ** 2.5 / ((1 - nu * nu) ** 0.75 * Math.max(1e-6, ld - 0.45 * Math.sqrt(tD)))), py); } };
 }
 const YPRE = {
-  vac: { name: 'Steel tank under vacuum', load: 'pressure', D: 1000, t: 3, L: 1500, mat: 'custom', E: 200, nu: 0.3, sy: 235, p: 101, F: 50 },
-  chamber: { name: 'Stainless vacuum chamber', load: 'pressure', D: 600, t: 4, L: 800, mat: 'custom', E: 193, nu: 0.3, sy: 210, p: 101, F: 50 },
-  tube: { name: 'Thin aluminium tube, end load', load: 'axial', D: 100, t: 1, L: 300, mat: 'custom', E: 70, nu: 0.33, sy: 240, p: 101, F: 20 },
-  silo: { name: 'Thin steel shell, axial', load: 'axial', D: 2000, t: 5, L: 4000, mat: 'custom', E: 200, nu: 0.3, sy: 235, p: 101, F: 1500 },
+  vac: { name: 'Tank under vacuum', load: 'pressure', D: 1000, t: 3, L: 1500, mat: 's275', E: 210, nu: 0.3, sy: 275, p: 101, F: 50 },
+  chamber: { name: 'Small vacuum chamber', load: 'pressure', D: 600, t: 4, L: 800, mat: 'custom', E: 193, nu: 0.3, sy: 210, p: 101, F: 50 },
+  tube: { name: 'Thin tube, end load', load: 'axial', D: 100, t: 1, L: 300, mat: 'custom', E: 70, nu: 0.33, sy: 240, p: 101, F: 20 },
+  silo: { name: 'Thin shell (silo), axial', load: 'axial', D: 2000, t: 5, L: 4000, mat: 'custom', E: 200, nu: 0.3, sy: 235, p: 101, F: 1500 },
 };
 function cylCard() {
   const st = state('mech.buckcyl', Object.assign({ preset: 'vac' }, YPRE.vac));
@@ -242,7 +245,7 @@ function cylCard() {
   const ctl = el('div'), out = el('div'), fig = figBox(), ch = chartBox(), leg = el('div'), mp = matPick(st, I, () => render());
   function render() {
     const ax = st.load === 'axial', c = cylCalc(st);
-    ctl.replaceChildren(controls(field('Load', I.load), field('Mean diameter D (mm)', I.D), field('Wall t (mm)', I.t), field(ax ? 'Length (mm)' : 'Length between stiffeners L (mm)', I.L, ax ? '' : 'rings or ends that hold it round'), field('Material', mp), field('E (GPa)', I.E), field('Poisson\'s ratio', I.nu), field('Yield (MPa)', I.sy),
+    ctl.replaceChildren(controls(field('Material', mp), field('E (GPa)', I.E), field('Poisson\'s ratio', I.nu), field('Yield (MPa)', I.sy), field('Load', I.load), field('Mean diameter D (mm)', I.D), field('Wall t (mm)', I.t), field(ax ? 'Length (mm)' : 'Length between stiffeners L (mm)', I.L, ax ? '' : 'rings or ends that hold it round'),
       ax ? field('Axial load (kN)', I.F) : field('External pressure (kPa)', I.p, 'full vacuum ≈ 101 kPa')));
     if (ax) out.replaceChildren(tiles(tile('Buckling load', ...kN(c.Pcr), c.yieldLimited ? 'limited by yield' : 'with knockdown'), tile('Safety factor', fmt(c.sf, 2)), tile('Knockdown factor', fmt(c.gam, 2), '', `R/t ${fmt(c.Rt, 0)}`), tile('Classical stress', fmt(c.scl, 0), 'MPa', 'perfect shell, never reached'), tile('Design stress', fmt(c.scr, 0), 'MPa', `applied ${fmt(c.sa, 1)} MPa`)),
       sfVerdict(c.sf, 'buckling load'), note('Thin shells buckle suddenly into diamond-shaped dents at a fraction of the classical load because of tiny imperfections; the knockdown factor (NASA SP-8007) allows for that. Internal pressure stiffens the shell; dents and cut-outs weaken it further.'));

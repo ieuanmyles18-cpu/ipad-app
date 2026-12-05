@@ -24,7 +24,8 @@ const h4 = t => el('h4', { class: 'cnc-h', text: t });
 const grid = (...c) => el('div', { class: 'tk-grid' }, ...c), col = (...k) => el('div', { class: 'tk-col' }, ...k);
 const table = (head, rows) => el('div', { class: 'table-wrap' }, el('table', { class: 'data' }, el('thead', {}, el('tr', {}, head.map(h => el('th', { text: h })))), el('tbody', {}, rows.map(r => el('tr', {}, r.map(c => el('td', { text: String(c) })))))));
 const list = a => el('ul', { class: 'th-list' }, ...a.map(t => el('li', { text: t })));
-const presetRow = (key, st, I, P, render, k = 'preset') => chips(st, k, Object.entries(P).map(([id, p]) => [id, p.name]), () => { for (const [f, v] of Object.entries(P[st[k]])) if (f !== 'name') { st[f] = v; if (I[f]) I[f].value = v; } store.set(key, st); render(); });
+const MATK = new Set(['lam', 'Fbr', 'Foht', 'tau', 'kf']); // material choices: kept when a load case is picked
+const presetRow = (key, st, I, P, render, k = 'preset') => el('div', { class: 'preset-row' }, el('div', { class: 'chips-label', text: 'Load case (sets geometry and loads; material is chosen below)' }), chips(st, k, Object.entries(P).map(([id, p]) => [id, p.name]), () => { const p = P[st[k]]; for (const [f, v] of Object.entries(p)) if (f !== 'name' && !MATK.has(f)) { st[f] = v; if (I[f]) I[f].value = v; } store.set(key, st); render(); }));
 const uCol = u => u <= 0.8 ? GREEN : u <= 1 ? AMBER : RED;
 const rule = (v, good, ok) => v >= good ? 'good' : v >= ok ? 'warn' : 'bad';
 
@@ -37,22 +38,23 @@ function cjCalc(s) {
   return { t, d, w, e, ks, kf, cs, teff, P, Pbr, Pnt, Pso, modes, gov: min[0], Pmin: min[2], MS: min[2] / P - 1, wd: w / d, ed: e / d, dt: d / t, cst: cs / t,
     sbr: P / (d * teff), snt: P / (w * t) };
 }
+// typical design allowables (illustration only): bearing, open-hole tension (gross), shear-out
+const LAMS = { cqi: ['Carbon/epoxy UD, quasi-isotropic', 700, 320, 150], cfab: ['Carbon/epoxy fabric, quasi-isotropic', 650, 280, 140], c0: ['Carbon/epoxy, 0°-heavy (50/40/10)', 600, 450, 70], glass: ['Glass/epoxy woven', 400, 180, 90], custom: ['Type the allowables below'] };
 const CPRE = {
-  qi: { name: 'Carbon quasi-isotropic', t: 4, d: 6.35, w: 32, e: 19, P: 7, Fbr: 700, Foht: 320, tau: 150, kf: 0.8, shear: 'double', cs: 0 },
-  csk: { name: 'Carbon skin, countersunk', t: 2.5, d: 4.8, w: 24, e: 12, P: 3, Fbr: 650, Foht: 320, tau: 150, kf: 0.8, shear: 'single', cs: 1.5 },
-  zero: { name: 'Carbon 0°-heavy (50/40/10)', t: 4, d: 6.35, w: 32, e: 14, P: 7, Fbr: 600, Foht: 450, tau: 60, kf: 0.8, shear: 'double', cs: 0 },
-  glass: { name: 'Glass woven', t: 5, d: 8, w: 40, e: 24, P: 6, Fbr: 400, Foht: 180, tau: 90, kf: 0.8, shear: 'double', cs: 0 },
+  qi: { name: 'Double-shear lug, Ø6.35', lam: 'cqi', t: 4, d: 6.35, w: 32, e: 19, P: 7, Fbr: 700, Foht: 320, tau: 150, kf: 0.8, shear: 'double', cs: 0 },
+  csk: { name: 'Countersunk skin, single shear', t: 2.5, d: 4.8, w: 24, e: 12, P: 3, Fbr: 650, Foht: 320, tau: 150, kf: 0.8, shear: 'single', cs: 1.5 },
+  zero: { name: 'Short edge distance', t: 4, d: 6.35, w: 32, e: 14, P: 7, Fbr: 600, Foht: 450, tau: 60, kf: 0.8, shear: 'double', cs: 0 },
+  glass: { name: 'Thick plate, Ø8', t: 5, d: 8, w: 40, e: 24, P: 6, Fbr: 400, Foht: 180, tau: 90, kf: 0.8, shear: 'double', cs: 0 },
 };
 function jointCard() {
   const st = state('mech.cjoint', Object.assign({ preset: 'qi' }, CPRE.qi));
-  const I = { t: num(st.t, { min: 0.1 }), d: num(st.d, { min: 1 }), w: num(st.w, { min: 1 }), e: num(st.e, { min: 0.5 }), P: num(st.P, { min: 0.0001 }), Fbr: num(st.Fbr, { min: 1 }), Foht: num(st.Foht, { min: 1 }), tau: num(st.tau, { min: 1 }),
+  const I = { lam: sel(st.lam || 'custom', Object.entries(LAMS).map(([k, v]) => [k, v[0]])), t: num(st.t, { min: 0.1 }), d: num(st.d, { min: 1 }), w: num(st.w, { min: 1 }), e: num(st.e, { min: 0.5 }), P: num(st.P, { min: 0.0001 }), Fbr: num(st.Fbr, { min: 1 }), Foht: num(st.Foht, { min: 1 }), tau: num(st.tau, { min: 1 }),
     kf: num(st.kf, { min: 0.1, max: 1.5 }), shear: sel(st.shear, [['double', 'Double shear (laminate in the middle)'], ['single', 'Single shear (lap joint)']]), cs: num(st.cs, { min: 0 }) };
   const ctl = el('div'), out = el('div'), fig = figBox();
   function render() {
     const c = cjCalc(st);
-    ctl.replaceChildren(controls(field('Laminate thickness t (mm)', I.t), field('Fastener diameter d (mm)', I.d, '6.35 = 1/4 in'), field('Pitch or strip width w (mm)', I.w, 'per fastener'), field('Edge distance e (mm)', I.e, 'hole centre to edge, in the load direction'),
-      field('Load per fastener P (kN)', I.P, 'factored'), field('Shear', I.shear), field('Countersink depth (mm)', I.cs, '0 = protruding head'),
-      field('Bearing strength (MPa)', I.Fbr, 'design value'), field('Open-hole tension, gross (MPa)', I.Foht), field('Shear-out strength (MPa)', I.tau), field('Environment knock-down', I.kf, 'hot/wet ≈ 0.7–0.8')));
+    ctl.replaceChildren(controls(field('Laminate', I.lam), field('Bearing strength (MPa)', I.Fbr, 'design value'), field('Open-hole tension, gross (MPa)', I.Foht), field('Shear-out strength (MPa)', I.tau), field('Environment knock-down', I.kf, 'hot/wet ≈ 0.7–0.8'), field('Laminate thickness t (mm)', I.t), field('Fastener diameter d (mm)', I.d, '6.35 = 1/4 in'), field('Pitch or strip width w (mm)', I.w, 'per fastener'), field('Edge distance e (mm)', I.e, 'hole centre to edge, in the load direction'),
+      field('Load per fastener P (kN)', I.P, 'factored'), field('Shear', I.shear), field('Countersink depth (mm)', I.cs, '0 = protruding head'),));
     const nm = { bearing: 'bearing', net: 'net tension', shear: 'shear-out' };
     out.replaceChildren(tiles(tile('Joint strength', fmt(c.Pmin / 1000, 2), 'kN', `governed by ${nm[c.gov]}`), tile('Margin of safety', fmt(c.MS, 2), '', 'strength ÷ load − 1'),
       tile('Bearing stress', fmt(c.sbr, 0), 'MPa', `P ÷ (d·t${c.cs ? 'eff' : ''})`), tile('Gross tension stress', fmt(c.snt, 0), 'MPa', 'P ÷ (w·t)'), tile('w/d', fmt(c.wd, 1), '', 'aim 4–6'), tile('e/d', fmt(c.ed, 1), '', 'aim ≥ 3')),
@@ -64,6 +66,8 @@ function jointCard() {
       c.dt < 1 ? note(`d/t ${fmt(c.dt, 2)}: the fastener is thin for the laminate and bends, loading the hole unevenly; d/t of 1–2 works best.`) : null);
     fig.replaceChildren(jointSvg(st, c));
   }
+  I.lam.addEventListener('change', () => { const L = LAMS[I.lam.value]; if (L[1]) [['Fbr', L[1]], ['Foht', L[2]], ['tau', L[3]]].forEach(([k, v]) => { st[k] = v; I[k].value = v; }); });
+  for (const k of ['Fbr', 'Foht', 'tau']) I[k].addEventListener('input', () => { st.lam = 'custom'; I.lam.value = 'custom'; });
   bind('mech.cjoint', st, I, render); render();
   return card('Bolted composite joint', 'bearing, net tension and shear-out at one fastener', presetRow('mech.cjoint', st, I, CPRE, render), ctl, fig, out,
     note('Bearing = Fbr·d·teff (× 0.8 in single shear; teff = t − half the countersink depth). Net tension = open-hole tension strength (gross, from coupons at w/d ≈ 6) × w·t. Shear-out = 2·(e − d/2)·t·τ. Each × the knock-down for environment. The values given are typical for illustration: use allowables for your laminate and fastener. With several rows, part of the load bypasses each hole and a bearing–bypass interaction applies.'));

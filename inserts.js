@@ -244,10 +244,10 @@ function sizeCard() {
     note('Typical values only: hole sizes vary between makers, body styles (round, hexagon, knurled) and grip ranges. Always check the supplier\'s chart. Rivnut holes are for round bodies in steel or aluminium sheet; hexagon bodies need a hexagon hole.'));
 }
 const SPRE = {
-  al6: { name: 'M6 in 6082 aluminium', size: 6, parent: 'al6', cls: '8.8', Le: 9, De: 0 },
-  mg: { name: 'M8 in magnesium casting', size: 8, parent: 'mg', cls: '10.9', Le: 12, De: 0 },
-  pa: { name: 'M5 in glass-filled nylon', size: 5, parent: 'pa', cls: '8.8', Le: 10, De: 0 },
-  ti: { name: 'M10 in titanium', size: 10, parent: 'ti', cls: '12.9', Le: 12, De: 0 },
+  al6: { name: 'M6, 9 mm engaged', size: 6, parent: 'al6', cls: '8.8', Le: 9, De: 0 },
+  mg: { name: 'M8, 12 mm engaged', size: 8, parent: 'mg', cls: '10.9', Le: 12, De: 0 },
+  pa: { name: 'M5, 10 mm engaged', size: 5, parent: 'pa', cls: '8.8', Le: 10, De: 0 },
+  ti: { name: 'M10, 12 mm engaged', size: 10, parent: 'ti', cls: '12.9', Le: 12, De: 0 },
 };
 function stripCard() {
   const st = state('mech.instrip', Object.assign({ preset: 'al6' }, SPRE.al6));
@@ -256,7 +256,7 @@ function stripCard() {
   function render() {
     for (const k of ['size', 'cls']) st[k] = st[k] + '';
     const c = stripCalc(st), best = c.Ft >= c.Fb ? 'tapped' : c.Fw >= c.Fb ? 'wire' : c.Fk >= c.Fb ? 'key' : 'none';
-    ctl.replaceChildren(controls(field('Thread', I.size), field('Parent material', I.parent), field('Bolt class', I.cls), field('Engaged length Le (mm)', I.Le, 'thread or insert length'), field('Key-locking outer Ø (mm)', I.De, `0 = example M${keyOD(c.d)}`)));
+    ctl.replaceChildren(controls(field('Parent material', I.parent), field('Bolt class', I.cls), field('Thread', I.size), field('Engaged length Le (mm)', I.Le, 'thread or insert length'), field('Key-locking outer Ø (mm)', I.De, `0 = example M${keyOD(c.d)}`)));
     out.replaceChildren(tiles(tile('Bolt breaks at', fmt(c.Fb / 1000, 1), 'kN', `As ${fmt(c.As, 1)} mm² × Rm`), tile('Tapped thread strips at', fmt(c.Ft / 1000, 1), 'kN', `needs Le ${fmt(c.Lt, 1)} mm = ${fmt(c.Lt / c.d, 1)}d`),
       tile('With a wire insert', fmt(c.Fw / 1000, 1), 'kN', `needs ${fmt(c.Lw, 1)} mm = ${fmt(c.Lw / c.d, 1)}d`), tile('With a key-locking insert', fmt(c.Fk / 1000, 1), 'kN', `needs ${fmt(c.Lk, 1)} mm (Ø ${fmt(c.D.key, 1)})`)),
       best === 'tapped' ? verdict(`The bolt breaks before the tapped thread strips (${fmt(c.Ft / c.Fb, 2)} ×): no insert needed for strength.`, 'good')
@@ -268,7 +268,7 @@ function stripCard() {
       { xlab: 'Engaged length (mm)', ylab: 'Stripping force (kN)', unit: 'kN', ylo: 0, H: 200, hlines: [{ y: c.Fb / 1000, label: `bolt ${st.cls} breaks` }], marks: [{ x: st.Le, label: 'yours' }] }) || '');
   }
   bind('mech.instrip', st, I, render); render();
-  return card('Thread stripping: tapped or insert', 'will the internal thread strip before the bolt breaks?', U.chips(st, 'preset', Object.entries(SPRE).map(([k, p]) => [k, p.name]), () => { for (const [f, v] of Object.entries(SPRE[st.preset])) if (f !== 'name') { st[f] = v; I[f].value = v; } store.set('mech.instrip', st); render(); }),
+  return card('Thread stripping: tapped or insert', 'will the internal thread strip before the bolt breaks?', el('div', { class: 'preset-row' }, el('div', { class: 'chips-label', text: 'Load case (sets size and length; material is chosen below)' }), U.chips(st, 'preset', Object.entries(SPRE).map(([k, p]) => [k, p.name]), () => { for (const [f, v] of Object.entries(SPRE[st.preset])) if (f !== 'name' && f !== 'parent' && f !== 'cls') { st[f] = v; I[f].value = v; } store.set('mech.instrip', st); render(); })),
     ctl, out, h4('Stripping force against engaged length'), ch.node, leg,
     note('Stripping force ≈ 0.6·Rm × 0.75·π·D·Le, where D is the outer diameter of the thread the parent carries: the bolt diameter when tapped, the STI major diameter (≈ d + 1.3P) for a wire insert, and the outer thread for a key-locking insert. A first estimate: VDI 2230 and the insert maker\'s data give better values, and cast metals and plastics scatter widely.'));
 }

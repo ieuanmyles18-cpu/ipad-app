@@ -26,7 +26,8 @@ const title = (x, y, t) => T(x, y, t, { a: 'start', c: INK, w: 600, s: 12 });
 const h4 = t => el('h4', { class: 'cnc-h', text: t });
 const grid = (...c) => el('div', { class: 'tk-grid' }, ...c), col = (...k) => el('div', { class: 'tk-col' }, ...k);
 const table = (head, rows) => el('div', { class: 'table-wrap' }, el('table', { class: 'data' }, el('thead', {}, el('tr', {}, head.map(h => el('th', { text: h })))), el('tbody', {}, rows.map(r => el('tr', {}, r.map(c => el('td', { text: String(c) })))))));
-const presetRow = (key, st, I, P, render, k = 'preset') => chips(st, k, Object.entries(P).map(([id, p]) => [id, p.name]), () => { for (const [f, v] of Object.entries(P[st[k]])) if (f !== 'name') { st[f] = v; if (I[f]) I[f].value = v; } store.set(key, st); render(); });
+const MATK = new Set(['mat', 'fu']); // material choices: kept when a load case is picked
+const presetRow = (key, st, I, P, render, k = 'preset') => el('div', { class: 'preset-row' }, el('div', { class: 'chips-label', text: 'Load case (sets geometry and loads; material is chosen below)' }), chips(st, k, Object.entries(P).map(([id, p]) => [id, p.name]), () => { const p = P[st[k]]; for (const [f, v] of Object.entries(p)) if (f !== 'name' && !MATK.has(f) && !(f === 'ft' && FT[st.ft]?.kind === FT[v]?.kind)) { st[f] = v; if (I[f]) I[f].value = v; } store.set(key, st); render(); }));
 const sfCol = sf => sf >= 2 ? GREEN : sf >= 1.5 ? AMBER : RED;
 const kN = n => [fmt(n / 1000, Math.abs(n) >= 1e5 ? 0 : Math.abs(n) >= 1e4 ? 1 : 2), 'kN'];
 
@@ -88,11 +89,11 @@ function interCalc(a, s) {
 // ---------- shared state between the cards: the group and interaction cards use the fastener chosen in the first ----------
 const subs = [];
 const JPRE = {
-  bracket: { name: 'Steel bracket, M12 8.8', ft: 'b88', d: 12, planes: 1, thr: 'no', n: 2, t1: 8, t2: 10, mat: 's275', fu: 410, e1: 30, p1: 40, w: 60, F: 40 },
-  splice: { name: 'Double-cover splice, M20 10.9', ft: 'b109', d: 20, planes: 2, thr: 'no', n: 3, t1: 10, t2: 16, mat: 's355', fu: 470, e1: 40, p1: 70, w: 100, F: 450 },
+  bracket: { name: 'Bracket, 2 × M12', ft: 'b88', d: 12, planes: 1, thr: 'no', n: 2, t1: 8, t2: 10, mat: 's275', fu: 410, e1: 30, p1: 40, w: 60, F: 40 },
+  splice: { name: 'Double-cover splice, 3 × M20', ft: 'b109', d: 20, planes: 2, thr: 'no', n: 3, t1: 10, t2: 16, mat: 's355', fu: 470, e1: 40, p1: 70, w: 100, F: 450 },
   clevis: { name: 'Clevis pin Ø16', ft: 'pclevis', d: 16, planes: 2, thr: 'no', n: 1, t1: 8, t2: 12, mat: 's355', fu: 470, e1: 30, p1: 50, w: 50, F: 40 },
-  rivet: { name: 'Riveted aluminium lap', ft: 'r2117', d: 4, planes: 1, thr: 'no', n: 4, t1: 1, t2: 1.2, mat: '2024-t3', fu: 485, e1: 8, p1: 16, w: 20, F: 2.5 },
-  alu: { name: 'M8 stainless in aluminium', ft: 'a270', d: 8, planes: 1, thr: 'yes', n: 2, t1: 5, t2: 5, mat: '6082-t6', fu: 310, e1: 16, p1: 24, w: 30, F: 8 },
+  rivet: { name: 'Riveted lap, 4 × Ø4', ft: 'r2117', d: 4, planes: 1, thr: 'no', n: 4, t1: 1, t2: 1.2, mat: '2024-t3', fu: 485, e1: 8, p1: 16, w: 20, F: 2.5 },
+  alu: { name: 'Thin plates, 2 × M8, thread in shear', ft: 'a270', d: 8, planes: 1, thr: 'yes', n: 2, t1: 5, t2: 5, mat: '6082-t6', fu: 310, e1: 16, p1: 24, w: 30, F: 8 },
 };
 const JST = state('mech.fsh', Object.assign({ preset: 'bracket', fu_f: 600 }, JPRE.bracket));
 
@@ -169,11 +170,11 @@ function jointCard() {
   const ctl = el('div'), out = el('div'), fig = figBox(), bars = el('div', { class: 'chart-wrap cnc-wrap' });
   function render() {
     const c = jointCalc(st), bolt = c.f.kind === 'bolt';
-    if (bolt) dm.value = String(st.d); if (mat.value !== (st.mat || 'custom')) mat.value = st.mat || 'custom';
-    ctl.replaceChildren(controls(field('Fastener', I.ft, c.f.est ? 'strength estimated: use the supplier\'s shear rating' : ''), st.ft === 'custom' ? field('Fastener tensile strength (MPa)', I.fu_f, 'shear taken as 0.6 ×') : null,
+    if (I.ft.value !== st.ft) I.ft.value = st.ft; if (bolt) dm.value = String(st.d); if (mat.value !== (st.mat || 'custom')) mat.value = st.mat || 'custom';
+    ctl.replaceChildren(controls(field('Fastener', I.ft, c.f.est ? 'strength estimated: use the supplier\'s shear rating' : ''), st.ft === 'custom' ? field('Fastener tensile strength (MPa)', I.fu_f, 'shear taken as 0.6 ×') : null, field('Plate material', mat), field('Plate tensile strength fu (MPa)', I.fu),
       bolt ? field('Size', dm) : field('Diameter (mm)', I.d), field('Shear planes', I.planes), bolt ? field('Thread in the shear plane?', I.thr) : null,
       field('Number of fasteners in line', I.n, 'sharing the load equally'), field(c.planes === 2 ? 'Outer plates, each t1 (mm)' : 'Plate 1, t1 (mm)', I.t1), field(c.planes === 2 ? 'Middle plate t2 (mm)' : 'Plate 2, t2 (mm)', I.t2),
-      field('Plate material', mat), field('Plate tensile strength fu (MPa)', I.fu), field('End distance e1 (mm)', I.e1, 'hole centre to the plate end'), c.n > 1 ? field('Pitch p1 (mm)', I.p1, 'between fasteners') : null,
+      field('End distance e1 (mm)', I.e1, 'hole centre to the plate end'), c.n > 1 ? field('Pitch p1 (mm)', I.p1, 'between fasteners') : null,
       field('Plate width w (mm)', I.w), field('Load on the joint (kN)', I.F)));
     const tips = [];
     if (c.chk.e1 < 1.2) tips.push(`end distance ${fmt(c.chk.e1, 2)} × d0 is below the 1.2 × d0 minimum`);

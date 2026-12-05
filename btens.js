@@ -24,7 +24,8 @@ const title = (x, y, t) => T(x, y, t, { a: 'start', c: INK, w: 600, s: 12 });
 const h4 = t => el('h4', { class: 'cnc-h', text: t });
 const grid = (...c) => el('div', { class: 'tk-grid' }, ...c), col = (...k) => el('div', { class: 'tk-col' }, ...k);
 const table = (head, rows) => el('div', { class: 'table-wrap' }, el('table', { class: 'data' }, el('thead', {}, el('tr', {}, head.map(h => el('th', { text: h })))), el('tbody', {}, rows.map(r => el('tr', {}, r.map(c => el('td', { text: String(c) })))))));
-const presetRow = (key, st, I, P, render, k = 'preset') => chips(st, k, Object.entries(P).map(([id, p]) => [id, p.name]), () => { for (const [f, v] of Object.entries(P[st[k]])) if (f !== 'name') { st[f] = v; if (I[f]) I[f].value = v; } store.set(key, st); render(); });
+const MATK = new Set(['cls', 'plate']); // material choices: kept when a load case is picked
+const presetRow = (key, st, I, P, render, k = 'preset') => el('div', { class: 'preset-row' }, el('div', { class: 'chips-label', text: 'Load case (sets geometry and loads; material is chosen below)' }), chips(st, k, Object.entries(P).map(([id, p]) => [id, p.name]), () => { const p = P[st[k]]; for (const [f, v] of Object.entries(p)) if (f !== 'name' && !MATK.has(f)) { st[f] = v; if (I[f]) I[f].value = v; } store.set(key, st); render(); }));
 const sfCol = sf => sf >= 1.5 ? GREEN : sf >= 1 ? AMBER : RED;
 
 // ---------- data ----------
@@ -96,18 +97,18 @@ function diagramSvg(c) {
 
 // ---------- cards ----------
 const BPRE = {
-  flange: { name: 'Steel flange, M12 8.8', size: 12, cls: '8.8', head: 'hex', mu: 0.12, muK: 0.12, nu: 90, method: 'torque', lk: 30, ls: 0, plate: 's355', DA: 36, n: 0.5, FA: 10, cyc: 'yes', Fk: 2, pG: 0 },
-  alu: { name: 'Aluminium housing, M10 10.9', size: 10, cls: '10.9', head: 'socket', mu: 0.12, muK: 0.12, nu: 90, method: 'torquecal', lk: 40, ls: 20, plate: 'alu', DA: 30, n: 0.4, FA: 8, cyc: 'yes', Fk: 4, pG: 0 },
-  bracket: { name: 'Bracket, M8 8.8 impact', size: 8, cls: '8.8', head: 'hex', mu: 0.14, muK: 0.14, nu: 90, method: 'impact', lk: 15, ls: 0, plate: 'steel', DA: 30, n: 0.5, FA: 4, cyc: 'no', Fk: 1, pG: 0 },
-  long: { name: 'Long bolt, M16 10.9', size: 16, cls: '10.9', head: 'hex', mu: 0.12, muK: 0.12, nu: 90, method: 'angle', lk: 120, ls: 90, plate: 'steel', DA: 60, n: 0.5, FA: 30, cyc: 'yes', Fk: 10, pG: 0 },
+  flange: { name: 'Flange, M12', size: 12, cls: '8.8', head: 'hex', mu: 0.12, muK: 0.12, nu: 90, method: 'torque', lk: 30, ls: 0, plate: 's355', DA: 36, n: 0.5, FA: 10, cyc: 'yes', Fk: 2, pG: 0 },
+  alu: { name: 'Housing cover, M10 socket head', size: 10, cls: '10.9', head: 'socket', mu: 0.12, muK: 0.12, nu: 90, method: 'torquecal', lk: 40, ls: 20, plate: 'alu', DA: 30, n: 0.4, FA: 8, cyc: 'yes', Fk: 4, pG: 0 },
+  bracket: { name: 'Bracket, M8 impact-driven', size: 8, cls: '8.8', head: 'hex', mu: 0.14, muK: 0.14, nu: 90, method: 'impact', lk: 15, ls: 0, plate: 'steel', DA: 30, n: 0.5, FA: 4, cyc: 'no', Fk: 1, pG: 0 },
+  long: { name: 'Long bolt, M16 angle-tightened', size: 16, cls: '10.9', head: 'hex', mu: 0.12, muK: 0.12, nu: 90, method: 'angle', lk: 120, ls: 90, plate: 'steel', DA: 60, n: 0.5, FA: 30, cyc: 'yes', Fk: 10, pG: 0 },
 };
 function btCard() {
   const st = state('mech.btens', Object.assign({ preset: 'flange' }, BPRE.flange));
   const I = { size: sel(st.size, Object.keys(PITCH).map(d => [d, `M${d}`])), cls: sel(st.cls, Object.keys(CLS).map(c => [c, c])), head: sel(st.head, [['hex', 'Hex head (ISO 4017)'], ['socket', 'Socket cap (ISO 4762)']]), mu: num(st.mu, { min: 0.04, max: 0.3 }), muK: num(st.muK, { min: 0.04, max: 0.3 }),
     nu: num(st.nu, { min: 50, max: 100 }), method: sel(st.method, Object.entries(METHOD).map(([k, v]) => [k, `${v[1]} (αA ${v[0]})`])), lk: num(st.lk, { min: 1 }), ls: num(st.ls, { min: 0 }), plate: sel(st.plate, Object.entries(PLATE).map(([k, v]) => [k, `${v[2]} (E ${v[0]} GPa)`])),
     DA: num(st.DA, { min: 1 }), n: num(st.n, { min: 0.1, max: 1 }), FA: num(st.FA, { min: 0 }), cyc: sel(st.cyc, [['yes', 'Yes: cycles 0 → FA'], ['no', 'No: steady']]), Fk: num(st.Fk, { min: 0 }), pG: num(st.pG, { min: 0 }) };
-  const ctl = controls(field('Size', I.size), field('Property class', I.cls), field('Head', I.head), field('Thread friction μG', I.mu), field('Head friction μK', I.muK), field('Yield used when tightening (%)', I.nu, 'VDI 2230 uses 90'), field('Tightening method', I.method),
-    field('Clamp length lk (mm)', I.lk), field('Plain shank in the clamp (mm)', I.ls, '0 for a fully threaded bolt'), field('Clamped parts', I.plate), field('Outside diameter of the clamped area DA (mm)', I.DA, 'part width, or spacing between bolts'),
+  const ctl = controls(field('Property class', I.cls), field('Clamped parts', I.plate), field('Size', I.size), field('Head', I.head), field('Thread friction μG', I.mu), field('Head friction μK', I.muK), field('Yield used when tightening (%)', I.nu, 'VDI 2230 uses 90'), field('Tightening method', I.method),
+    field('Clamp length lk (mm)', I.lk), field('Plain shank in the clamp (mm)', I.ls, '0 for a fully threaded bolt'), field('Outside diameter of the clamped area DA (mm)', I.DA, 'part width, or spacing between bolts'),
     field('Load introduction factor n', I.n, '0.5 if unsure; 1 = under the head'), field('Axial working load FA per bolt (kN)', I.FA), field('Load cycles?', I.cyc), field('Clamp force needed (kN)', I.Fk, 'sealing or friction'), field('Limiting surface pressure (MPa)', I.pG, '0 = typical for the material'));
   const out = el('div'), fig = figBox(), ch = chartBox(), leg = el('div');
   function render() {
