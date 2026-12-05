@@ -751,3 +751,4 @@ input.bad { border-color: #d65a5a !important; box-shadow: 0 0 0 2px rgba(214,90,
 .cnc-wrap { margin: 8px 0; }
 .cnc-h { margin: 12px 0 2px; font-size: 13px; color: var(--text-secondary); font-weight: 600; }
 .card > .chips + .tk-controls, .card > .chips + .chips { margin-top: 10px; }
+.sy-wide { grid-column: 1 / -1; max-width: 980px; }

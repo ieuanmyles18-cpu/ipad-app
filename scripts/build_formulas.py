@@ -227,6 +227,35 @@ energy | Cost | Simple payback | years = cost / yearly saving | |
 energy | Cost | Net present value | NPV = −C₀ + Σ CFₜ/(1 + r)ᵗ | r discount rate |
 energy | Cost | Levelised cost of energy | LCOE = Σ costₜ/(1 + r)ᵗ ÷ Σ Eₜ/(1 + r)ᵗ | |
 energy | Cost | CO₂ avoided | t = E·intensity / 1000 | intensity kg CO₂ per kWh |
+radiation | Spectrum | Wavelength and frequency | λ = c / f | c 299 792 458 m/s | 2.4 GHz → 125 mm
+radiation | Spectrum | Photon energy | E = h·f = 1239.8 / λ(nm) eV | h 6.626 × 10⁻³⁴ J·s | above about 10 eV is ionising
+radiation | Spectrum | Inverse square law | E₂ = E₁·(d₁ / d₂)² | E irradiance or illuminance, d distance | point sources only
+radiation | Light | Luminous flux | Φ = P·η | P lamp power (W), η efficacy (lm/W) |
+radiation | Light | Beam solid angle | Ω = 2π·(1 − cos(θ/2)) | θ full beam angle | steradians
+radiation | Light | Luminous intensity | I = Φ / Ω | I candela | for an even beam
+radiation | Light | Illuminance on axis | E = I / d² | E lux, d distance (m) |
+radiation | Light | Lumen method | N = E·A / (Φ·UF·MF) | N fittings, A area (m²), UF utilisation, MF maintenance | average illuminance
+radiation | Light | Snell's law | n₁·sin θ₁ = n₂·sin θ₂ | n refractive index, θ angle from the normal |
+radiation | Light | Critical angle | θc = asin(n₂ / n₁) | n₁ > n₂ | beyond it, total internal reflection
+radiation | Light | Fibre numerical aperture | NA = √(n₁² − n₂²) | n₁ core, n₂ cladding | acceptance half-angle = asin(NA)
+radiation | Light | Reflection at normal incidence | R = ((n₁ − n₂) / (n₁ + n₂))² | | about 4% per glass face
+radiation | Infrared | Stefan–Boltzmann | P = ε·σ·A·T⁴ | σ 5.67 × 10⁻⁸ W/(m²·K⁴), T kelvin |
+radiation | Infrared | Net radiation exchange | P = ε·σ·A·(T⁴ − Ts⁴) | Ts surroundings (K) | small body in large surroundings
+radiation | Infrared | Wien displacement | λmax = 2898 / T µm | T kelvin | 300 K → 9.7 µm
+radiation | Infrared | Radiative heat transfer coefficient | hr ≈ 4·ε·σ·Tm³ | Tm mean temperature (K) | about 6 W/(m²·K) near room temperature
+radiation | Infrared | IR thermometer spot | spot = distance / (D:S) | D:S distance-to-spot ratio | keep spot ≤ half the target
+radiation | Ultraviolet | UV dose | H = E·t | H mJ/cm², E mW/cm², t s |
+radiation | Ultraviolet | Allowed UV exposure time | t = 30 / Eeff s | Eeff actinic-weighted W/m² | ICNIRP daily limit 30 J/m²
+radiation | Ultraviolet | Germicidal dose | H = D₉₀ × log reduction | D₉₀ dose per log (mJ/cm²) |
+radiation | Radio | dBm | P(dBm) = 10·log₁₀(P / 1 mW) | | +3 dB doubles, +10 dB ×10
+radiation | Radio | EIRP | EIRP = Ptx + Gtx − Lcable | dBm, dBi, dB |
+radiation | Radio | Free-space path loss | FSPL = 20·log₁₀(d) + 20·log₁₀(f) + 32.44 | d km, f MHz | +6 dB margin doubles range
+radiation | Radio | Received power | Prx = EIRP − FSPL + Grx − Lrx | dBm |
+radiation | Radio | Link margin | M = Prx − sensitivity | dB | 10–20 dB for reliable links
+radiation | Radio | First Fresnel zone radius | r = 17.32·√(d₁·d₂ / (d·f)) | d km, f GHz, r m | midpoint: 8.66·√(d / f)
+radiation | Radio | Earth bulge | h = d₁·d₂ / 17 | d km, h m, k = 4/3 | midpoint d² / 68
+radiation | Radio | Radio horizon | d = 4.12·(√h₁ + √h₂) | h m, d km | k = 4/3 refraction
+radiation | Radio | Quarter-wave antenna | L = 0.95·c / (4f) | 0.95 end correction for thin wire | 868 MHz → 82 mm
 '''
 F = []
 for ln in SRC.strip().splitlines():

@@ -1136,6 +1136,225 @@
      "meter"
     ]
    ]
+  },
+  {
+   "sec": "radiation",
+   "area": "Radio",
+   "problem": "FPV video breaks up or goes to static",
+   "causes": [
+    "VTX and goggles on different channels or bands",
+    "antenna missing, damaged or wrong polarisation (LHCP with RHCP)",
+    "flying behind obstacles or too far for the power",
+    "multipath near buildings and trees",
+    "electrical noise from motors or ESCs on the video supply",
+    "VTX overheating and dropping power"
+   ],
+   "fixes": [
+    "match the channel and band on both ends",
+    "fit matched-polarisation antennas and replace damaged ones",
+    "keep line of sight and raise the ground station",
+    "use a diversity receiver with a patch antenna",
+    "add an LC filter or clean regulated supply",
+    "give the VTX airflow and never power it without an antenna"
+   ],
+   "flow": [
+    [
+     "Is the picture bad even close up?",
+     "Check the channel match, antennas and VTX power setting first",
+     "vtx"
+    ],
+    [
+     "Are the antennas the same polarisation and undamaged?",
+     "Antennas are fine: look at range and obstacles next",
+     "antenna"
+    ],
+    [
+     "Does it break up only behind trees, buildings or at a distance?",
+     "Line of sight and Fresnel clearance: raise the ground antenna, add a patch and diversity",
+     "fresnel"
+    ],
+    [
+     "Do lines or noise appear when the throttle rises?",
+     "Power supply noise: add a filter or a separate regulator",
+     "fpvcam"
+    ],
+    [
+     "Does the picture fade after a few minutes on the bench?",
+     "VTX overheating: add airflow or lower the power on the ground",
+     "vtx"
+    ]
+   ]
+  },
+  {
+   "sec": "radiation",
+   "area": "Radio",
+   "problem": "Telemetry or control range shorter than expected",
+   "causes": [
+    "antennas pointing tip-on (in the null) or shadowed by carbon fibre",
+    "polarisation mismatch",
+    "Fresnel zone blocked by ground at low height",
+    "cable and connector losses",
+    "power or packet rate settings lower range",
+    "interference from Wi-Fi, video or nearby transmitters"
+   ],
+   "fixes": [
+    "mount antennas vertical, clear of carbon and metal",
+    "match polarisation on both ends",
+    "raise the ground antenna",
+    "use short low-loss cable and good connectors",
+    "lower the packet rate or raise power within the legal limit",
+    "separate antennas and frequencies"
+   ],
+   "flow": [
+    [
+     "Is the link margin from the link budget under 10 dB?",
+     "The design is marginal: add antenna gain, lower data rate or reduce range",
+     "rxsens"
+    ],
+    [
+     "Are antennas mounted next to carbon fibre, batteries or wiring?",
+     "Move them clear: carbon fibre blocks and detunes RF",
+     "antenna"
+    ],
+    [
+     "Is the ground antenna lower than about 2 m?",
+     "Raise it: the ground blocks the Fresnel zone",
+     "fresnel"
+    ],
+    [
+     "Does range drop only in certain directions?",
+     "Antenna nulls: point the side of the antenna at the craft or add diversity",
+     "antpattern"
+    ],
+    [
+     "Does it improve with video or Wi-Fi switched off?",
+     "Interference: change channel, separate antennas, or filter"
+    ]
+   ]
+  },
+  {
+   "sec": "radiation",
+   "area": "Infrared",
+   "problem": "IR thermometer or thermal camera reading looks wrong",
+   "causes": [
+    "emissivity set wrongly (shiny metal reads far too low)",
+    "spot bigger than the target",
+    "reflections of hot or cold objects",
+    "measuring through glass, film or a window",
+    "steam, dust or dirty lens",
+    "instrument not at room temperature"
+   ],
+   "fixes": [
+    "set the emissivity or put matt tape or paint on the surface",
+    "move closer so the spot is under half the target",
+    "change the viewing angle and set the reflected temperature",
+    "measure the surface directly, not through a window",
+    "clean the lens and wait for the instrument to settle"
+   ],
+   "flow": [
+    [
+     "Is the surface shiny or bare metal?",
+     "Emissivity: tape or paint a spot matt black (ε 0.95) and measure that",
+     "emiss"
+    ],
+    [
+     "Is the spot larger than half the target at this distance?",
+     "Move closer: the reading averages in the background",
+     "dsratio"
+    ],
+    [
+     "Does the reading change when you change the angle?",
+     "Reflections: set the reflected temperature or measure at another angle",
+     "irthermo"
+    ],
+    [
+     "Are you measuring through glass, film or a bag?",
+     "Measure the surface itself: most glass is opaque at 8–14 µm",
+     "bir"
+    ]
+   ]
+  },
+  {
+   "sec": "radiation",
+   "area": "Ultraviolet",
+   "problem": "UV adhesive or coating stays tacky or under-cured",
+   "causes": [
+    "dose too low: lamp too far or too short a time",
+    "wrong wavelength for the photoinitiator",
+    "lamp output faded or window dirty",
+    "shadowed areas or UV-blocking substrate",
+    "oxygen inhibition at the surface",
+    "layer too thick"
+   ],
+   "fixes": [
+    "measure irradiance at the part with a radiometer and work out the time",
+    "match the lamp wavelength to the data sheet",
+    "clean or replace the lamp",
+    "cure from both sides or use a dual-cure product",
+    "cure under nitrogen, with higher intensity, or wipe the tacky layer",
+    "apply thinner layers"
+   ],
+   "flow": [
+    [
+     "Is only the outer surface tacky while underneath is hard?",
+     "Oxygen inhibition: higher irradiance, inert gas or a surface-cure step",
+     "uvdose"
+    ],
+    [
+     "Does the lamp wavelength match the adhesive data sheet?",
+     "Wavelength is right: check the dose next",
+     "uvlamp"
+    ],
+    [
+     "Is the measured dose below the data sheet value?",
+     "Move the lamp closer or cure for longer",
+     "uvdose"
+    ],
+    [
+     "Are the soft areas in shadow or under the part?",
+     "Cure from another side or use a dual-cure (UV plus heat or moisture) adhesive"
+    ]
+   ]
+  },
+  {
+   "sec": "radiation",
+   "area": "Light",
+   "problem": "Work area too dim or uneven lighting",
+   "causes": [
+    "too few fittings or too low lumens",
+    "fittings too high or too far apart",
+    "dirty fittings or aged lamps",
+    "dark walls and ceiling (low utilisation)",
+    "shadows from people, machines or racks"
+   ],
+   "fixes": [
+    "recalculate with the lumen method for the target lux",
+    "reduce spacing to under 1.5 × mounting height",
+    "clean fittings and replace old lamps",
+    "add local task lights at the work",
+    "paint surfaces light colours"
+   ],
+   "flow": [
+    [
+     "Is the measured lux below the task level?",
+     "Recalculate with the lumen method and add fittings or lumens",
+     "lumenmethod"
+    ],
+    [
+     "Is the spacing more than about 1.5 × the mounting height?",
+     "Uneven light: add fittings between or lower them",
+     "lux"
+    ],
+    [
+     "Are fittings dirty or lamps old?",
+     "Clean and relamp, then remeasure"
+    ],
+    [
+     "Are there shadows at the work from people or machines?",
+     "Add local task lighting at the work",
+     "lamp"
+    ]
+   ]
   }
  ],
  "flows": {

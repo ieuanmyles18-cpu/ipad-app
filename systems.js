@@ -789,55 +789,110 @@ $('#view-mission')?.replaceChildren(grid(col(missionCard()), col(roadCard())));
 $('#view-motors')?.replaceChildren(grid(col(motorCard()), col(escCard(), battHeatCard())));
 
 // ---------- system block diagrams: what each part does and how they connect (ⓘ on every block) ----------
-const LINK = { power: { c: '#e2554f', w: 3.2 }, ac: { c: '#e39a3b', w: 3.2 }, signal: { c: '#5aa0ff', w: 1.6, dash: '5 4' }, fuel: { c: '#d9b23a', w: 3.2 }, mech: { c: '#9aa3ad', w: 4, dash: '2 5' }, ret: { c: '#d9b23a', w: 1.8, dash: '7 5' } };
+const LINK = { power: { c: '#e2554f', w: 3.2 }, hv: { c: '#ff8a00', w: 4.2 }, ac: { c: '#e39a3b', w: 3.2 }, signal: { c: '#5aa0ff', w: 1.6, dash: '5 4' }, rf: { c: '#c58cff', w: 1.8, dash: '2 4' }, fuel: { c: '#d9b23a', w: 3.2 }, cool: { c: '#38c6d9', w: 2.4, dash: '8 4' }, mech: { c: '#9aa3ad', w: 4, dash: '2 5' }, ret: { c: '#d9b23a', w: 1.8, dash: '7 5' } };
+const LINK_NAME = { power: 'DC power', hv: 'high voltage', ac: 'AC / motor phases', signal: 'signal / data', rf: 'radio link', fuel: 'fuel', cool: 'coolant', mech: 'shaft / belt', ret: 'fuel return' };
+// blocks: [info key, x, y, w, h, title, subtitle]; links: [kind, points, label, label in the detailed view]; spec: typical rating per block (detailed view and parts list)
 const SYSDIA = {
-  drone: { name: 'Electric multirotor', H: 330, note: 'Power flows from the battery through the main fuse or arming plug to the distribution board, then to one ESC per motor. The flight controller reads the receiver, GPS and its own sensors and sends a throttle signal to each ESC hundreds of times a second.',
+  drone: { name: 'GPS multirotor', H: 330, note: 'Power flows from the battery through the main fuse or arming plug to the distribution board, then to one ESC per motor. The flight controller reads the receiver, GPS and its own sensors and sends a throttle signal to each ESC hundreds of times a second.',
     blocks: [['battery', 20, 30, 110, 50, 'Battery', '6S LiPo'], ['mainfuse', 165, 30, 100, 50, 'Fuse / arming', 'plug'], ['pdb', 300, 30, 110, 50, 'Power distribution', 'current sensor'], ['esc', 445, 30, 95, 50, 'ESC × 4'], ['bldc', 575, 30, 90, 50, 'Motor × 4', 'brushless'],
       ['prop', 575, 130, 90, 40, 'Propeller × 4'], ['bms', 20, 130, 110, 40, 'BMS / checker'], ['bec', 300, 130, 110, 40, 'BEC 5 V'], ['fc', 300, 220, 110, 70, 'Flight controller', 'IMU · baro'],
       ['rx', 20, 215, 110, 40, 'RC receiver'], ['telem', 20, 275, 110, 40, 'Telemetry radio'], ['gps', 445, 230, 95, 40, 'GPS + compass']],
-    links: [['power', [[130, 55], [165, 55]]], ['power', [[265, 55], [300, 55]]], ['power', [[410, 55], [445, 55]], '×4'], ['ac', [[540, 55], [575, 55]], '3φ'], ['mech', [[620, 80], [620, 130]]],
-      ['signal', [[75, 80], [75, 130]], 'cell taps'], ['power', [[355, 80], [355, 130]]], ['power', [[355, 170], [355, 220]], '5 V'], ['signal', [[130, 235], [300, 235]], 'SBUS / CRSF'],
-      ['signal', [[130, 295], [215, 295], [215, 275], [300, 275]], 'MAVLink'], ['signal', [[445, 250], [410, 250]]], ['signal', [[410, 232], [425, 232], [425, 105], [492, 105], [492, 80]], 'throttle ×4']] },
+    links: [['power', [[130, 55], [165, 55]], '', 'XT90 · 10 AWG'], ['power', [[265, 55], [300, 55]], '', '10 AWG'], ['power', [[410, 55], [445, 55]], '×4', '14 AWG ×4'], ['ac', [[540, 55], [575, 55]], '3φ', '3 × 16 AWG'], ['mech', [[620, 80], [620, 130]]],
+      ['signal', [[75, 80], [75, 130]], 'cell taps', 'JST-XH balance'], ['power', [[355, 80], [355, 130]]], ['power', [[355, 170], [355, 220]], '5 V', '5 V 3 A'], ['signal', [[130, 235], [300, 235]], 'SBUS / CRSF', 'CRSF on a UART'],
+      ['signal', [[130, 295], [215, 295], [215, 275], [300, 275]], 'MAVLink', 'MAVLink 57600 baud'], ['signal', [[445, 250], [410, 250]], '', 'UART + I²C'], ['signal', [[410, 232], [425, 232], [425, 105], [492, 105], [492, 80]], 'throttle ×4', 'DShot or PWM ×4']],
+    spec: { battery: '22.2 V nominal, 10–22 Ah, 25C+', mainfuse: 'rated above full-throttle current; XT90-S anti-spark', pdb: '100–200 A with current sensor', esc: '40–80 A each, 6S rated', bldc: 'kV to suit the prop and voltage', prop: '13–18 in, balanced', bms: 'cell checker or smart battery', bec: '5 V 3 A for FC and peripherals', fc: 'ArduPilot / PX4 controller', rx: '2.4 GHz or 900 MHz', telem: '433 / 868 / 915 MHz, 100 mW–1 W', gps: 'GNSS + compass, away from power wires' } },
+  fpv: { name: 'FPV drone', H: 350, note: 'An FPV quad stacks a 4-in-1 ESC under the flight controller. The pilot flies from the goggle video: the camera feeds the video transmitter, which the flight controller overlays with battery voltage and other data (OSD). The radio link and the video link run on different bands so they do not interfere.',
+    blocks: [['battery', 20, 30, 110, 50, 'Battery', '6S 1300 mAh'], ['esc', 180, 30, 130, 50, '4-in-1 ESC', '45–60 A'], ['bldc', 360, 30, 110, 50, 'Motor × 4', '2207 1750 kV'], ['prop', 520, 30, 120, 50, 'Props × 4', '5 in tri-blade'],
+      ['rx', 20, 140, 110, 44, 'Receiver', 'ELRS 2.4 GHz'], ['fc', 180, 140, 130, 60, 'Flight controller', 'F7 · gyro'], ['gps', 360, 150, 110, 40, 'GPS', 'rescue · optional'],
+      ['radio', 20, 250, 110, 44, 'Radio handset'], ['vtx', 180, 260, 130, 44, 'Video transmitter', '5.8 GHz'], ['fpvcam', 360, 260, 110, 44, 'FPV camera'], ['goggles', 520, 260, 120, 44, 'Goggles', 'video receiver']],
+    links: [['power', [[130, 55], [180, 55]], 'XT60', 'XT60 · 12–14 AWG · low-ESR cap'], ['ac', [[310, 55], [360, 55]], '3φ', '3 × 20 AWG'], ['mech', [[470, 55], [520, 55]]],
+      ['power', [[215, 80], [215, 140]], 'Vbat', 'Vbat + current'], ['signal', [[275, 140], [275, 80]], 'DShot', 'DShot600 ×4 + ESC telemetry'], ['signal', [[130, 162], [180, 162]], 'CRSF', 'CRSF UART 5 V'],
+      ['rf', [[75, 250], [75, 184]], '2.4 GHz', 'ELRS / Crossfire control link'], ['signal', [[360, 170], [310, 170]], 'UART', 'UART 5 V'], ['signal', [[245, 200], [245, 260]], 'OSD', 'MSP / SmartAudio + 9 V'],
+      ['signal', [[360, 282], [310, 282]], 'video', 'CVBS (analogue) or MIPI (digital)'], ['rf', [[245, 304], [245, 330], [580, 330], [580, 304]], '5.8 GHz video', '5.8 GHz, 25–1000 mW, check the legal limit']],
+    spec: { battery: '22.2 V, 1100–1500 mAh, 100C class', esc: '4-in-1 board, BLHeli_32 / AM32, 45–60 A', bldc: '2207 size, 1700–1950 kV on 6S', prop: '5 in, 3-blade', rx: 'ExpressLRS 2.4 GHz', fc: 'F4 / F7 with Betaflight', gps: 'GPS rescue mode', radio: 'handset with ELRS or Crossfire module', vtx: '5.8 GHz analogue or digital, power switchable', fpvcam: 'low-latency camera, 4:3 or 16:9', goggles: 'matching analogue or digital system' } },
   plane: { name: 'Fixed-wing RC aircraft', H: 320, note: 'The ESC drives the motor and its built-in BEC powers the receiver and servos. With a flight controller (stabiliser or autopilot) the receiver feeds the controller, which drives the servos and throttle; without one the receiver drives them directly.',
     blocks: [['battery', 20, 30, 110, 50, 'Battery', '3S–6S LiPo'], ['esc', 180, 30, 120, 50, 'ESC + BEC'], ['bldc', 350, 30, 100, 50, 'Motor'], ['prop', 500, 30, 100, 50, 'Propeller'],
       ['rx', 180, 150, 120, 50, 'RC receiver'], ['fc', 350, 150, 110, 50, 'Flight controller', 'optional'], ['servo', 510, 150, 130, 50, 'Servos', 'aileron · elevator · rudder'],
       ['telem', 180, 255, 120, 40, 'Telemetry radio'], ['gps', 350, 255, 110, 40, 'GPS + compass']],
-    links: [['power', [[130, 55], [180, 55]]], ['ac', [[300, 55], [350, 55]], '3 phases'], ['mech', [[450, 55], [500, 55]]], ['power', [[215, 80], [215, 150]], '5 V'],
-      ['signal', [[300, 175], [350, 175]]], ['signal', [[460, 175], [510, 175]], 'PWM'], ['signal', [[405, 150], [405, 115], [265, 115], [265, 80]], 'throttle'],
-      ['signal', [[240, 255], [240, 230], [375, 230], [375, 200]]], ['signal', [[405, 255], [405, 200]]]] },
+    links: [['power', [[130, 55], [180, 55]], '', 'XT60 / EC5'], ['ac', [[300, 55], [350, 55]], '3φ', '3 bullet connectors'], ['mech', [[450, 55], [500, 55]]], ['power', [[215, 80], [215, 150]], '5 V', 'BEC 5–6 V'],
+      ['signal', [[300, 175], [350, 175]], '', 'SBUS / CRSF'], ['signal', [[460, 175], [510, 175]], 'PWM', 'PWM 50 Hz, 1–2 ms'], ['signal', [[405, 150], [405, 115], [265, 115], [265, 80]], 'throttle', 'PWM throttle'],
+      ['signal', [[240, 255], [240, 230], [375, 230], [375, 200]], '', 'MAVLink'], ['signal', [[405, 255], [405, 200]], '', 'UART + I²C']],
+    spec: { battery: '3S–6S, sized for flight time', esc: 'current rating 20–30% above the motor maximum; BEC for servos', bldc: 'outrunner sized for the airframe', prop: 'diameter and pitch for the speed range', rx: '2.4 GHz', fc: 'stabiliser or autopilot', servo: 'torque for the control surface, metal gears for large models', telem: '433 / 868 / 915 MHz', gps: 'GNSS + compass' } },
   hybrid: { name: 'Series hybrid', H: 330, note: 'In a series hybrid the engine never drives the propeller or wheels: it turns a generator, and the motors run from the DC bus. The buffer battery covers peaks such as take-off and gives a short reserve if the engine stops, so the engine can be sized for cruise power.',
     blocks: [['tank', 20, 40, 100, 50, 'Fuel tank'], ['engine', 160, 40, 110, 50, 'Engine'], ['generator', 310, 40, 110, 50, 'Generator'], ['rectifier', 460, 40, 110, 50, 'Rectifier', 'AC → DC'],
       ['ecu', 160, 150, 110, 44, 'ECU / controller'], ['buffer', 460, 150, 110, 44, 'Buffer battery'], ['esc', 310, 255, 110, 44, 'ESC / inverter'], ['bldc', 160, 255, 110, 44, 'Motor'], ['prop', 20, 255, 100, 44, 'Prop / wheel']],
-    links: [['fuel', [[120, 65], [160, 65]]], ['mech', [[270, 65], [310, 65]]], ['ac', [[420, 65], [460, 65]], 'AC'], ['power', [[570, 65], [630, 65], [630, 277], [420, 277]], 'DC bus'], ['power', [[570, 172], [630, 172]]],
-      ['signal', [[215, 150], [215, 90]], 'throttle'], ['signal', [[270, 172], [460, 172]], 'charge state'], ['ac', [[310, 277], [270, 277]], '3φ'], ['mech', [[160, 277], [120, 277]]]] },
+    links: [['fuel', [[120, 65], [160, 65]]], ['mech', [[270, 65], [310, 65]]], ['ac', [[420, 65], [460, 65]], 'AC', '3φ AC, frequency follows rpm'], ['power', [[570, 65], [630, 65], [630, 277], [420, 277]], 'DC bus', 'DC bus, e.g. 50 V'], ['power', [[570, 172], [630, 172]]],
+      ['signal', [[215, 150], [215, 90]], 'throttle', 'throttle servo / ECU'], ['signal', [[270, 172], [460, 172]], 'charge state', 'bus voltage and current'], ['ac', [[310, 277], [270, 277]], '3φ'], ['mech', [[160, 277], [120, 277]]]],
+    spec: { tank: 'fuel for the mission plus reserve', engine: 'sized for cruise power', generator: 'brushless, matched to engine rpm', rectifier: 'active or diode, rated for the bus current', ecu: 'holds bus voltage by engine speed', buffer: 'covers peak power and a short reserve', esc: 'per motor', bldc: 'per prop or wheel', prop: '' } },
   fuel: { name: 'Engine fuel system', H: 300, note: 'Fuel is drawn from the tank through a filter by the pump and metered into the intake air by the carburettor or injectors. The tank needs a vent or it will collapse and starve the engine; pressure-regulated systems send excess fuel back to the tank.',
     blocks: [['tank', 20, 40, 110, 60, 'Fuel tank', 'vent · clunk'], ['filter', 170, 50, 90, 40, 'Filter'], ['pump', 300, 50, 90, 40, 'Pump'], ['carb', 430, 50, 110, 40, 'Carb / injection'], ['engine', 580, 40, 90, 60, 'Engine'],
       ['ecu', 300, 180, 90, 40, 'ECU'], ['ignition', 430, 180, 110, 40, 'Ignition']],
-    links: [['fuel', [[130, 70], [170, 70]]], ['fuel', [[260, 70], [300, 70]]], ['fuel', [[390, 70], [430, 70]]], ['fuel', [[540, 70], [580, 70]]], ['ret', [[485, 90], [485, 130], [75, 130], [75, 100]], 'return (regulated systems)'],
-      ['signal', [[345, 180], [345, 90]]], ['signal', [[390, 200], [430, 200]]], ['signal', [[390, 190], [410, 190], [410, 160], [500, 160], [500, 90]]], ['signal', [[540, 200], [625, 200], [625, 100]], 'spark']] },
+    links: [['fuel', [[130, 70], [170, 70]]], ['fuel', [[260, 70], [300, 70]]], ['fuel', [[390, 70], [430, 70]], '', '3 bar (injection)'], ['fuel', [[540, 70], [580, 70]]], ['ret', [[485, 90], [485, 130], [75, 130], [75, 100]], 'return (regulated systems)'],
+      ['signal', [[345, 180], [345, 90]], '', 'pump relay'], ['signal', [[390, 200], [430, 200]], '', 'timing'], ['signal', [[390, 190], [410, 190], [410, 160], [500, 160], [500, 90]], '', 'injector pulse'], ['signal', [[540, 200], [625, 200], [625, 100]], 'spark', 'HT lead']],
+    spec: { tank: 'vented; clunk or baffled pickup', filter: 'fine filter before the pump', pump: 'mechanical, pulse or electric', carb: 'carburettor or injectors', engine: '', ecu: 'injection and timing (EFI)', ignition: 'CDI or electronic' } },
+  ev: { name: 'Electric car', H: 330, note: 'The high-voltage (HV) battery feeds the traction inverter through contactors that only close when the vehicle control unit says it is safe. A DC-DC converter replaces the alternator to keep the 12 V system charged. AC charging goes through the on-board charger; DC fast charging goes straight to the battery. Orange cables are high voltage: only trained people work on them.',
+    blocks: [['chargeport', 20, 30, 100, 50, 'Charge port', 'AC · DC (CCS)'], ['obc', 160, 30, 110, 50, 'On-board charger', 'AC → DC'], ['hvbatt', 310, 30, 120, 60, 'HV battery', '400 V · 60 kWh'], ['contactors', 470, 30, 100, 50, 'Contactors', 'pre-charge · fuse'], ['tractioninv', 590, 30, 80, 50, 'Inverter'],
+      ['tractionmotor', 570, 140, 80, 50, 'Motor', 'PMSM'], ['reducer', 570, 240, 80, 44, 'Reducer', '& wheels'],
+      ['battery12', 20, 150, 100, 44, '12 V battery'], ['dcdc', 160, 150, 110, 44, 'DC-DC', '400 → 14 V'], ['bms', 310, 150, 120, 44, 'BMS', 'cell monitoring'],
+      ['car12loads', 20, 250, 100, 44, '12 V loads'], ['coolant', 160, 250, 110, 44, 'Thermal system', 'pump · chiller'], ['vcu', 310, 250, 120, 50, 'VCU', 'vehicle control']],
+    links: [['ac', [[120, 55], [160, 55]], 'AC', 'AC 7–22 kW'], ['hv', [[70, 30], [70, 12], [370, 12], [370, 30]], 'DC fast charge', 'DC 50–350 kW'], ['hv', [[270, 55], [310, 55]]], ['hv', [[430, 55], [470, 55]], '400 V', '400 V, orange HV cable'], ['hv', [[570, 55], [590, 55]]],
+      ['ac', [[620, 80], [620, 140]], '3φ', '3φ 200–400 A'], ['mech', [[610, 190], [610, 240]]], ['hv', [[310, 78], [285, 78], [285, 172], [270, 172]]], ['power', [[160, 172], [120, 172]], '14 V', '14 V, 150–250 A'], ['power', [[70, 194], [70, 250]], '', 'fuse box'],
+      ['signal', [[370, 90], [370, 150]], '', 'cell voltages, temps'], ['signal', [[370, 194], [370, 250]], 'CAN', 'CAN bus'], ['signal', [[430, 268], [520, 268], [520, 80]], 'close / open', 'contactor coils'], ['signal', [[430, 290], [665, 290], [665, 80]], 'torque', 'torque request (CAN)'],
+      ['cool', [[270, 266], [298, 266], [298, 100], [330, 100], [330, 90]], '', 'glycol loop']],
+    spec: { chargeport: 'Type 2 / CCS2 (EU, UK), J1772 / CCS1 (US)', obc: '7–22 kW, AC to DC', hvbatt: '350–800 V, 40–100 kWh, liquid cooled', contactors: 'main + and −, pre-charge resistor, pyro fuse', tractioninv: 'IGBT or SiC, 100–300 kW', tractionmotor: 'permanent-magnet synchronous or induction', reducer: 'single-speed, about 9:1', battery12: '12 V AGM or lithium', dcdc: '2–3 kW, isolated', bms: 'every cell voltage and temperature', car12loads: 'lights, ECUs, pumps, infotainment', coolant: 'battery, inverter and motor cooling; heat pump', vcu: 'driver demand, safety, energy management' } },
+  ugv: { name: 'Ground robot (UGV)', H: 350, note: 'The safety chain (fuse and emergency stop) sits between the battery and everything that moves. The onboard computer does perception and navigation; a microcontroller handles the real-time motor control and reads the wheel encoders, so a computer crash cannot leave the motors running.',
+    blocks: [['battery', 20, 30, 110, 50, 'Battery', '24 V LiFePO₄'], ['ugvestop', 165, 30, 110, 50, 'Fuse + E-stop', 'safety relay'], ['pdb', 310, 30, 110, 50, 'Power distribution'], ['motorctl', 455, 30, 100, 50, 'Motor drivers', '× 2–4'], ['bldc', 590, 30, 80, 50, 'Drive motors'],
+      ['wheels', 590, 140, 80, 44, 'Wheels', 'or tracks'], ['encoder', 590, 240, 80, 44, 'Encoders'], ['dcdc', 310, 140, 110, 44, 'DC-DC', '5 V · 12 V'], ['sbc', 310, 240, 110, 60, 'Onboard computer', 'ROS 2'], ['mcu', 455, 250, 100, 44, 'Microcontroller', 'real time'],
+      ['lidar', 20, 140, 110, 44, 'Lidar'], ['camera', 20, 210, 110, 44, 'Cameras'], ['gnss', 20, 280, 110, 44, 'GNSS + IMU'], ['telem', 165, 300, 110, 40, 'Radio link']],
+    links: [['power', [[130, 55], [165, 55]], '24 V', '24 V, 8 AWG'], ['power', [[275, 55], [310, 55]]], ['power', [[420, 55], [455, 55]]], ['ac', [[555, 55], [590, 55]], '3φ / DC'], ['mech', [[630, 80], [630, 140]], '', 'gearbox'], ['power', [[365, 80], [365, 140]]], ['power', [[365, 184], [365, 240]], '12 V', '12 V / 5 V'],
+      ['signal', [[130, 162], [230, 162], [230, 250], [310, 250]], 'Ethernet', 'Ethernet'], ['signal', [[130, 232], [215, 232], [215, 265], [310, 265]], 'USB', 'USB 3 / GMSL'], ['signal', [[130, 302], [200, 302], [200, 282], [310, 282]], '', 'UART / USB'],
+      ['signal', [[275, 320], [365, 320], [365, 300]], 'Wi-Fi / radio', 'Wi-Fi, 4G or long-range radio'], ['signal', [[420, 270], [455, 270]], 'serial', 'UART / CAN'], ['signal', [[505, 250], [505, 80]], 'speed', 'PWM / CAN speed commands'], ['signal', [[590, 262], [555, 262]], 'counts', 'quadrature A/B']],
+    spec: { battery: '24 or 48 V LiFePO₄ with BMS', ugvestop: 'main fuse, latching E-stop and safety relay cutting motor power', pdb: 'fused outputs per branch', motorctl: 'brushed or BLDC drivers with current limit', bldc: 'geared DC or BLDC motors', wheels: 'wheels, tracks or legs', encoder: 'wheel speed for odometry', dcdc: 'isolated 12 V and 5 V rails for computing', sbc: 'Jetson, NUC or Raspberry Pi class', mcu: 'STM32 / Teensy class, watchdog', lidar: '2D or 3D, 10–100 m', camera: 'RGB and depth', gnss: 'RTK for centimetre positioning outdoors', telem: 'telemetry and video to the operator' } },
+  car12: { name: 'Car 12 V electrics', H: 330, note: 'The battery starts the engine; once running, the alternator supplies the loads and recharges the battery at about 14.4 V. Every circuit is fused in the fuse box, and the electronic units share data over the CAN bus. Most faults are a flat battery, a slipping belt, a bad earth or a blown fuse.',
+    blocks: [['battery12', 20, 40, 110, 50, '12 V battery', 'lead-acid / AGM'], ['fusebox', 180, 40, 120, 50, 'Fuse box', 'fuses · relays'], ['car12loads', 360, 40, 130, 50, 'Loads', 'lights · wipers · fans'], ['canbus', 540, 100, 120, 50, 'CAN bus', 'body · ABS · dash'],
+      ['alternator', 20, 160, 110, 50, 'Alternator', '14.4 V'], ['starter', 180, 160, 120, 44, 'Starter motor', '100–300 A'], ['ecu', 360, 160, 130, 50, 'ECU', 'engine control'],
+      ['engine', 20, 270, 110, 44, 'Engine'], ['ignsw', 180, 270, 120, 44, 'Ignition switch'], ['carsensors', 360, 270, 130, 44, 'Sensors', 'crank · MAP · O₂']],
+    links: [['power', [[130, 65], [180, 65]], '', 'main fuse, 25 mm²'], ['power', [[300, 65], [360, 65]]], ['power', [[75, 160], [75, 90]], 'charge', '14.4 V charge'], ['mech', [[75, 270], [75, 210]], 'belt', 'drive belt'], ['power', [[110, 90], [110, 130], [240, 130], [240, 160]], 'heavy cable', '25–35 mm², not fused'],
+      ['signal', [[240, 270], [240, 204]], 'crank', 'start relay'], ['mech', [[180, 190], [150, 190], [150, 292], [130, 292]]], ['signal', [[490, 185], [600, 185], [600, 150]], 'CAN H / L', 'twisted pair, 120 Ω ends'], ['signal', [[490, 65], [600, 65], [600, 100]]],
+      ['signal', [[425, 270], [425, 210]]], ['power', [[270, 90], [270, 120], [425, 120], [425, 160]], '', 'fused feed'], ['signal', [[300, 292], [330, 292], [330, 200], [360, 200]], 'ignition on', 'ignition feed']],
+    spec: { battery12: '12.6 V full, 40–95 Ah, CCA for cold starts', fusebox: 'blade fuses and relays per circuit', car12loads: 'lights, wipers, blower, heated screen', canbus: '500 kbit/s high speed, two 120 Ω terminators', alternator: '13.8–14.7 V regulated, 70–180 A', starter: '1–2 kW, 100–300 A while cranking', ecu: 'injection, ignition, diagnostics (OBD-II)', engine: '', ignsw: 'accessory, run and start positions', carsensors: 'crank, cam, MAP/MAF, coolant, O₂' } },
 };
-function sysDiagram(key) {
-  const D = SYSDIA[key], W = 680, s = sv('svg', { viewBox: `0 -34 ${W} ${D.H + 74}`, class: 'aero-fig', role: 'img', 'aria-label': D.name + ' block diagram' }), k = [];
-  for (const [kind, pts, lab] of D.links) {
-    const L = LINK[kind]; k.push(sv('polyline', { points: pts.map(q => q.join(',')).join(' '), fill: 'none', stroke: L.c, 'stroke-width': L.w, 'stroke-dasharray': L.dash || null, 'stroke-linejoin': 'round' }));
+const blockAt = (D, [x, y]) => (D.blocks.find(([, bx, by, w, h]) => x >= bx - 6 && x <= bx + w + 6 && y >= by - 6 && y <= by + h + 6) || [])[5] || '…';
+function sysDiagram(key, detail, conns = []) {
+  const D = SYSDIA[key], W = 680, s = sv('svg', { viewBox: `0 -34 ${W} ${D.H + 74}`, class: 'aero-fig', role: 'img', 'aria-label': D.name + ' block diagram' }), k = [], used = new Set();
+  for (const [kind, pts, lab, dlab] of D.links) {
+    used.add(kind); const L = LINK[kind], text = detail ? dlab || lab : lab;
+    k.push(sv('polyline', { points: pts.map(q => q.join(',')).join(' '), fill: 'none', stroke: L.c, 'stroke-width': L.w, 'stroke-dasharray': L.dash || null, 'stroke-linejoin': 'round' }));
     const [a, b] = pts.slice(-2); if (kind !== 'mech' && kind !== 'ret') { const ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; k.push(sv('path', { d: 'M0 0 L-8 -4.5 L-8 4.5 Z', fill: L.c, transform: `translate(${b[0]} ${b[1]}) rotate(${ang})` })); }
-    if (lab) { const [p0, p1] = pts.length > 2 ? [pts[1], pts[2]] : pts, mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2, vert = p0[0] === p1[0];
-      k.push(sv('text', { x: vert ? mx + 8 : mx, y: vert ? my + 4 : my - 7, 'text-anchor': vert ? 'start' : 'middle', fill: DIM, 'font-size': 10.5, text: lab })); }
+    if (text) { const [p0, p1] = pts.length > 2 ? [pts[1], pts[2]] : pts, mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2, vert = p0[0] === p1[0];
+      if (detail) { // numbered marker; the wording goes in the connections list under the diagram
+        const n = conns.length + 1, from = blockAt(D, pts[0]), to = blockAt(D, pts[pts.length - 1]); conns.push([n, `${from} → ${to}`, LINK_NAME[kind], text]);
+        k.push(sv('g', {}, sv('circle', { cx: mx, cy: my, r: 8.5, fill: '#0d0f12', stroke: L.c, 'stroke-width': 1.5 }), sv('text', { x: mx, y: my + 3.8, 'text-anchor': 'middle', fill: INK, 'font-size': 10, 'font-weight': 700, text: String(n) })));
+      } else if (vert || text.length * 5.8 < Math.abs(p1[0] - p0[0]) - 6) k.push(sv('text', { x: vert ? mx + 8 : mx, y: vert ? my + 4 : my - 7, 'text-anchor': vert ? 'start' : 'middle', fill: DIM, 'font-size': 10.5, text })); }
   }
   for (const [id, x, y, w, h, t, sub] of D.blocks) {
-    k.push(sv('rect', { x, y, width: w, height: h, rx: 8, fill: 'var(--surface-2, #1d2128)', stroke: '#5b6b80', 'stroke-width': 1.4 }),
+    k.push(sv('rect', { x, y, width: w, height: h, rx: 8, fill: 'var(--surface-2, #1d2128)', stroke: id === 'hvbatt' || id === 'contactors' || id === 'tractioninv' ? '#ff8a00' : '#5b6b80', 'stroke-width': 1.4 }),
       sv('text', { x: x + w / 2, y: y + h / 2 + (sub ? -2 : 4), 'text-anchor': 'middle', fill: INK, 'font-size': 12, 'font-weight': 600, text: t }),
       sub ? sv('text', { x: x + w / 2, y: y + h / 2 + 13, 'text-anchor': 'middle', fill: DIM, 'font-size': 10, text: sub }) : null, U.ii(x + w - 2, y + 2, id));
   }
-  const leg = [['power', 'DC power'], ['ac', 'AC / motor phases'], ['signal', 'signal / data'], ['fuel', 'fuel'], ['mech', 'shaft']]; let lx = 20;
-  for (const [kind, t] of leg) { const L = LINK[kind]; k.push(sv('line', { x1: lx, x2: lx + 26, y1: D.H + 22, y2: D.H + 22, stroke: L.c, 'stroke-width': L.w, 'stroke-dasharray': L.dash || null }), sv('text', { x: lx + 32, y: D.H + 26, fill: DIM, 'font-size': 11, text: t })); lx += 40 + t.length * 6.2; }
+  let lx = 20, ly = D.H + 22;
+  for (const kind of Object.keys(LINK).filter(x => used.has(x))) { const L = LINK[kind], t = LINK_NAME[kind], wdt = 40 + t.length * 6.2; if (lx + wdt > W) { lx = 20; ly += 18; }
+    k.push(sv('line', { x1: lx, x2: lx + 26, y1: ly, y2: ly, stroke: L.c, 'stroke-width': L.w, 'stroke-dasharray': L.dash || null }), sv('text', { x: lx + 32, y: ly + 4, fill: DIM, 'font-size': 11, text: t })); lx += wdt; }
+  if (ly > D.H + 22) s.setAttribute('viewBox', `0 -34 ${W} ${D.H + 92}`);
   s.append(...k.filter(Boolean)); return s;
 }
 function sysDiagramCard() {
-  const st = state('sys.dia', { k: 'drone' }), wrap = el('div', { class: 'chart-wrap' }), nt = el('div');
-  const draw = () => { store.set('sys.dia', st); wrap.replaceChildren(sysDiagram(st.k)); nt.replaceChildren(note(SYSDIA[st.k].note)); };
+  const st = state('sys.dia', { k: 'drone', detail: false }), wrap = el('div', { class: 'chart-wrap' }), nt = el('div'), parts = el('div');
+  if (!SYSDIA[st.k]) st.k = 'drone';
+  const draw = () => { store.set('sys.dia', st); const D = SYSDIA[st.k], conns = []; wrap.replaceChildren(sysDiagram(st.k, st.detail, conns)); nt.replaceChildren(note(D.note), st.detail && conns.length ? el('div', {}, el('h3', { class: 'ref-sub', text: 'Connections' }), textTable(['#', 'From → to', 'Type', 'Wire, connector or signal'], conns)) : null);
+    const I = U.info, seen = new Set();
+    parts.replaceChildren(el('h3', { class: 'ref-sub', text: `Parts list: ${D.name}` }), textTable(['Part', 'Typical', 'What it does'], D.blocks.filter(b => !seen.has(b[0]) && seen.add(b[0])).map(([id, , , , , t]) => [t, D.spec?.[id] || '', I[id]?.use || I[id]?.d || ''])));
+  };
+  const lvl = chips(st, 'detail', [[false, 'Overview'], [true, 'Detailed: wires, connectors, signals']], draw);
   draw();
-  return card('System diagrams', 'how the parts connect: tap ⓘ on any block', chips(st, 'k', Object.entries(SYSDIA).map(([k, d]) => [k, d.name]), draw), wrap, nt);
+  return card('System diagrams', 'how the parts connect: tap ⓘ on any block', chips(st, 'k', Object.entries(SYSDIA).map(([k, d]) => [k, d.name]), draw), lvl, wrap, nt, parts);
 }
-window.CMS.systems = { CHEM, FUELS, ENGINES, packCalc, rowsEditor, refCards: () => [sysDiagramCard(), cellTableCard(), fuelTableCard(), engineTableCard(), crrTableCard()] };
+const textTable = (head, rows) => el('div', { class: 'table-wrap' }, el('table', { class: 'data' }, el('thead', {}, el('tr', {}, head.map(h => el('th', { text: h })))), el('tbody', {}, rows.map(r => el('tr', {}, r.map(c => el('td', { text: String(c) })))))));
+$('#view-sdia')?.replaceChildren(grid(el('div', { class: 'tk-col sy-wide' }, sysDiagramCard())));
+window.CMS.systems = { CHEM, FUELS, ENGINES, packCalc, rowsEditor, refCards: () => [cellTableCard(), fuelTableCard(), engineTableCard(), crrTableCard()] };
 })();

@@ -97,7 +97,7 @@ const ROOT = path.resolve(__dirname, '..');
       const a = window.CMS.tds.analyse(L, '', 'adh'); return { ls: a.pick.lapShear_MPa?.v, tg: a.pick.tg_C?.v, wl: a.pick.workLife_min?.v, mix: a.info.mix.v }; });
     ok('TDS paste: lap shear 3,000 psi → MPa', r.ls, 20.68, 2e-3); ok('TDS paste: Tg (°C)', r.tg, 68, 0); ok('TDS paste: pot life (min)', r.wl, 45, 0); ok('TDS paste: mix ratio A', r.mix?.[0], 2, 0); }
   // Typing must never move the focused box (iPad hides the keyboard when it does): cards that redraw their own fields
-  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head']]) {
+  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature']]) {
     await p.click(`.modes [data-mode=${m}]`); await p.locator(`button[data-view=${v}]`).click(); await p.waitForTimeout(150);
     const box = p.locator(`#view-${v} label.field`, { hasText: lab }).first().locator('input'); await box.focus(); await p.keyboard.press('End'); await p.keyboard.press('1'); await p.keyboard.press('Backspace');
     ok(`Keeps focus while typing: ${lab}`, +(await box.evaluate(i => document.activeElement === i)), 1, 0);
@@ -137,6 +137,21 @@ const ROOT = path.resolve(__dirname, '..');
     const card = p.locator('#view-wind .card', { hasText: 'Wind turbine' }).first(); await card.locator('.chip', { hasText: 'Utility' }).click(); await p.waitForTimeout(100);
     ok('Scale preset loads utility rotor (m)', +(await card.locator('label.field', { hasText: 'Rotor diameter' }).locator('input').inputValue()), 150, 0);
     await card.locator('.chip', { hasText: 'Farm' }).click(); }
+  // Radiation: Wien, Planck, free-space loss and colour by hand; every marker explained on every tab
+  { await p.click('.modes [data-mode=radiation]'); await p.locator('button[data-view=spectrum]').click(); await p.waitForTimeout(200);
+    const r = await p.evaluate(() => { const R = window.CMS.radiation, h = 6.62607015e-34, c = 299792458, k = 1.380649e-23, l = 500e-9, T = 5778;
+      const v = [...document.querySelectorAll('#view-spectrum .ifo, #view-light .ifo, #view-infrared .ifo, #view-uv .ifo, #view-radio .ifo')];
+      return { w: R.wien(T) * 1e6, pl: R.planck(l, T), plRef: 2 * h * c * c / l ** 5 / (Math.exp(h * c / (l * k * T)) - 1), f: R.fspl(1, 2400), k1: R.kRGB(6600), k2: R.kRGB(1900), n: v.length, miss: v.filter(g => !window.CMS.ui.info[g.dataset.k]).length, refs: document.querySelectorAll('#view-refr .card').length }; });
+    ok('Wien peak of the sun, 5778 K (µm)', r.w, 0.5015, 1e-3); ok('Planck radiance at 500 nm, 5778 K', r.pl, r.plRef, 1e-12); ok('Free-space loss, 1 km at 2400 MHz (dB)', r.f, 100.04, 1e-3);
+    ok('Black body near 6600 K is white', +(r.k1 === 'rgb(255,255,255)'), 1, 0); ok('Black body at 1900 K is orange-red', +(/^rgb\(255,1\d\d,\d{1,2}\)$/.test(r.k2)), 1, 0);
+    ok('Radiation ⓘ markers explained', r.miss, 0, 0); ok('Radiation ⓘ markers', +(r.n >= 30), 1, 0); ok('Radiation reference cards', +(r.refs >= 5), 1, 0); }
+  // System diagrams: all vehicles drawn, markers explained, detailed view lists numbered connections
+  { await p.click('.modes [data-mode=systems]'); await p.locator('button[data-view=sdia]').click(); await p.waitForTimeout(200);
+    const v = p.locator('#view-sdia'), rows = () => v.locator('tbody tr').count(), before = await rows();
+    await v.locator('.chip', { hasText: 'Detailed' }).first().click(); await p.waitForTimeout(150);
+    const after = await rows(), r = await p.evaluate(() => { const all = [...document.querySelectorAll('#view-sdia .ifo')]; return { n: all.length, miss: all.filter(g => !window.CMS.ui.info[g.dataset.k]).length, marks: document.querySelectorAll('#view-sdia .cnc-fig circle').length }; });
+    ok('System diagram ⓘ markers explained', r.miss, 0, 0); ok('System diagram ⓘ markers', +(r.n >= 8), 1, 0); ok('Detailed view adds the connections table', +(after > before), 1, 0);
+    await v.locator('.chip', { hasText: 'Overview' }).first().click(); }
   // AI reading (own key): the schema lists every property and is strict; quotes map back to their line
   { const r = await p.evaluate(() => { const A = window.CMS.tds.ai, sa = A.schema('adh'), sp = A.schema('ply'), it = sa.properties.properties.items;
       return { na: it.properties.key.enum.length, np: sp.properties.properties.items.properties.key.enum.length, strict: sa.additionalProperties === false && it.additionalProperties === false, mix: !!sa.properties.mix && !sp.properties.mix,
