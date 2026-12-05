@@ -96,5 +96,10 @@ const ROOT = path.resolve(__dirname, '..');
   { const r = await p.evaluate(() => { const L = ['ACME Bond 300 Technical Data Sheet', 'Two-part epoxy adhesive', 'Mix ratio by volume 2:1', 'Typical Properties', 'Lap shear strength, ISO 4587 | Aluminium (abraded) | 3,000 psi', 'Tested at 23 °C', 'Glass transition temperature (DMA onset) | 68 °C', 'Pot life (100 g at 25 °C) | 45 minutes'];
       const a = window.CMS.tds.analyse(L, '', 'adh'); return { ls: a.pick.lapShear_MPa?.v, tg: a.pick.tg_C?.v, wl: a.pick.workLife_min?.v, mix: a.info.mix.v }; });
     ok('TDS paste: lap shear 3,000 psi → MPa', r.ls, 20.68, 2e-3); ok('TDS paste: Tg (°C)', r.tg, 68, 0); ok('TDS paste: pot life (min)', r.wl, 45, 0); ok('TDS paste: mix ratio A', r.mix?.[0], 2, 0); }
+  // AI reading (own key): the schema lists every property and is strict; quotes map back to their line
+  { const r = await p.evaluate(() => { const A = window.CMS.tds.ai, sa = A.schema('adh'), sp = A.schema('ply'), it = sa.properties.properties.items;
+      return { na: it.properties.key.enum.length, np: sp.properties.properties.items.properties.key.enum.length, strict: sa.additionalProperties === false && it.additionalProperties === false, mix: !!sa.properties.mix && !sp.properties.mix,
+        line: A.lineOf(['Title', 'Lap  shear strength (Al)   4570 psi', 'Tg 149 F'], 'lap shear strength (al) 4570 psi', 31.5), key: A.key() }; });
+    ok('AI schema: adhesive properties', r.na, 9, 0); ok('AI schema: prepreg properties', r.np, 19, 0); ok('AI schema strict + mix for adhesives only', +(r.strict && r.mix), 1, 0); ok('AI quote finds its line', r.line, 1, 0); ok('No API key stored by default', +(r.key === ''), 1, 0); }
   await b.close(); console.log(fail ? `${fail} FAILED` : 'all passed'); process.exit(fail ? 1 : 0);
 })();

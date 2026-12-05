@@ -588,6 +588,15 @@ table.sy-edit input[type=checkbox] { width: 20px; height: 20px; accent-color: va
 .ti-body { flex: 1; min-height: 0; overflow: auto; }
 .ti-start { max-width: 760px; margin: 0 auto; padding: 16px 20px 40px; }
 .ti-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0 14px; }
+.ti-ai { border: 1px solid var(--line, #2c3a4f); border-radius: 10px; padding: 10px 14px; margin: 14px 0; }
+.ti-ai > summary { cursor: pointer; list-style: none; padding: 4px 0; }
+.ti-ai > summary::-webkit-details-marker { display: none; }
+.ti-ai > summary::before { content: '▸ '; } .ti-ai[open] > summary::before { content: '▾ '; }
+.ti-ai.on > summary b::after { content: ' ✦'; color: #9cc6ff; }
+.ti-key { flex: 1 1 260px; min-width: 0; font: inherit; padding: 8px 10px; border-radius: 8px; }
+.ti-steps { margin: 4px 0 8px 18px; padding: 0; line-height: 1.5; color: var(--muted, #9aa7b8); }
+.ti-steps a { color: #9cc6ff; }
+.ti-aiinfo { border-left: 3px solid #9cc6ff; padding-left: 10px; }
 .ti-paste { width: 100%; box-sizing: border-box; background: var(--panel); color: var(--text-primary); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font: 14px/1.4 ui-monospace, Menlo, monospace; }
 .ti-list { list-style: none; padding: 0; margin: 0; }
 .ti-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }

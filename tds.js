@@ -1,6 +1,7 @@
 /* Import a technical data sheet (TDS): read a PDF on the device with pdf.js (vendor/pdfjs, Apache-2.0) or take pasted
    text, find adhesive or prepreg properties with their units and conditions, and show a check screen before saving
-   the material into the library. Nothing leaves the device; only the confirmed values are kept, not the document. */
+   the material into the library. Nothing leaves the device unless the user adds their own Anthropic API key and asks the AI
+   to read a sheet (vendor/anthropic, the official SDK, MIT/Apache-2.0); only the confirmed values are kept, not the document. */
 (() => {
 'use strict';
 const { el, fmt, store } = window.CMS, { field, controls, note } = window.CMS.ui;
@@ -279,6 +280,103 @@ function analyse(lines, title, kind) {
 
 
 // =====================================================================
+// AI reading with the user's own key (bring your own key). The key stays in this browser's storage and goes only
+// to the Anthropic API, straight from the device. The AI returns values in the app's units; they still go to the check screen.
+// =====================================================================
+const AI_KEY = 'ai.key', AI_MODEL = 'claude-opus-5-5';
+const aiKey = () => store.get(AI_KEY, '');
+let sdk = null;
+async function aiClient() {
+  if (!sdk) sdk = (await import('./vendor/anthropic/anthropic.min.mjs')).default;
+  // browser use is opt-in in the SDK because a key in a web page can be read by that page; here it is the user's own key on their own device
+  return new sdk({ apiKey: aiKey(), dangerouslyAllowBrowser: true, maxRetries: 2 });
+}
+function aiError(e) {
+  const st = e?.status;
+  if (st === 401) return 'The API key was not accepted. Check it in AI settings.';
+  if (st === 403) return 'This key is not allowed to use that model or feature.';
+  if (st === 429) return 'Rate limit or spending limit reached on your API account. Wait a moment, or check your limits in the Claude Console.';
+  if (st === 413) return 'The file is too big to send. Try pasting the text of the property pages instead.';
+  if (st >= 500) return 'The AI service is busy or having a problem. Try again in a minute.';
+  if (e?.name === 'APIConnectionError' || /fetch|network/i.test(e?.message || '')) return 'Could not reach the AI service: check the internet connection.';
+  return e?.message || String(e);
+}
+async function aiTest() {
+  const c = await aiClient(); await c.models.list({ limit: 1 }); return true;
+}
+const NUMN = { type: ['number', 'null'] }, STR = { type: 'string' };
+function aiSchema(k) {
+  const PROPS = k === 'ply' ? PLY_PROPS : ADH_PROPS;
+  const doc = k === 'ply' ? ['supplier', 'product', 'fibre', 'form', 'cure', 'revision'] : ['brand', 'product', 'chemistry', 'form', 'revision'];
+  const sc = { type: 'object', additionalProperties: false, required: ['document', 'properties'], properties: {
+    document: { type: 'object', additionalProperties: false, required: doc, properties: Object.fromEntries(doc.map(d => [d, STR])) },
+    properties: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'value', 'conditions', 'quote'], properties: {
+      key: { type: 'string', enum: PROPS.map(p => p.key) }, value: { type: 'number' }, conditions: STR, quote: STR } } },
+  } };
+  if (k === 'adh') { sc.required.push('mix'); sc.properties.mix = { type: 'object', additionalProperties: false, required: ['basis', 'a', 'b', 'densityA', 'densityB'],
+    properties: { basis: { type: 'string', enum: ['volume', 'weight', 'none'] }, a: NUMN, b: NUMN, densityA: NUMN, densityB: NUMN } }; }
+  return sc;
+}
+function aiPrompt(k) {
+  const PROPS = k === 'ply' ? PLY_PROPS : ADH_PROPS;
+  return [`Read this technical data sheet for ${k === 'ply' ? 'a prepreg (fibre reinforced resin)' : 'an adhesive'} and pull out the values below.`,
+    'Report each value in the unit shown, converting if the sheet uses another unit (psi, ksi, °F, lb/in, hours, oz/yd² and so on). Give a single number: for a range give the typical or mid value and say so in the conditions.',
+    ...PROPS.map(p => `- ${p.key}: ${p.name}${UNIT_OF[p.cls] ? ` (${UNIT_OF[p.cls]})` : ''}`),
+    'Only include a property if the sheet states it; never estimate or use typical values from elsewhere. If a property is given several times (different temperatures, substrates or cure cycles), include the one at room temperature on the most common substrate or standard cure, and mention the alternatives briefly in its conditions.',
+    k === 'ply' ? 'Lamina values (E1, E2, G12, ν12, Xt, Yt, Xc, Yc, S12) must be unidirectional lamina properties at 0° or 90°, not open-hole, flexural, interlaminar or laminate values. Use dry room-temperature (RTD) values.' : 'For the mix ratio give part A : part B by volume or by weight as the sheet gives it (prefer volume if both), with part densities in g/cm³ if stated; basis "none" for a one-part adhesive.',
+    'conditions: test method, temperature, substrate, cure or other notes in a few words (empty if none). quote: a short exact piece of the sheet text the value came from, copied verbatim, so the user can find it.',
+    'document: the names as printed; empty strings for anything not given. form is ' + (k === 'ply' ? 'the reinforcement form, e.g. UD tape or 2x2 twill.' : '"1-part" or "2-part".')].join('\n');
+}
+// src: { pdf: base64 } or { text }
+async function aiRead(src, k, onStatus) {
+  const c = await aiClient();
+  const content = [src.pdf ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: src.pdf } } : { type: 'text', text: `<datasheet>\n${src.text}\n</datasheet>` }, { type: 'text', text: aiPrompt(k) }];
+  onStatus?.('Sending to the AI…');
+  const stream = c.beta.messages.stream({
+    model: AI_MODEL, max_tokens: 16000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+    system: 'You extract engineering property values from manufacturer data sheets for an engineer, who checks every value before use. Be exact and never invent values.',
+    output_config: { format: { type: 'json_schema', schema: aiSchema(k) } },
+    messages: [{ role: 'user', content }],
+  });
+  let n = 0; stream.on('text', () => { if (++n % 20 === 0) onStatus?.('The AI is reading the sheet…'); });
+  const msg = await stream.finalMessage();
+  if (msg.stop_reason === 'refusal') throw new Error('The AI declined to read this document.');
+  if (msg.stop_reason === 'max_tokens') throw new Error('The answer was cut off. Try pasting just the property tables.');
+  const txt = msg.content.filter(x => x.type === 'text').map(x => x.text).join('');
+  let out; try { out = JSON.parse(txt); } catch { throw new Error('The AI reply could not be read. Try again.'); }
+  out.model = msg.model; out.usage = msg.usage;
+  return out;
+}
+function bytesToB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+
+// settings panel: enter, test, remove the key
+function aiPanel(onChange) {
+  const box = el('details', { class: 'ti-ai' });
+  const draw = (said = '') => {
+    const has = !!aiKey(), key = el('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'sk-ant-…', class: 'ti-key', 'aria-label': 'Anthropic API key' });
+    const msg = el('p', { class: 'hint', text: said });
+    box.className = 'ti-ai' + (has ? ' on' : '');
+    box.replaceChildren(el('summary', {}, el('b', { text: 'AI reading (your own API key)' }), el('span', { class: 'hint', text: has ? ` · key saved ••••${aiKey().slice(-4)}` : ' · off' })),
+      note('Optional. With your own Anthropic API key the AI can read the data sheet, including scanned PDFs, and suggest values for the check screen. When you tap "Read with AI" the PDF or text is sent from this device straight to Anthropic and charged to your API account. Nothing goes to the app’s author. The key is kept only in this browser on this device.'),
+      has ? el('div', { class: 'ti-row' }, b('Test key', async () => { msg.textContent = 'Testing…'; try { await aiTest(); msg.textContent = '✓ The key works.'; } catch (e) { msg.textContent = aiError(e); } }),
+        b('Remove key', () => { if (!confirm('Remove the API key from this device?')) return; store.set(AI_KEY, ''); draw(); onChange?.(); }, 'ti-del'), msg)
+        : el('div', {}, el('div', { class: 'ti-row' }, key, b('Save on this device', async () => {
+          const v = key.value.trim(); if (!v) return;
+          if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(v)) { msg.textContent = 'That does not look like an Anthropic API key (it starts with sk-ant-).'; return; }
+          store.set(AI_KEY, v); msg.textContent = 'Checking the key…';
+          try { await aiTest(); draw('✓ Key saved and working.'); }
+          catch (e) { if (e?.status === 401) { store.set(AI_KEY, ''); draw('Not saved: ' + aiError(e)); } else draw('Saved, but the check failed: ' + aiError(e)); }
+          onChange?.();
+        }, 'primary')), el('ol', { class: 'ti-steps' },
+          el('li', {}, 'Get a key: ', el('a', { href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener noreferrer', text: 'Claude Console → API keys' }), '. Setting a monthly spend limit on the account is a good idea.'),
+          el('li', { text: 'Paste it above and tap “Save on this device”: the app checks it with a small free request (it lists the models, which uses no tokens).' }),
+          el('li', { text: 'Open a data sheet, then tap “✦ Read with AI” on the check screen.' })), msg));
+  };
+  draw();
+  return box;
+}
+
+// =====================================================================
 // Import dialog: choose a file or paste text → check screen → save into the library (values only, never the PDF)
 // =====================================================================
 const UNIT_OF = { stress: 'MPa', modulus: 'GPa', peel: 'N/mm', pct: '%', temp: '°C', minutes: 'min', hours: 'h', days: 'days', months: 'months', gsm: 'gsm', mm: 'mm', density: 'g/cm³', none: '' };
@@ -296,7 +394,7 @@ const dlg = el('dialog', { id: 'tds-import', class: 'sk-dialog ti-dialog' },
   el('div', { class: 'sk-top' }, b('Close', () => dlg.close(), 'ti-close'), titleEl, el('div', { class: 'sk-spacer' }), el('span', { class: 'ti-actions' })), body);
 document.body.append(dlg);
 const actions = dlg.querySelector('.ti-actions');
-let kind = 'adh', fileName = '';
+let kind = 'adh', fileName = '', lastSrc = null; // lastSrc: what the AI would read, { pdf } or { text }
 
 function openImport(k) { kind = k || kind; showStart(); if (!dlg.open) dlg.showModal(); }
 function showStart(msg) {
@@ -316,28 +414,67 @@ function showStart(msg) {
   }
   renderSaved();
   body.replaceChildren(el('div', { class: 'ti-start' },
-    el('p', { class: 'note', text: 'The app reads the data sheet on this iPad: nothing is uploaded. It suggests values with their units and test conditions, then you check each one before it goes into your library. Only the values are kept, not the file.' }),
+    el('p', { class: 'note', text: 'The app reads the data sheet on this iPad: nothing is uploaded unless you choose “Read with AI”. It suggests values with their units and test conditions, then you check each one before it goes into your library. Only the values are kept, not the file.' }),
     msg ? el('p', { class: 'th-verdict warn', text: msg }) : null,
     el('h3', { class: 'sy-sub', text: 'What is it?' }), kinds,
     el('h3', { class: 'sy-sub', text: 'Data sheet' }),
     el('div', { class: 'ti-row' }, b('Choose PDF…', () => fileIn.click(), 'primary'), fileIn, el('span', { class: 'hint', text: 'Text-based PDFs work best; scanned images have no text to read.' })),
-    ta, el('div', { class: 'ti-row' }, b('Read pasted text', () => { if (!ta.value.trim()) return; fileName = ''; review(ta.value.split(/\r?\n/).map(l => l.replace(/\t+/g, ' | ').trim()).filter(Boolean), '', ''); }, 'primary')),
-    list));
+    ta, el('div', { class: 'ti-row' }, b('Read pasted text', () => { if (!ta.value.trim()) return; fileName = ''; lastSrc = { text: ta.value }; review(ta.value.split(/\r?\n/).map(l => l.replace(/\t+/g, ' | ').trim()).filter(Boolean), '', ''); }, 'primary')),
+    aiPanel(), list));
 }
 async function readFile(f) {
   fileName = f.name;
   body.replaceChildren(el('div', { class: 'ti-start' }, el('p', { class: 'note', text: `Reading ${f.name}…` })));
   try {
-    if (/\.txt$/i.test(f.name) || f.type === 'text/plain') { const t = await f.text(); review(t.split(/\r?\n/).filter(l => l.trim()), '', f.name); return; }
-    const r = await pdfText(await f.arrayBuffer());
-    if (r.lines.length < 5) { showStart('No text found in that PDF: it is probably a scan. Try Live Text on the iPad and paste the text instead.'); return; }
+    if (/\.txt$/i.test(f.name) || f.type === 'text/plain') { const t = await f.text(); lastSrc = { text: t }; review(t.split(/\r?\n/).filter(l => l.trim()), '', f.name); return; }
+    const buf = await f.arrayBuffer(); lastSrc = { pdf: bytesToB64(new Uint8Array(buf)) }; // copied before pdf.js takes the buffer
+    const r = await pdfText(buf);
+    if (r.lines.length < 5) {
+      if (aiKey()) { runAi([], r.title, f.name); return; } // a scan: the AI can read the page images
+      showStart('No text found in that PDF: it is probably a scan. Try Live Text on the iPad and paste the text instead, or add your own API key under AI reading so the AI can read the scan.'); return;
+    }
     review(r.lines, r.title, f.name);
   } catch (e) { showStart('Could not read that file: ' + e.message); }
 }
 
+async function runAi(lines, title, fname) {
+  if (!lastSrc) return;
+  const st = el('p', { class: 'note', text: 'Starting…' });
+  actions.replaceChildren();
+  body.replaceChildren(el('div', { class: 'ti-start' }, el('h3', { class: 'sy-sub', text: 'Reading with AI' }), st,
+    el('p', { class: 'hint', text: 'This usually takes under a minute. The sheet goes from this device to Anthropic using your key.' })));
+  try {
+    const ai = await aiRead(lastSrc, kind, t => { st.textContent = t; });
+    if (!lines.length) lines = ai.properties.map(p => p.quote).filter(Boolean); // a scan: the quotes are the only text there is
+    review(lines, title, fname, ai);
+  } catch (e) {
+    if (lines.length) { review(lines, title, fname); body.querySelector('.ti-form')?.prepend(el('p', { class: 'th-verdict bad', text: 'AI reading failed: ' + aiError(e) })); }
+    else showStart('AI reading failed: ' + aiError(e));
+  }
+}
+
+// find the line a quote came from (whitespace and case ignored), else the first line holding the number
+function lineOf(lines, quote, v) {
+  const nz = t => String(t).toLowerCase().replace(/\s+/g, ' ').trim(), q = nz(quote || '');
+  if (q.length > 3) { let i = lines.findIndex(l => nz(l).includes(q)); if (i >= 0) return i; const part = q.slice(0, 24); i = lines.findIndex(l => nz(l).includes(part)); if (i >= 0) return i; }
+  const ns = String(v); return Math.max(-1, lines.findIndex(l => l.includes(ns)));
+}
+
 // ---------- check screen ----------
-function review(lines, title, fname) {
+function review(lines, title, fname, ai) {
   const A = analyse(lines, title, kind), PROPS = kind === 'ply' ? PLY_PROPS : ADH_PROPS, I = A.info;
+  if (ai) { // AI values go first in each list and become the pick; the app's own finds stay as alternatives
+    for (const q of ai.properties || []) {
+      if (!PROPS.some(p => p.key === q.key) || !Number.isFinite(q.value) || A.cands[q.key]?.some(c => c.ai)) continue;
+      const c = { v: q.value, note: ['AI', q.conditions].filter(Boolean).join(': '), line: lineOf(lines, q.quote, q.value), ai: true, quote: q.quote };
+      A.cands[q.key] = [c, ...(A.cands[q.key] || [])]; A.pick[q.key] = c;
+    }
+    const d = ai.document || {}, set = (k, v) => { if (v && String(v).trim()) I[k] = String(v).trim(); };
+    if (kind === 'ply') { set('brand', d.supplier); set('product', d.product); set('form', d.form); set('cure', d.cure); set('rev', d.revision); if (d.fibre) { const f = FIBRES.find(x => x[0].test(d.fibre)); I.fibre = [null, d.fibre, f ? f[2] : (I.fibre?.[2] ?? '')]; } }
+    else { set('brand', d.brand); set('product', d.product); set('chem', d.chemistry); set('form', d.form); set('rev', d.revision);
+      const m = ai.mix; if (m && m.basis !== 'none' && m.a > 0 && m.b > 0) { const k = m.basis === 'weight' ? 'w' : 'v'; I.mix = { ...(I.mix || {}), [k]: [m.a, m.b], rhoA: m.densityA ?? I.mix?.rhoA, rhoB: m.densityB ?? I.mix?.rhoB }; if (k === 'v') delete I.mix.w; else delete I.mix.v; }
+      else if (m && m.basis === 'none') I.form = I.form || '1-part'; }
+  }
   titleEl.textContent = 'Check the values';
   const textPane = el('div', { class: 'ti-text no-swipe' }, lines.map((l, i) => el('div', { class: 'ti-line', 'data-i': i, text: l })));
   const show = i => { textPane.querySelectorAll('.ti-line.hl').forEach(x => x.classList.remove('hl')); const n = textPane.children[i]; if (n) { n.classList.add('hl'); textPane.scrollTo({ top: n.offsetTop - textPane.clientHeight / 3, behavior: 'smooth' }); } };
@@ -357,14 +494,15 @@ function review(lines, title, fname) {
     if (kind === 'ply' && p.key === 'faw_gsm' && v0 == null) v0 = I.fawText; if (kind === 'ply' && p.key === 'resinContent_wt_pct' && v0 == null) v0 = I.rcText;
     const on = el('input', { type: 'checkbox', checked: v0 != null, 'aria-label': `Include ${p.name}` });
     const val = nin(v0, { 'aria-label': p.name, oninput: () => { on.checked = val.value !== ''; } });
-    const cond = inp(pk ? [pk.note, 'from TDS'].filter(Boolean).join(', ') : '', { placeholder: 'test conditions', class: 'ti-cond' });
-    const pickSel = list.length > 1 ? el('select', { class: 'ti-pick', 'aria-label': `Other values for ${p.name}`, onchange: () => { const c = list[+pickSel.value]; val.value = c.v; on.checked = true; cond.value = [c.note, 'from TDS'].filter(Boolean).join(', '); show(c.line); } },
-      list.slice(0, 40).map((c, i) => el('option', { value: i, selected: c === pk ? true : null, text: `${fmt(c.v)} ${UNIT_OF[p.cls]}${c.note ? ' · ' + c.note : ''}`.slice(0, 90) }))) : null;
-    const srcBtn = pk ? el('button', { class: 'ti-src', type: 'button', title: 'Show in the text', text: '¶', onclick: () => show(pickSel ? list[+pickSel.value].line : pk.line) }) : null;
+    const condOf = c => c.ai ? [c.note.replace(/^AI:? ?/, ''), 'from TDS, read by AI'].filter(Boolean).join(', ') : [c.note, 'from TDS'].filter(Boolean).join(', ');
+    const cond = inp(pk ? condOf(pk) : '', { placeholder: 'test conditions', class: 'ti-cond' });
+    const pickSel = list.length > 1 ? el('select', { class: 'ti-pick', 'aria-label': `Other values for ${p.name}`, onchange: () => { const c = list[+pickSel.value]; val.value = c.v; on.checked = true; cond.value = condOf(c); show(c.line); } },
+      list.slice(0, 40).map((c, i) => el('option', { value: i, selected: c === pk ? true : null, text: `${c.ai ? '✦ ' : ''}${fmt(c.v)} ${UNIT_OF[p.cls]}${c.note ? ' · ' + c.note : ''}`.slice(0, 90) }))) : null;
+    const srcBtn = pk && pk.line >= 0 ? el('button', { class: 'ti-src', type: 'button', title: 'Show in the text', text: '¶', onclick: () => show(pickSel ? list[+pickSel.value].line : pk.line) }) : null;
     val.addEventListener('focus', () => { const c = pickSel ? list[+pickSel.value] : pk; if (c) show(c.line); });
     const row = el('div', { class: 'ti-prop' + (v0 == null ? ' missing' : '') }, el('label', { class: 'ti-name' }, on, el('span', { text: p.name })),
       el('div', { class: 'ti-val' }, val, el('small', { text: UNIT_OF[p.cls] }), srcBtn),
-      el('div', { class: 'ti-meta' }, pickSel || el('span', { class: 'hint', text: list.length ? 'one value found' : 'not found: type it if the sheet gives it' }), cond));
+      el('div', { class: 'ti-meta' }, pickSel || el('span', { class: 'hint', text: list.length ? (pk?.ai ? `AI: “${(pk.quote || '').slice(0, 60)}”` : 'one value found') : 'not found: type it if the sheet gives it' }), cond));
     return { p, on, val, cond, row };
   });
   // adhesive extras
@@ -387,10 +525,12 @@ function review(lines, title, fname) {
   const count = el('span', { class: 'hint' });
   const recount = () => { const n = rows.filter(r => r.on.checked && r.val.value !== '').length; count.textContent = `${n} of ${rows.length} values ticked`; };
   rows.forEach(r => { r.on.addEventListener('change', recount); r.val.addEventListener('input', recount); }); recount();
-  actions.replaceChildren(b('‹ Back', () => showStart()), b('Save to library', () => save(), 'primary'));
+  const aiBtn = lastSrc ? b(ai ? '✦ Read again with AI' : '✦ Read with AI', () => { if (!aiKey()) { showStart('Add your Anthropic API key under “AI reading” first.'); setTimeout(() => body.querySelector('.ti-ai')?.setAttribute('open', ''), 0); return; } runAi(lines, title, fname); }, '', 'Send this sheet to the AI with your own API key') : null;
+  actions.replaceChildren(b('‹ Back', () => showStart()), aiBtn || '', b('Save to library', () => save(), 'primary'));
   body.replaceChildren(el('div', { class: 'ti-check' },
     el('div', { class: 'ti-form' },
       el('p', { class: 'th-verdict warn', text: 'Suggested values, not verified. Check each one against the sheet: tap ¶ to see where it came from. Untick anything wrong or not relevant.' }),
+      ai ? el('p', { class: 'note ti-aiinfo', text: `✦ Values marked AI were read by the AI (${ai.model || AI_MODEL}) with your key${ai.usage ? `: ${ai.usage.input_tokens + (ai.usage.output_tokens || 0)} tokens` : ''}. The AI can misread tables or units: check them as carefully as the others. The app’s own finds are still in each list.` }) : null,
       el('h3', { class: 'sy-sub', text: fname ? `Document: ${fname}` : 'Document' }), controls(...docFields),
       el('div', { class: 'ti-head' }, el('h3', { class: 'sy-sub', text: 'Properties' }), count), ...rows.map(r => r.row), extra),
     el('div', { class: 'ti-pane' }, el('div', { class: 'ti-pane-head' }, el('b', { text: 'Text read from the sheet' }), el('span', { class: 'hint', text: `${lines.length} lines` })), textPane)));
@@ -424,6 +564,7 @@ function review(lines, title, fname) {
         cure: D.cure.value || 'cure not given', tgDry_C: P('tgDry_C'), lamina: lam, condition: 'RTD, from your data sheet', source: id, imported: true, props: got,
         notes: `Imported from your data sheet on this iPad, not verified by the app.${vfCalc ? ` Fibre volume ${vfCalc}% calculated from ${rc}% resin content (no voids, resin density ${rhor} g/cm³).` : ''}${est.length ? ` Estimated from ${est.ref}: ${est.join(', ')}.` : ''}`, status: complete ? 'complete' : 'incomplete' };
     }
+    if (ai && rows.some(r => r.on.checked && r.cond.value.includes('read by AI'))) rec.notes += ' Some values were suggested by AI reading the sheet.';
     rec.importedOn = today(); rec.importedFrom = fname || ''; rec.sourceInfo = src;
     store.set(kind === 'ply' ? 'tds.ply' : 'tds.adh', [...saved(kind), rec]);
     window.CMS.materials?.reload();
@@ -431,5 +572,5 @@ function review(lines, title, fname) {
   }
 }
 
-window.CMS.tds = { pdfText, analyse, ADH_PROPS, PLY_PROPS, open: openImport, saved };
+window.CMS.tds = { pdfText, analyse, ADH_PROPS, PLY_PROPS, open: openImport, saved, ai: { schema: aiSchema, prompt: aiPrompt, read: aiRead, key: aiKey, lineOf } };
 })();
