@@ -11,7 +11,7 @@ const H = 6.62607015e-34, C = 299792458, KB = 1.380649e-23, QE = 1.602176634e-19
 // ---------- drawing helpers ----------
 const DIM = 'var(--text-secondary)', INK = 'var(--text-primary)', STEEL = '#aab6c6', BLUE = '#5aa0ff', GREEN = '#5fd38d', AMBER = '#fbb315', RED = '#ff6b6b', VIOLET = '#b388ff', GROUND = '#3a4556', GROUNDS = '#6b7a90';
 const ii = (...a) => U.ii(...a);
-const T = (x, y, text, o = {}) => sv('text', { x, y, 'text-anchor': o.a || 'middle', fill: o.c || DIM, 'font-size': o.s || 11.5, 'font-weight': o.w || null, text });
+const T = (x, y, text, o = {}) => sv('text', { x, y, class: o.h ? 'halo' : null, 'text-anchor': o.a || 'middle', fill: o.c || DIM, 'font-size': o.s || 11.5, 'font-weight': o.w || null, text });
 const ln = (x1, y1, x2, y2, o = {}) => sv('line', { x1, y1, x2, y2, stroke: o.c || DIM, 'stroke-width': o.w || 1, 'stroke-dasharray': o.d || null });
 const head = (x1, y1, x2, y2, c, s = 7) => { const a = Math.atan2(y2 - y1, x2 - x1), p = t => `${x2 - s * Math.cos(a + t)},${y2 - s * Math.sin(a + t)}`; return sv('polygon', { points: `${x2},${y2} ${p(0.45)} ${p(-0.45)}`, fill: c }); };
 const arrow = (x1, y1, x2, y2, c = INK, w = 1.6) => [ln(x1, y1, x2, y2, { c, w }), head(x1, y1, x2, y2, c, 8)];
@@ -75,7 +75,7 @@ function spectrumSvg(lam) {
   const lab = { bgamma: 'γ', bxray: 'X-ray', buv: 'UV', bvis: '', bir: 'infrared', bmicro: 'microwave', bradio: 'radio' };
   // ionising boundary
   const xi = X(1e-7); k.push(ln(xi, y0 - 6, xi, y0 + hgt + 6, { c: RED, d: '3 2', w: 1.4 }), T(xi - 3, y0 + 9, '← ionising', { a: 'end', s: 8.5, c: RED }));
-  for (const b of BANDS) { const x1 = X(b[2]), x2 = X(b[3]); if (lab[b[0]]) k.push(T((x1 + x2) / 2, y0 + 21, lab[b[0]], { c: INK, s: 11, w: 600 })); k.push(ii((x1 + x2) / 2, y0 + hgt + 14, b[0])); }
+  for (const b of BANDS) { const x1 = X(b[2]), x2 = X(b[3]); if (lab[b[0]]) k.push(T((x1 + x2) / 2, y0 + 21, lab[b[0]], { c: INK, s: 11, w: 600, h: 1 })); k.push(ii((x1 + x2) / 2, y0 + hgt + 14, b[0])); }
   for (let e = lo + 3; e <= hi - 3; e += 3) k.push(ln(X(10 ** e), y0 + hgt, X(10 ** e), y0 + hgt + 4, { c: '#5b6676' }), T(X(10 ** e), y0 - 4, len(10 ** e), { s: 10 }));
   for (const [f, t] of [[3e20, '300 EHz'], [3e17, '300 PHz'], [3e14, '300 THz'], [3e11, '300 GHz'], [3e8, '300 MHz'], [3e5, '300 kHz']]) { const x = X(C / f); if (x > L + 20 && x < R) k.push(T(x, y0 + hgt + 32, t, { s: 9.5, c: '#7d8a9c' })); }
   for (const [m, t] of [[1.24e-12, '1 MeV'], [1.24e-9, '1 keV'], [1.24e-6, '1 eV'], [1.24e-3, '1 meV']]) k.push(T(X(m), y0 + hgt + 47, t, { s: 9.5, c: '#a98bff' }));

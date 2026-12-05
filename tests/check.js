@@ -158,6 +158,17 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Thermal: dew point of 20 °C, 60% RH', r.dew, 12.0, 0.01); ok('Thermal: saturated steam at 8 bar abs (°C)', r.st, 170.4, 2e-3);
     ok('Thermal: adiabatic compression 8:1 from 20 °C (K)', r.T2, 293.15 * 8 ** 0.4, 1e-9); ok('Thermal: Otto efficiency at r = 10', r.oe, 1 - 1 / 10 ** 0.4, 1e-6);
     ok('Thermal ⓘ markers explained', r.miss, 0, 0); ok('Thermal ⓘ markers', +(r.n >= 40), 1, 0); ok('Thermal reference cards', +(r.refs >= 5), 1, 0); }
+  // Figures: the Sketch and enlarge buttons sit in their own strip above the figure; enlarge opens and closes; ⓘ pop-up never covers its marker
+  { await p.click('.modes [data-mode=heat]'); await p.locator('button[data-view=hx]').click(); await p.waitForTimeout(250);
+    const r = await p.evaluate(() => { const w = document.querySelector('#view-hx .chart-wrap.has-sk'), s = w.querySelector('svg').getBoundingClientRect(), b = [...w.querySelectorAll('.sk-copy, .sk-zoom')].map(x => x.getBoundingClientRect());
+      return { n: b.length, clear: b.every(x => x.bottom <= s.top + 1) }; });
+    ok('Figure buttons present', r.n, 2, 0); ok('Figure buttons clear of the figure', +r.clear, 1, 0);
+    await p.locator('#view-hx .sk-zoom').first().click(); await p.waitForTimeout(150);
+    ok('Enlarge opens a full-screen figure', await p.locator('.zoom-view .zoom-svg').count(), 1, 0);
+    await p.keyboard.press('Escape'); ok('Enlarge closes with Escape', await p.locator('.zoom-view').count(), 0, 0);
+    const g = p.locator('#view-hx .ifo').first(); await g.scrollIntoViewIfNeeded(); await g.click(); await p.waitForTimeout(150);
+    ok('ⓘ pop-up clear of its marker', await p.evaluate(() => { const a = document.querySelector('.ifo.on circle:not(.ifo-hit)').getBoundingClientRect(), c = document.querySelector('.ifo-pop').getBoundingClientRect(); return +(a.right < c.left || a.left > c.right || a.bottom < c.top || a.top > c.bottom); }), 1, 0);
+    await p.keyboard.press('Escape'); }
   // System diagrams: all vehicles drawn, markers explained, detailed view lists numbered connections
   { await p.click('.modes [data-mode=systems]'); await p.locator('button[data-view=sdia]').click(); await p.waitForTimeout(200);
     const v = p.locator('#view-sdia'), rows = () => v.locator('tbody tr').count(), before = await rows();

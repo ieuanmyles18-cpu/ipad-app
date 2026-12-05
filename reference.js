@@ -190,14 +190,15 @@ function projSvg() {
   return s;
 }
 function fcfSvg() {
-  const s = sv('svg', { viewBox: '0 0 600 150', role: 'img', 'aria-label': 'Feature control frame example' }), x = 150, y = 40, h = 30, ws = [36, 84, 30, 30, 30];
+  const s = sv('svg', { viewBox: '0 0 600 200', role: 'img', 'aria-label': 'Feature control frame example' }), x = 150, y = 40, h = 30, ws = [36, 84, 30, 30, 30];
   const k = []; let cx = x;
   const parts = ['⌖', 'Ø0.10 Ⓜ', 'A', 'B', 'C'];
   ws.forEach((w, i) => { k.push(sv('rect', { x: cx, y, width: w, height: h, fill: 'none', stroke: INK, 'stroke-width': 1.6 }), sv('text', { x: cx + w / 2, y: y + 20, 'text-anchor': 'middle', fill: INK, 'font-size': 15, text: parts[i] })); cx += w; });
   // draw the position symbol as graphics too (font independent)
   k[1] = sv('g', {}, sv('circle', { cx: x + 18, cy: y + 15, r: 8, fill: 'none', stroke: INK, 'stroke-width': 1.5 }), sv('line', { x1: x + 6, x2: x + 30, y1: y + 15, y2: y + 15, stroke: INK, 'stroke-width': 1.5 }), sv('line', { x1: x + 18, x2: x + 18, y1: y + 3, y2: y + 27, stroke: INK, 'stroke-width': 1.5 }));
   const lab = [[x + 18, 'characteristic: position'], [x + 78, 'tolerance zone Ø0.10 at MMC'], [x + 135, 'primary datum'], [x + 165, 'secondary'], [x + 195, 'tertiary']];
-  lab.forEach(([lx, t], i) => { const ly = i % 2 ? 125 : 105; k.push(sv('line', { x1: lx, x2: lx, y1: y + h, y2: ly - 12, stroke: DIM, 'stroke-width': 1 }), sv('text', { x: lx, y: ly, 'text-anchor': 'middle', fill: DIM, 'font-size': 11, text: t })); });
+  lab.forEach(([lx, t], i) => { const ly = 92 + (lab.length - 1 - i) * 22; // elbow leaders: rightmost cell on the top row, so no leader crosses another
+    k.push(sv('polyline', { points: `${lx},${y + h} ${lx},${ly} ${x + 250},${ly}`, fill: 'none', stroke: DIM, 'stroke-width': 1 }), sv('circle', { cx: lx, cy: y + h, r: 2, fill: DIM }), sv('text', { x: x + 256, y: ly + 4, fill: DIM, 'font-size': 11, text: t })); });
   k.push(sv('text', { x: 20, y: 20, fill: INK, 'font-size': 12, 'font-weight': 600, text: 'Reading a feature control frame' }));
   s.append(...k); return s;
 }
@@ -277,7 +278,7 @@ function warpClockSvg() {
     k.push(sv('line', { x1: cx, y1: cy, x2: x, y2: y, stroke: c, 'stroke-width': 2.2 }), sv('circle', { cx: x, cy: y, r: 3, fill: c }), sv('text', { x: cx + 96 * Math.cos(r), y: cy - 96 * Math.sin(r) + 4, 'text-anchor': 'middle', fill: INK, 'font-size': 12, 'font-weight': 600, text: lab })); };
   arm(0, '0°', 'var(--series-1)'); arm(45, '+45°', 'var(--series-2)'); arm(90, '90°', 'var(--series-3)'); arm(-45, '−45°', '#b98bd8');
   k.push(sv('text', { x: 280, y: 60, fill: INK, 'font-size': 12, 'font-weight': 600, text: 'Warp clock (ply rosette)' }));
-  ['0° is the reference direction, usually along the part\'s main load', 'or a tool datum. The drawing states which face it is viewed from:', 'the sign of ±45 flips when viewed from the other side.', 'Woven plies: angle is the warp direction.', 'Honeycomb: ribbon direction L, transverse W.'].forEach((t, i) => k.push(sv('text', { x: 280, y: 82 + i * 18, fill: DIM, 'font-size': 11, text: t })));
+  ['0° is the reference direction, usually along', 'the part\'s main load or a tool datum.', 'The drawing states which face it is viewed', 'from: ±45 flips when seen from the other side.', 'Woven plies: angle is the warp direction.', 'Honeycomb: ribbon direction L, transverse W.'].forEach((t, i) => k.push(sv('text', { x: 280, y: 82 + i * 18, fill: DIM, 'font-size': 11, text: t })));
   s.append(...k); return s;
 }
 const ii = (...a) => window.CMS.ui.ii(...a);
@@ -304,7 +305,7 @@ function bagStackSvg() {
     sv('text', { x: 312, y: py - 46, 'text-anchor': 'middle', fill: DIM, 'font-size': 10, text: 'vacuum port (on breather, off the part)' }),
     sv('rect', { x: 92, y: mids[3][1] - 3, width: 8, height: 6, fill: '#e2554f' }), sv('text', { x: 96, y: py - 10, 'text-anchor': 'middle', fill: DIM, 'font-size': 10, text: 'thermocouple' }), sv('line', { x1: 96, x2: 96, y1: py - 6, y2: mids[3][1] - 4, stroke: DIM, 'stroke-width': 0.8 }));
   const LK = ['bag', 'breather', 'relfilm', 'peelply', 'laminate', 'peelply', 'release', 'tool'];
-  k.push(ii(80, 262, 'sealant'), ii(338, py - 14, 'vport'), ii(130, py - 14, 'tcbag'));
+  k.push(ii(92, 262, 'sealant'), ii(338, py - 14, 'vport'), ii(144, py - 14, 'tcbag'));
   [...mids].reverse().forEach(([n, yy, xx], i) => { const ty = 22 + i * 28;
     k.push(ii(x1 + 46, ty - 4, LK[i]), sv('polyline', { points: `${xx},${yy} ${x1 + 40},${ty - 4} ${x1 + 52},${ty - 4}`, fill: 'none', stroke: DIM, 'stroke-width': 0.8 }), sv('circle', { cx: xx, cy: yy, r: 2, fill: DIM }), sv('text', { x: x1 + 56, y: ty, fill: INK, 'font-size': 12, text: n })); });
   s.append(...k); return s;

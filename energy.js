@@ -29,13 +29,13 @@ function scaleRow(key, st, I, P, render) {
 // ---------- drawing helpers ----------
 const DIM = 'var(--text-secondary)', INK = 'var(--text-primary)', STEEL = '#aab6c6', BLUE = '#5aa0ff', GREEN = '#5fd38d', AMBER = '#fbb315', RED = '#ff6b6b', WATER = '#3d7fd1', GROUND = '#3a4556', GROUNDS = '#6b7a90';
 const ii = (...a) => U.ii(...a);
-const T = (x, y, text, o = {}) => sv('text', { x, y, 'text-anchor': o.a || 'middle', fill: o.c || DIM, 'font-size': o.s || 11.5, 'font-weight': o.w || null, text });
+const T = (x, y, text, o = {}) => sv('text', { x, y, class: o.h ? 'halo' : null, 'text-anchor': o.a || 'middle', fill: o.c || DIM, 'font-size': o.s || 11.5, 'font-weight': o.w || null, text });
 const ln = (x1, y1, x2, y2, o = {}) => sv('line', { x1, y1, x2, y2, stroke: o.c || DIM, 'stroke-width': o.w || 1, 'stroke-dasharray': o.d || null });
 const head = (x1, y1, x2, y2, c, s = 7) => { const a = Math.atan2(y2 - y1, x2 - x1), p = t => `${x2 - s * Math.cos(a + t)},${y2 - s * Math.sin(a + t)}`; return sv('polygon', { points: `${x2},${y2} ${p(0.45)} ${p(-0.45)}`, fill: c }); };
 const arrow = (x1, y1, x2, y2, c = INK, w = 1.6) => [ln(x1, y1, x2, y2, { c, w }), head(x1, y1, x2, y2, c, 8)];
 function dimL(x1, y1, x2, y2, label, o = {}) {
   const c = o.c || DIM, vert = Math.abs(x2 - x1) < Math.abs(y2 - y1), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-  return [ln(x1, y1, x2, y2, { c }), head(x2, y2, x1, y1, c, 5), head(x1, y1, x2, y2, c, 5), T(o.lx ?? (vert ? mx + 7 : mx), o.ly ?? (vert ? my + 4 : my - 6), label, { a: o.a || (vert ? 'start' : 'middle'), c: o.tc || INK, s: o.s })];
+  return [ln(x1, y1, x2, y2, { c }), head(x2, y2, x1, y1, c, 5), head(x1, y1, x2, y2, c, 5), T(o.lx ?? (vert ? mx + 7 : mx), o.ly ?? (vert ? my + 4 : my - 6), label, { a: o.a || (vert ? 'start' : 'middle'), c: o.tc || INK, s: o.s, h: 1 })];
 }
 const mk = (W, H, label, ...kids) => { const s = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cnc-fig', role: 'img', 'aria-label': label }); s.append(...kids.flat(9).filter(Boolean)); return s; };
 const figBox = () => el('div', { class: 'chart-wrap cnc-wrap' });
@@ -86,7 +86,7 @@ function windSvg(st, r) {
   k.push(title(16, 18, `Turbine to scale: hub ${fmt(st.hub, 0)} m, rotor Ø${fmt(st.D, 1)} m`));
   k.push(sv('rect', { x: 0, y: gy, width: 600, height: 20, fill: GROUND }), ln(0, gy, 600, gy, { c: GROUNDS }));
   // house for scale (8 m)
-  const hh = 8 * sc, hw = 10 * sc, hx = 360;
+  const hh = 8 * sc, hw = Math.min(10 * sc, 70), hx = 360; // only the height is to scale
   if (hh > 3) k.push(sv('path', { d: `M${hx} ${gy} L${hx} ${gy - hh * 0.6} L${hx + hw / 2} ${gy - hh} L${hx + hw} ${gy - hh * 0.6} L${hx + hw} ${gy} Z`, fill: '#56657c', stroke: STEEL }), T(hx + hw / 2, gy + 14, 'house 8 m', { s: 10, c: '#d4dbe5' }));
   // swept disc, tower, nacelle, blades
   k.push(sv('circle', { cx: x, cy: hy, r: R, fill: BLUE, 'fill-opacity': 0.08, stroke: BLUE, 'stroke-dasharray': '4 4' }));
@@ -103,11 +103,11 @@ function windSvg(st, r) {
   k.push(T(px + vAt(st.hub) * ws + 6, hy + 4, `${fmt(r.vh, 1)} m/s at hub`, { a: 'start', c: GREEN, s: 11 }), T(px + vAt(st.zref) * ws + 6, gy - st.zref * sc + 4, `${fmt(st.v, 1)} m/s at ${st.zref} m`, { a: 'start', c: GREEN, s: 10.5 }));
   // dimensions
   k.push(ln(x + 4, hy, 330, hy, { d: '2 3' }), dimL(326, hy, 326, gy, `hub ${fmt(st.hub, 0)} m`, { lx: 332, a: 'start', ly: (hy + gy) / 2 }));
-  k.push(dimL(x - R, hy + R + 8 > gy - 4 ? hy - R - 8 : hy + R + 8, x + R, hy + R + 8 > gy - 4 ? hy - R - 8 : hy + R + 8, `Ø${fmt(st.D, 1)} m`, { ly: (hy + R + 8 > gy - 4 ? hy - R - 8 : hy + R + 8) - 5 }));
+  k.push(dimL(x - R, hy + R + 8 > gy - 4 ? hy - R - 8 : hy + R + 8, x + R, hy + R + 8 > gy - 4 ? hy - R - 8 : hy + R + 8, `Ø${fmt(st.D, 1)} m`, R < 40 ? { lx: x - R - 8, a: 'end', ly: (hy + R + 8 > gy - 4 ? hy - R - 8 : hy + R + 8) + 4 } : { ly: (hy + R + 8 > gy - 4 ? hy - R - 8 : hy + R + 8) - 5 })); // small rotor: label beside it, clear of the tower
   // result panel
-  const rx = 420; k.push(T(rx, 70, 'Rated', { a: 'start' }), T(rx, 88, `${ptxt(st.rated)} × ${st.n}`, { a: 'start', c: INK, w: 600 }), T(rx, 114, 'Each year', { a: 'start' }), T(rx, 132, etxt(r.net), { a: 'start', c: GREEN, w: 700, s: 14 }),
+  const rx = Math.max(420, hh > 3 ? hx + hw + 14 : 0); k.push(T(rx, 70, 'Rated', { a: 'start' }), T(rx, 88, `${ptxt(st.rated)} × ${st.n}`, { a: 'start', c: INK, w: 600 }), T(rx, 114, 'Each year', { a: 'start' }), T(rx, 132, etxt(r.net), { a: 'start', c: GREEN, w: 700, s: 14 }),
     T(rx, 158, 'Capacity factor', { a: 'start' }), T(rx, 176, `${fmt(r.cf * 100, 0)}%`, { a: 'start', c: INK, w: 600 }), T(rx, 202, `${fmt(r.rpm, 0)} rpm at rated wind`, { a: 'start', s: 10.5 }));
-  k.push(ii(x + R * 0.55, hy - R * 0.55 - 4, 'wblade'), ii(x + Math.max(14, R * 0.2) + 8, hy + 12, 'nacelle'), ii(x + tw + 12, (hy + gy) / 2 + 8, 'wtower'), ii(px + 12, top + 8, 'windshear'), ii(x - R * 0.7 - 6, hy + R * 0.7, 'swept'));
+  k.push(R < 40 ? ii(x + R + 16, hy - 20, 'wblade') : ii(x + R * 0.55, hy - R * 0.55 - 4, 'wblade'), ii(R < 40 ? x + R + 16 : x + Math.max(14, R * 0.2) + 8, R < 40 ? hy + 2 : hy + 12, 'nacelle'), ii(x + tw + 12, gy - 18, 'wtower'), ii(px + 12, top + 8, 'windshear'), R < 40 ? ii(x + R + 16, hy + 24, 'swept') : ii(x - R * 0.7 - 6, hy + R * 0.7, 'swept'));
   return mk(600, 246, 'Wind turbine to scale with the wind speed profile', k);
 }
 function windCard() {
@@ -192,7 +192,7 @@ function hydroSvg(st, r) {
 // turbine selection chart: head against flow on log scales with the usual ranges, and this site
 function turbSvg(H, q, pick) {
   const W = 600, Hh = 300, L = 56, R = 16, Tp = 30, B = 40, lx = v => Math.log10(v), X = v => L + (lx(v) - -3) / 6 * (W - L - R), Y = v => Tp + (lx(2000) - lx(v)) / (lx(2000) - 0) * (Hh - Tp - B), k = [title(16, 18, 'Which turbine suits the site')];
-  for (const v of [0.001, 0.01, 0.1, 1, 10, 100, 1000]) k.push(ln(X(v), Tp, X(v), Hh - B, { c: '#2a2e35' }), T(X(v), Hh - B + 16, v < 1 ? `${v * 1000} L/s` : `${v} m³/s`, { s: 10.5 }));
+  for (const v of [0.001, 0.01, 0.1, 1, 10, 100, 1000]) k.push(ln(X(v), Tp, X(v), Hh - B, { c: '#2a2e35' }), T(X(v), Hh - B + 16, v < 1 ? `${v * 1000} L/s` : `${v} m³/s`, { s: 10.5, a: v === 0.001 ? 'start' : v === 1000 ? 'end' : 'middle' }));
   for (const v of [1, 10, 100, 1000]) k.push(ln(L, Y(v), W - R, Y(v), { c: '#2a2e35' }), T(L - 6, Y(v) + 4, `${v} m`, { a: 'end', s: 10.5 }));
   k.push(T((L + W - R) / 2, Hh - 6, 'Flow (log scale)', { s: 11 }), T(14, (Tp + Hh - B) / 2, 'Head', { s: 11 }));
   for (const t of TURB) { const x = X(Math.max(t.q[0], 0.001)), x2 = X(Math.min(t.q[1], 1000)), y = Y(Math.min(t.h[1], 2000)), y2 = Y(t.h[0]);
@@ -239,7 +239,7 @@ function flowCard() {
   function figure() {
     const k = [], W = 600, Hh = 150;
     if (st.m === 'bucket') k.push(title(16, 18, 'Bucket and stopwatch'), sv('path', { d: 'M240 50 L260 130 L340 130 L360 50 Z', fill: '#56657c', stroke: STEEL }), sv('polygon', { points: '246,74 354,74 340,129 260,129', fill: WATER, 'fill-opacity': 0.6 }), sv('path', { d: 'M150 30 L300 30 L300 60', fill: 'none', stroke: WATER, 'stroke-width': 6 }), T(390, 80, `${st.V} L in ${st.t} s`, { a: 'start', c: INK }), T(390, 98, 'small streams, to about 20 L/s', { a: 'start', s: 10.5 }));
-    else if (st.m === 'float') k.push(title(16, 18, 'Float method: cross-section and timed run'), sv('path', { d: 'M120 50 L160 120 L440 120 L480 50 Z', fill: WATER, 'fill-opacity': 0.5, stroke: WATER }), ln(110, 50, 490, 50, { c: '#9cc6ff' }), dimL(120, 40, 480, 40, `width ${st.w} m`), dimL(500, 50, 500, 120, `mean depth ${st.dep} m`), sv('circle', { cx: 300, cy: 50, r: 6, fill: AMBER }), T(300, 140, `float covers ${st.dist} m in ${st.ft} s; × ${st.fk} for the slower water near the bed`, { s: 10.5 }));
+    else if (st.m === 'float') k.push(title(16, 18, 'Float method: cross-section and timed run'), sv('path', { d: 'M120 50 L160 120 L440 120 L480 50 Z', fill: WATER, 'fill-opacity': 0.5, stroke: WATER }), ln(110, 50, 490, 50, { c: '#9cc6ff' }), dimL(120, 40, 480, 40, `width ${st.w} m`), dimL(500, 50, 500, 120, `depth ${st.dep} m`), sv('circle', { cx: 300, cy: 50, r: 6, fill: AMBER }), T(300, 140, `float covers ${st.dist} m in ${st.ft} s; × ${st.fk} for the slower water near the bed`, { s: 10.5 }));
     else if (st.m === 'vnotch') k.push(title(16, 18, '90° V-notch weir plate'), sv('path', { d: 'M150 30 L450 30 L450 130 L150 130 Z M260 30 L300 100 L340 30 Z', fill: '#56657c', stroke: STEEL, 'fill-rule': 'evenodd' }), sv('path', { d: `M${300 - Math.min(40, st.h / 4)} ${100 - Math.min(70, st.h / 2.8)} L300 100 L${300 + Math.min(40, st.h / 4)} ${100 - Math.min(70, st.h / 2.8)} Z`, fill: WATER, 'fill-opacity': 0.7 }), dimL(370, 100 - Math.min(70, st.h / 2.8), 370, 100, `h ${st.h} mm`), T(300, 146, 'measure h well upstream of the plate (about 4 × h back)', { s: 10.5 }));
     else k.push(title(16, 18, 'Rectangular weir (end contractions)'), sv('path', { d: 'M150 30 L450 30 L450 130 L150 130 Z M230 30 L230 80 L370 80 L370 30 Z', fill: '#56657c', stroke: STEEL, 'fill-rule': 'evenodd' }), sv('rect', { x: 230, y: 50, width: 140, height: 30, fill: WATER, 'fill-opacity': 0.7 }), dimL(230, 92, 370, 92, `b ${st.b} m`, { ly: 108 }), dimL(390, 50, 390, 80, `h ${st.h} mm`), T(300, 146, 'measure h well upstream of the crest', { s: 10.5 }));
     if (st.m === 'vnotch' || st.m === 'rect') k.push(ii(W - 120, 60, 'weir'));
@@ -291,16 +291,16 @@ function pvSvg(st, r) {
   else { const ps = isFinite(r.pitch) ? Math.max(L * c + 8, Math.min(200, r.pitch / r.Lp * L)) : L * 2; lx = 120 + ps; ly = gy - 14;
     k.push(panel(120, gy - 14), panel(120 + ps, gy - 14)); if (isFinite(r.pitch)) k.push(dimL(120 - L * c, gy + 18, 120 - L * c + ps, gy + 18, `row pitch ${fmt(r.pitch, 1)} m`, { ly: gy + 36, tc: '#e8ecf2' })); }
   // tilt angle at the low edge
-  k.push(ln(lx, ly, lx - 64, ly, { d: '2 3' }), sv('path', { d: `M${lx - 38} ${ly} A38 38 0 0 1 ${lx - 38 * c} ${ly - 38 * s}`, fill: 'none', stroke: AMBER }), T(lx - 44, ly - 6, `${st.tilt}°`, { a: 'end', c: AMBER }));
+  k.push(ln(lx, ly, lx - 64, ly, { d: '2 3' }), sv('path', { d: `M${lx - 38} ${ly} A38 38 0 0 1 ${lx - 38 * c} ${ly - 38 * s}`, fill: 'none', stroke: AMBER }), T(lx - 44, ly - 6, `${st.tilt}°`, { a: 'end', c: AMBER, h: 1 }));
   // noon sun at midsummer and midwinter, shining onto the middle of the panel
   const ox = lx - L * c / 2, oy = ly - L * s / 2;
   for (const [e, lab, col] of [[r.elevS, 'midsummer', '#ffd166'], [r.elevW, 'midwinter', '#ff9e6b']]) { if (e <= 0) continue; const er = e * Math.PI / 180, R = Math.min(230, (oy - 40) / Math.sin(er), (430 - ox) / Math.cos(er)), sx = ox + R * Math.cos(er), sy = oy - R * Math.sin(er);
-    k.push(ln(sx, sy, ox, oy, { c: col, d: '5 4', w: 1.5 }), sv('circle', { cx: sx, cy: sy, r: 9, fill: col }), T(sx + 12, sy + 24, `${lab} ${fmt(e, 0)}°`, { a: 'start', c: col, s: 10.5 })); }
+    k.push(ln(sx, sy, ox, oy, { c: col, d: '5 4', w: 1.5 }), sv('circle', { cx: sx, cy: sy, r: 9, fill: col }), T(sx + 12, sy + 24, `${lab} ${fmt(e, 0)}°`, { a: 'start', c: col, s: 10.5, h: 1 })); }
   // compass
   const cx = 540, cy = 146, cr = 20, a = (st.az + (st.lat >= 0 ? 180 : 0)) * Math.PI / 180;
   k.push(sv('circle', { cx, cy, r: cr, fill: 'none', stroke: '#5b6676' }), T(cx, cy - cr - 4, 'N', { s: 10 }), T(cx, cy + cr + 12, 'S', { s: 10 }), arrow(cx, cy, cx + (cr - 2) * Math.sin(a), cy - (cr - 2) * Math.cos(a), AMBER, 2), T(cx, cy + cr + 26, `faces ${Math.abs(st.az) < 1 ? (st.lat >= 0 ? 'south' : 'north') : `${Math.abs(st.az)}° ${st.az > 0 ? 'W' : 'E'} of ${st.lat >= 0 ? 'S' : 'N'}`}`, { s: 10.5, c: INK }));
   k.push(T(588, 222, `${ptxt(r.kwp)}p · ${etxt(r.E)} a year`, { a: 'end', c: GREEN, w: 700, s: 13 }), T(588, 238, `tilt & direction ${fmt(r.f * 100, 0)}% of the best`, { a: 'end', s: 10.5, c: '#d4dbe5' }));
-  k.push(ii(lx - L * c - 14, ly - L * s - 6, 'pvpanel'), ii(lx - 80, ly - 12, 'pvtilt'), ii(cx - cr - 16, cy, 'pvazimuth'), ii(ox + 24, oy + 6, 'sunpath'));
+  k.push(ii(lx - L * c - 14, ly - L * s - 6, 'pvpanel'), ii(lx - 80, ly - 12, 'pvtilt'), ii(cx + cr + 14, cy - cr, 'pvazimuth'), ii(ox + 24, oy + 6, 'sunpath'));
   if (st.mount === 'ground') k.push(ii(120 - L * c - 16, gy + 26, 'rowpitch'));
   return mk(W, 246, 'Solar array tilt, direction and noon sun angles', k);
 }

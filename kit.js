@@ -66,7 +66,7 @@ function interp(pts, x) {
 }
 // line chart: series [{pts:[[x,y]], label, color, dash, fill}], o {xlab, ylab, marks:[{x,label}], hlines:[{y,label}], unit, xunit, H, y0}
 function lineChart(svg, series, o = {}) {
-  const W = 600, H = o.H || 250, L = 52, R = 14, Tp = 16, B = 34;
+  const W = 600, H = o.H || 250, R = 14, Tp = 16, B = 34; let L = 52;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const xs = series.flatMap(s => s.pts.map(p => p[0])), ys = series.flatMap(s => s.pts.map(p => p[1])).concat((o.hlines || []).map(h => h.y));
   const TX = o.logx ? v => Math.log10(Math.max(v, 1e-9)) : v => v, UX = o.logx ? t => 10 ** t : t => t;
@@ -76,27 +76,33 @@ function lineChart(svg, series, o = {}) {
   const T = o.logy ? v => Math.log10(Math.max(v, 1e-9)) : v => v;
   let tlo = T(lo), thi = T(hi);
   if (o.logy) { tlo = Math.floor(tlo); thi = Math.ceil(thi); } else { const pad = (thi - tlo) * 0.08 || 1; if (o.ylo == null) tlo -= pad; thi += pad; }
-  const X = x => L + (TX(x) - xlo) / (xhi - xlo || 1) * (W - L - R), Y = v => Tp + (thi - T(v)) / (thi - tlo || 1) * (H - Tp - B);
+  const Y = v => Tp + (thi - T(v)) / (thi - tlo || 1) * (H - Tp - B);
   const ys_ = niceStep((thi - tlo) / 5), xs_ = niceStep((xhi - xlo) / 6), g = [];
   const dp = s => s < 1 ? Math.min(3, Math.ceil(-Math.log10(s))) : 0;
   const yt = o.logy ? (o.yticks ? o.yticks.filter(v => T(v) >= tlo - 1e-9 && T(v) <= thi + 1e-9) : Array.from({ length: thi - tlo + 1 }, (_, i) => 10 ** (tlo + i))) : span(Math.ceil(tlo / ys_) * ys_, thi, ys_, 60);
+  const ylab = v => o.yfmt ? o.yfmt(v) : fmt(v, dp(ys_));
+  L = Math.max(52, Math.round(30 + 6.4 * Math.max(0, ...yt.map(v => String(ylab(v)).length)))); // room for the widest tick and the axis title
+  const X = x => L + (TX(x) - xlo) / (xhi - xlo || 1) * (W - L - R);
   for (const v of yt) g.push(sv('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#2a2e35', 'stroke-width': 1 }),
-    sv('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11, text: o.yfmt ? o.yfmt(v) : fmt(v, dp(ys_)) }));
+    sv('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11, text: ylab(v) }));
   if (o.logx) for (const x of (o.xticks || []).filter(v => TX(v) >= xlo - 1e-9 && TX(v) <= xhi + 1e-9)) g.push(sv('line', { x1: X(x), x2: X(x), y1: Tp, y2: H - B, stroke: '#2a2e35', 'stroke-width': 1 }), sv('text', { x: X(x), y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xfmt ? o.xfmt(x) : fmt(x) }));
   else for (const x of span(Math.ceil(xlo / xs_) * xs_, xhi, xs_, 60)) g.push(sv('text', { x: X(x), y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xfmt ? o.xfmt(x) : fmt(x, dp(xs_)) }));
   g.push(sv('text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xlab || '' }),
     sv('text', { x: 12, y: (Tp + H - B) / 2, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, transform: `rotate(-90 12 ${(Tp + H - B) / 2})`, text: o.ylab || '' }),
     sv('line', { x1: L, x2: L, y1: Tp, y2: H - B, stroke: '#3a3f47' }), sv('line', { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: '#3a3f47' }));
-  for (const m of o.marks || []) g.push(sv('line', { x1: X(m.x), x2: X(m.x), y1: Tp, y2: H - B, stroke: '#555b64', 'stroke-dasharray': '4 4' }), sv('text', { x: X(m.x) + 4, y: Tp + 10, fill: 'var(--text-secondary)', 'font-size': 10, text: m.label }));
-  for (const h of o.hlines || []) g.push(sv('line', { x1: L, x2: W - R, y1: Y(h.y), y2: Y(h.y), stroke: h.color || 'var(--critical)', 'stroke-width': 1.2, 'stroke-dasharray': '6 4' }), sv('text', { x: W - R - 4, y: Y(h.y) - 5, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 10, text: h.label }));
+  const labs = []; // reference-line labels go on top of the data, with a halo so a line under them never hides them
+  for (const m of o.marks || []) { g.push(sv('line', { x1: X(m.x), x2: X(m.x), y1: Tp, y2: H - B, stroke: '#555b64', 'stroke-dasharray': '4 4' })); labs.push(sv('text', { x: X(m.x) + 4, y: Tp + 10, class: 'halo', fill: 'var(--text-secondary)', 'font-size': 10, text: m.label })); }
+  for (const h of o.hlines || []) { g.push(sv('line', { x1: L, x2: W - R, y1: Y(h.y), y2: Y(h.y), stroke: h.color || 'var(--critical)', 'stroke-width': 1.2, 'stroke-dasharray': '6 4' })); labs.push(sv('text', { x: W - R - 4, y: Y(h.y) - 5, 'text-anchor': 'end', class: 'halo', fill: 'var(--text-secondary)', 'font-size': 10, text: h.label })); }
   series.forEach((s, i) => {
     const c = s.color || SERIES[i % SERIES.length], pts = s.pts.map(p => `${X(p[0])},${Y(p[1])}`);
     if (s.fill) g.push(sv('polygon', { points: [`${X(s.pts[0][0])},${Y(Math.max(lo, 0))}`, ...pts, `${X(s.pts[s.pts.length - 1][0])},${Y(Math.max(lo, 0))}`].join(' '), fill: c, 'fill-opacity': 0.12 }));
     g.push(sv('polyline', { points: pts.join(' '), fill: 'none', stroke: c, 'stroke-width': 2, 'stroke-dasharray': s.dash || null, 'stroke-linejoin': 'round' }));
     if (s.marks) for (const p of s.pts) g.push(sv('circle', { cx: X(p[0]), cy: Y(p[1]), r: 4, fill: 'var(--surface-1)', stroke: c, 'stroke-width': 2 }));
   });
+  g.push(...labs);
   for (const p of o.points || []) g.push(sv('circle', { cx: X(p.x), cy: Y(p.y), r: 4.5, fill: p.color || 'var(--text-primary)', stroke: 'var(--surface-1)', 'stroke-width': 2 }),
-    p.label ? sv('text', { x: X(p.x) + (p.a === 'end' ? -8 : 8), y: Y(p.y) - 8, 'text-anchor': p.a || 'start', fill: 'var(--text-secondary)', 'font-size': 10, text: p.label }) : null);
+    p.label ? (() => { const end = p.a === 'end' || (p.a == null && X(p.x) + 8 + String(p.label).length * 6 > W - 4), below = Y(p.y) - 8 < 12; // keep the label inside the plot
+      return sv('text', { x: X(p.x) + (end ? -8 : 8), y: Y(p.y) + (below ? 16 : -8), 'text-anchor': end ? 'end' : 'start', class: 'halo', fill: 'var(--text-secondary)', 'font-size': 10, text: p.label }); })() : null);
   const cross = sv('line', { y1: Tp, y2: H - B, stroke: 'var(--text-primary)', 'stroke-width': 1, opacity: 0 });
   const hit = sv('rect', { x: L, y: Tp, width: W - L - R, height: H - Tp - B, fill: 'transparent' });
   const move = e => {
@@ -153,8 +159,13 @@ function showInfo(g) {
     el('p', { text: d.d }), line('Used for: ', d.use), line('Check: ', d.chk));
   pop.hidden = false;
   const r = g.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
-  pop.style.left = Math.max(8, Math.min(innerWidth - pw - 8, r.left + r.width / 2 - pw / 2)) + 'px';
-  pop.style.top = (r.bottom + 8 + ph < innerHeight - 8 ? r.bottom + 8 : Math.max(8, r.top - ph - 8)) + 'px';
+  // below, above, right or left of the marker: the first place it fits without covering the marker
+  const cx = Math.max(8, Math.min(innerWidth - pw - 8, r.left + r.width / 2 - pw / 2)), cy = Math.max(8, Math.min(innerHeight - ph - 8, r.top + r.height / 2 - ph / 2));
+  const f = (g.closest('.chart-wrap') || g.ownerSVGElement)?.getBoundingClientRect() || r, fx = Math.max(8, Math.min(innerWidth - pw - 8, f.left + f.width / 2 - pw / 2));
+  const spots = [[fx, f.bottom + 8], [fx, f.top - ph - 8], [f.right + 8, cy], [f.left - pw - 8, cy], // outside the figure first, so it stays in view
+    [cx, r.bottom + 8], [cx, r.top - ph - 8], [r.right + 8, cy], [r.left - pw - 8, cy]];
+  const [x, y] = spots.find(([x, y]) => x >= 8 && y >= 8 && x + pw <= innerWidth - 8 && y + ph <= innerHeight - 8) || [cx, Math.max(8, innerHeight - ph - 8)];
+  pop.style.left = x + 'px'; pop.style.top = y + 'px';
 }
 document.addEventListener('click', e => { const g = e.target.closest?.('.ifo'); if (g) { e.stopPropagation(); e.preventDefault(); showInfo(g); } else if (!pop.contains(e.target)) hideInfo(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hideInfo(); else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.ifo')) { e.preventDefault(); showInfo(e.target.closest('.ifo')); } });

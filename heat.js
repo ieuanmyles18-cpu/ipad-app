@@ -12,13 +12,13 @@ const SIGMA = 5.670374419e-8, G = 9.80665, K0 = 273.15;
 // ---------- drawing helpers (same look as the other modes) ----------
 const DIM = 'var(--text-secondary)', INK = 'var(--text-primary)', STEEL = '#aab6c6', BLUE = '#5aa0ff', GREEN = '#5fd38d', AMBER = '#fbb315', RED = '#ff6b6b', VIOLET = '#b388ff', HOT = '#ff6b4a', COLD = '#4f9dff';
 const ii = (...a) => U.ii(...a);
-const T = (x, y, text, o = {}) => sv('text', { x, y, 'text-anchor': o.a || 'middle', fill: o.c || DIM, 'font-size': o.s || 11.5, 'font-weight': o.w || null, text });
+const T = (x, y, text, o = {}) => sv('text', { x, y, class: o.h ? 'halo' : null, 'text-anchor': o.a || 'middle', fill: o.c || DIM, 'font-size': o.s || 11.5, 'font-weight': o.w || null, text });
 const ln = (x1, y1, x2, y2, o = {}) => sv('line', { x1, y1, x2, y2, stroke: o.c || DIM, 'stroke-width': o.w || 1, 'stroke-dasharray': o.d || null, 'stroke-opacity': o.o ?? null });
 const head = (x1, y1, x2, y2, c, s = 7) => { const a = Math.atan2(y2 - y1, x2 - x1), p = t => `${x2 - s * Math.cos(a + t)},${y2 - s * Math.sin(a + t)}`; return sv('polygon', { points: `${x2},${y2} ${p(0.45)} ${p(-0.45)}`, fill: c }); };
 const arrow = (x1, y1, x2, y2, c = INK, w = 1.6) => [ln(x1, y1, x2, y2, { c, w }), head(x1, y1, x2, y2, c, 6 + w)];
 function dimL(x1, y1, x2, y2, label, o = {}) {
   const c = o.c || DIM, vert = Math.abs(x2 - x1) < Math.abs(y2 - y1), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-  return [ln(x1, y1, x2, y2, { c }), head(x2, y2, x1, y1, c, 5), head(x1, y1, x2, y2, c, 5), T(o.lx ?? (vert ? mx + 7 : mx), o.ly ?? (vert ? my + 4 : my - 6), label, { a: o.a || (vert ? 'start' : 'middle'), c: o.tc || INK, s: o.s })];
+  return [ln(x1, y1, x2, y2, { c }), head(x2, y2, x1, y1, c, 5), head(x1, y1, x2, y2, c, 5), T(o.lx ?? (vert ? mx + 7 : mx), o.ly ?? (vert ? my + 4 : my - 6), label, { a: o.a || (vert ? 'start' : 'middle'), c: o.tc || INK, s: o.s, h: 1 })];
 }
 let gid = 0;
 const mk = (W, Hh, label, ...kids) => { const s = sv('svg', { viewBox: `0 0 ${W} ${Hh}`, class: 'cnc-fig', role: 'img', 'aria-label': label }); s.append(...kids.flat(9).filter(Boolean)); return s; };
@@ -103,7 +103,7 @@ function wallCard() {
       if (xb - xa > 34) k.push(T((xa + xb) / 2, 208, MATS[m][0].split(' (')[0].split(' ')[0], { s: 10, c: INK })); });
     const pts = ts.map((t, i) => [i === 0 ? x0 : i === ts.length - 1 ? x1 : xs[i], Y(t)]);
     k.push(sv('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: '#ffe28a', 'stroke-width': 2.4 }));
-    pts.forEach(([x, y], i) => { k.push(sv('circle', { cx: x, cy: y, r: 3.2, fill: '#ffe28a' })); if (i === 0 || i === pts.length - 1 || i === 1 || i === pts.length - 2) k.push(T(x + (i === 0 ? 4 : i === pts.length - 1 ? -4 : i === 1 ? 6 : -6), y - 8, fT(ts[i]), { a: i === 0 || i === 1 ? 'start' : 'end', c: INK, s: 10.5 })); });
+    pts.forEach(([x, y], i) => { k.push(sv('circle', { cx: x, cy: y, r: 3.2, fill: '#ffe28a' })); if (i === 0 || i === pts.length - 1 || i === 1 || i === pts.length - 2) k.push(T(x + (i === 0 ? 4 : i === pts.length - 1 ? -4 : i === 1 ? 6 : -6), y - 8, fT(ts[i]), { a: i === 0 || i === 1 ? 'start' : 'end', c: INK, s: 10.5, h: 1 })); });
     k.push(T(x0 + fw / 2, 208, pipe ? 'fluid' : 'inside', { s: 10 }), T(x1 - fw / 2, 208, pipe ? 'air' : 'outside', { s: 10 }));
     k.push(...arrow(260, 30, 340, 30, st.Ti > st.To ? HOT : COLD, 2), T(350, 34, `${fmt(Math.abs(flux), 1)} ${pipe ? 'W/m' : 'W/m²'}`, { a: 'start', c: INK }));
     if (pipe) { const rx = 32, ry = 120; k.push(sv('circle', { cx: rx, cy: ry, r: 22, fill: MATCOL(c.L[c.L.length - 1]?.[0]), 'fill-opacity': 0.5, stroke: STEEL }), sv('circle', { cx: rx, cy: ry, r: 11, fill: MATCOL(c.L[0]?.[0]), stroke: STEEL }), sv('circle', { cx: rx, cy: ry, r: 8, fill: tcol(1), 'fill-opacity': 0.6 }), T(rx, ry + 36, 'section', { s: 9.5 })); }
@@ -112,7 +112,7 @@ function wallCard() {
     // heat flow against thickness of the best insulating layer
     const li = c.L.length ? c.L.reduce((b, [m], i) => MATS[m][1] < MATS[c.L[b][0]][1] ? i : b, 0) : -1;
     if (li >= 0) { const key = 't' + ([1, 2, 3, 4].filter(i => st['m' + i] !== 'none' && +st['t' + i] > 0)[li]), t0 = +st[key], tm = Math.max(10, t0 * 3), xsx = Array.from({ length: 40 }, (_, i) => tm * i / 39);
-      lineChart(ch.svg, [{ label: 'Heat flow', pts: xsx.map(t => [t, wallCalc({ ...st, [key]: t }).Q]) }], { xlab: `${MATS[c.L[li][0]][0]} thickness (mm)`, ylab: 'Heat flow (W)', unit: 'W', ylo: 0, H: 190, points: [{ x: t0, y: c.Q, label: 'you' }] }); }
+      lineChart(ch.svg, [{ label: 'Heat flow', pts: xsx.map(t => [t, Math.abs(wallCalc({ ...st, [key]: t }).Q)]) }], { xlab: `${MATS[c.L[li][0]][0]} thickness (mm)`, ylab: st.Ti >= st.To ? 'Heat loss (W)' : 'Heat gain (W)', unit: 'W', ylo: 0, H: 190, points: [{ x: t0, y: Math.abs(c.Q), label: 'you' }] }); }
   }
   bind('heat.wall', st, I, render); render();
   return card('Heat through walls, panels and pipes', 'layers, U-value, surface temperatures', presetRow('heat.wall', st, I, WALLS, render), ctl, fig, out, h4('Heat flow against insulation thickness'), ch.node,
@@ -508,13 +508,30 @@ function cycleCard() {
     if (!c.valid) { out.replaceChildren(verdict('The peak temperature must be above the end-of-compression temperature.', 'bad')); fig.replaceChildren(); return; }
     out.replaceChildren(tiles(tile('Ideal efficiency', fmt(c.eta * 100, 1), '%', 'air-standard, no losses'), tile('Carnot limit', fmt((1 - (st.T1 + K0) / (st.Tmax + K0)) * 100, 1), '%', 'between the same temperatures'), tile('Net work', fmt(c.wnet / 1000, 0), 'kJ/kg', `heat in ${fmt(c.qin / 1000, 0)} kJ/kg`), tile('Real engines reach', { otto: '25–38', diesel: '35–45', brayton: '30–40', carnot: '—' }[st.cyc], '%', st.cyc === 'brayton' ? '60% in combined cycle' : '')));
     const k = [title(16, 18, `${CYC[st.cyc]} on a p–v diagram`)], all = c.seg.flat(), vmax = Math.max(...all.map(p => p[0])), pmax = Math.max(...all.map(p => p[1])), vmin = Math.min(...all.map(p => p[0])), pmin = Math.min(...all.map(p => p[1])), X = v => 150 + Math.log(v / vmin) / Math.log(vmax / vmin) * 360, Y = p => 190 - Math.log(p / pmin) / Math.log(pmax / pmin) * 140;
-    k.push(ln(60, 196, 520, 196, { c: '#5b6676' }), ln(60, 196, 60, 40, { c: '#5b6676' }), T(520, 212, 'specific volume (log scale) →', { a: 'end', s: 10 }), T(54, (Y(pmax) + Y(pmin)) / 2, 'p', { a: 'end', s: 11, c: INK }), T(54, (Y(pmax) + Y(pmin)) / 2 + 13, '(log)', { a: 'end', s: 9 }), T(54, Y(pmax) + 4, `${fmt(pmax / 1e5, 0)} bar`, { a: 'end', s: 9.5 }), T(54, Y(pmin) + 4, `${fmt(pmin / 1e5, pmin < 1e5 ? 2 : 1)} bar`, { a: 'end', s: 9.5 }));
+    k.push(ln(60, 196, 520, 196, { c: '#5b6676' }), ln(60, 196, 60, 40, { c: '#5b6676' }), T(520, 230, 'specific volume (log scale) →', { a: 'end', s: 10 }), T(54, (Y(pmax) + Y(pmin)) / 2, 'p', { a: 'end', s: 11, c: INK }), T(54, (Y(pmax) + Y(pmin)) / 2 + 13, '(log)', { a: 'end', s: 9 }), T(54, Y(pmax) + 4, `${fmt(pmax / 1e5, 0)} bar`, { a: 'end', s: 9.5 }), T(54, Y(pmin) + 4, `${fmt(pmin / 1e5, pmin < 1e5 ? 2 : 1)} bar`, { a: 'end', s: 9.5 }));
     const poly = c.seg.flat().map(p => `${X(p[0])},${Y(p[1])}`).join(' '); k.push(sv('polygon', { points: poly, fill: '#ffe28a', 'fill-opacity': 0.15 }));
-    const hin = st.cyc === 'carnot' ? 2 : 1, hout = st.cyc === 'carnot' ? 0 : 3; c.seg.forEach((sg, i) => { const col = i === hin ? HOT : i === hout ? COLD : STEEL; k.push(sv('polyline', { points: sg.map(p => `${X(p[0])},${Y(p[1])}`).join(' '), fill: 'none', stroke: col, 'stroke-width': 2.2 })); const m = sg[Math.floor(sg.length / 2)] ?? sg[0], m2 = sg.length === 2 ? [(sg[0][0] + sg[1][0]) / 2, (sg[0][1] + sg[1][1]) / 2] : m; if (i === hin) { const vert = sg.length === 2 && Math.abs(X(sg[0][0]) - X(sg[1][0])) < 2; k.push(T(X(m2[0]) + (vert ? -10 : 8), Y(m2[1]) + (vert ? 4 : -6), 'heat in', { a: vert ? 'end' : 'start', c: HOT, s: 10.5, w: 600 })); } if (i === hout) k.push(T(X(m2[0]) + 8, Y(m2[1]) + 14, 'heat out', { a: 'start', c: COLD, s: 10.5, w: 600 })); });
-    c.st.forEach(([v, p], i) => k.push(sv('circle', { cx: X(v), cy: Y(p), r: 4, fill: INK }), T(X(v) + (i === 0 || i === 3 ? 10 : -10), Y(p) + (i === 1 || i === 2 ? -6 : 14), String(i + 1), { c: INK, w: 700 })));
     const cx = c.st.reduce((a, q) => a + X(q[0]), 0) / 4, cy = c.st.reduce((a, q) => a + Y(q[1]), 0) / 4;
-    k.push(T(cx, cy + 4, 'net work', { s: 10.5, c: '#c9b26a' }), ii(560, 70, st.cyc === 'carnot' ? 'carnot' : st.cyc), ii(cx, cy + 22, 'cyclework'));
-    fig.replaceChildren(mk(600, 220, 'Ideal cycle p–v diagram', k));
+    // labels sit outside the loop: pushed away from its centre, so they never sit on the lines or on each other
+    const lbl = (x, y, nx, ny, d, t, o) => { const L = Math.hypot(nx, ny) || 1, ux = nx / L, uy = ny / L; return T(x + ux * d, y + uy * d + 4, t, { a: ux > 0.35 ? 'start' : ux < -0.35 ? 'end' : 'middle', ...o }); };
+    const hin = st.cyc === 'carnot' ? 2 : 1, hout = st.cyc === 'carnot' ? 0 : 3;
+    c.seg.forEach((sg, i) => { const col = i === hin ? HOT : i === hout ? COLD : STEEL; k.push(sv('polyline', { points: sg.map(p => `${X(p[0])},${Y(p[1])}`).join(' '), fill: 'none', stroke: col, 'stroke-width': 2.2 }));
+      if (i !== hin && i !== hout) return;
+      const a = sg[0], b = sg[sg.length - 1], m = sg[Math.floor(sg.length / 2)], mx = sg.length === 2 ? (X(a[0]) + X(b[0])) / 2 : X(m[0]), my = sg.length === 2 ? (Y(a[1]) + Y(b[1])) / 2 : Y(m[1]);
+      let nx = -(Y(b[1]) - Y(a[1])), ny = X(b[0]) - X(a[0]); if (nx * (mx - cx) + ny * (my - cy) < 0) { nx = -nx; ny = -ny; }
+      k.push(lbl(mx, my, nx, ny, 14, i === hin ? 'heat in' : 'heat out', { c: col, s: 10.5, w: 600, h: 1 })); });
+    c.st.forEach(([v, p], i) => k.push(sv('circle', { cx: X(v), cy: Y(p), r: 4, fill: INK }), lbl(X(v), Y(p), X(v) - cx, Y(p) - cy, 12, String(i + 1), { c: INK, w: 700, h: 1 })));
+    k.push(T(cx, cy + 4, 'net work', { s: 10.5, c: '#c9b26a', h: 1 }), ii(560, 70, st.cyc === 'carnot' ? 'carnot' : st.cyc), ii(cx, cy + 22, 'cyclework'));
+    if (st.cyc === 'carnot') { // the Carnot cycle is a rectangle on a temperature–entropy chart: clearer than its thin sliver on p–v
+      const Tc = st.T1 + K0, Th = st.Tmax + K0, Ytk = t => 190 - (t - 0) / (Th * 1.1) * 150, xa = 170, xb = 470, yt = Ytk(Th), yb = Ytk(Tc), q = [];
+      q.push(title(16, 18, 'Carnot (ideal limit) on a T–s diagram'), ln(80, 190, 540, 190, { c: '#5b6676' }), ln(80, 190, 80, 30, { c: '#5b6676' }), T(540, 208, 'entropy s →', { a: 'end', s: 10 }), T(86, 34, 'T (K)', { a: 'start', s: 10.5, c: INK }));
+      q.push(sv('rect', { x: xa, y: yt, width: xb - xa, height: yb - yt, fill: '#ffe28a', 'fill-opacity': 0.15 }), ln(xa, yt, xa, yb, { c: STEEL, w: 2.2 }), ln(xb, yt, xb, yb, { c: STEEL, w: 2.2 }), ln(xa, yt, xb, yt, { c: HOT, w: 2.4 }), ln(xa, yb, xb, yb, { c: COLD, w: 2.4 }));
+      q.push(...arrow(xa + 120, yt, xa + 180, yt, HOT, 2), ...arrow(xb - 120, yb, xb - 180, yb, COLD, 2), ...arrow(xa, yb - 30, xa, yb - 60, STEEL, 1.6), ...arrow(xb, yt + 30, xb, yt + 60, STEEL, 1.6));
+      q.push(T(300, yt - 10, `heat in at ${fmt(Th, 0)} K (${fmt(c.qin / 1000, 0)} kJ/kg)`, { c: HOT, s: 10.5, w: 600 }), T(300, yb + 18, `heat out at ${fmt(Tc, 0)} K (${fmt(c.qout / 1000, 0)} kJ/kg)`, { c: COLD, s: 10.5, w: 600 }), T(300, (yt + yb) / 2 + 4, `net work ${fmt(c.wnet / 1000, 0)} kJ/kg`, { c: '#c9b26a', s: 11, w: 600 }));
+      q.push(T(xa - 8, (yt + yb) / 2 - 2, 'adiabatic', { a: 'end', s: 10 }), T(xa - 8, (yt + yb) / 2 + 11, 'compression', { a: 'end', s: 10 }), T(xb + 8, (yt + yb) / 2 - 2, 'adiabatic', { a: 'start', s: 10 }), T(xb + 8, (yt + yb) / 2 + 11, 'expansion', { a: 'start', s: 10 }), T(74, yt + 4, `${fmt(Th, 0)}`, { a: 'end', s: 10 }), T(74, yb + 4, `${fmt(Tc, 0)}`, { a: 'end', s: 10 }));
+      [[xb, yb, 1, 14], [xa, yb, 2, 14], [xa, yt, 3, -8], [xb, yt, 4, -8]].forEach(([x, y, n, dy]) => q.push(sv('circle', { cx: x, cy: y, r: 4, fill: INK }), T(x + (x === xa ? -10 : 10), y + dy, String(n), { c: INK, w: 700 })));
+      q.push(ii(560, 70, 'carnot'), ii(300, (yt + yb) / 2 + 22, 'cyclework'));
+      fig.replaceChildren(mk(600, 220, 'Carnot cycle T–s diagram', q));
+    } else fig.replaceChildren(mk(600, 236, 'Ideal cycle p–v diagram', k));
     const T1 = st.T1 + K0, T3 = st.Tmax + K0, xs = st.cyc === 'carnot' ? Array.from({ length: 40 }, (_, i) => T1 + 20 + i * (Math.max(T3, T1 + 200) * 1.3 - T1) / 39) : Array.from({ length: 40 }, (_, i) => 1.5 + i * Math.max(st.r * 2, 20) / 39);
     lineChart(ch.svg, [{ label: 'Ideal efficiency', pts: xs.map(x => [st.cyc === 'carnot' ? x - K0 : x, 100 * (st.cyc === 'carnot' ? 1 - T1 / x : etaOf(st.cyc, x, T1, T3))]).filter(p => isFinite(p[1])) }], { xlab: st.cyc === 'carnot' ? 'Hot temperature (°C)' : lab, ylab: 'Efficiency (%)', unit: '%', ylo: 0, H: 180, points: [{ x: st.cyc === 'carnot' ? st.Tmax : st.r, y: c.eta * 100, label: 'you' }] });
   }
@@ -604,8 +621,8 @@ function steamCard() {
       note('Condensate leaves the trap at the steam temperature; when it drops to a lower pressure some of it boils off as flash steam, which can be used for low-pressure heating.'));
     const k = [title(16, 18, 'Steam to a heat exchanger, trap and flash vessel')];
     k.push(sv('rect', { x: 20, y: 90, width: 70, height: 80, rx: 12, fill: '#56657c', stroke: STEEL }), T(55, 186, 'boiler', { s: 10 }), sv('polyline', { points: '90,110 200,110 200,70 230,70', fill: 'none', stroke: '#e6e9ef', 'stroke-width': 5 }), T(150, 100, `${st.pg} bar g · ${fT(s1.T)}`, { s: 10.5, c: INK }));
-    k.push(sv('rect', { x: 230, y: 50, width: 120, height: 60, rx: 6, fill: HOT, 'fill-opacity': 0.18, stroke: STEEL }), sv('path', { d: 'M240 66 h100 v8 h-100 v8 h100 v8 h-100', fill: 'none', stroke: '#e6e9ef', 'stroke-width': 1.5 }), T(290, 124, `heat exchanger ${st.Q} kW`, { s: 10 }));
-    k.push(sv('polyline', { points: '290,110 290,150 330,150', fill: 'none', stroke: '#4d8fd9', 'stroke-width': 4 }), sv('rect', { x: 330, y: 140, width: 24, height: 20, rx: 3, fill: AMBER, 'fill-opacity': 0.7, stroke: STEEL }), T(342, 176, 'trap', { s: 10 }));
+    k.push(sv('rect', { x: 230, y: 50, width: 120, height: 60, rx: 6, fill: HOT, 'fill-opacity': 0.18, stroke: STEEL }), sv('path', { d: 'M240 66 h100 v8 h-100 v8 h100 v8 h-100', fill: 'none', stroke: '#e6e9ef', 'stroke-width': 1.5 }), T(280, 124, `heat exchanger ${st.Q} kW`, { s: 10 }));
+    k.push(sv('polyline', { points: '342,110 342,140', fill: 'none', stroke: '#4d8fd9', 'stroke-width': 4 }), sv('rect', { x: 330, y: 140, width: 24, height: 20, rx: 3, fill: AMBER, 'fill-opacity': 0.7, stroke: STEEL }), T(342, 176, 'trap', { s: 10 }));
     k.push(sv('polyline', { points: '354,150 420,150', fill: 'none', stroke: '#4d8fd9', 'stroke-width': 4 }), sv('rect', { x: 420, y: 110, width: 40, height: 70, rx: 10, fill: '#3a4556', stroke: STEEL }), T(440, 196, 'flash vessel', { s: 10, a: 'end' }), sv('polyline', { points: '440,110 440,70 520,70', fill: 'none', stroke: '#c9d2de', 'stroke-width': 3, 'stroke-dasharray': '4 3' }), T(520, 62, `flash ${fmt(m * flash, 1)} kg/h`, { a: 'end', s: 10.5, c: INK }));
     k.push(sv('polyline', { points: '460,170 560,170', fill: 'none', stroke: '#4d8fd9', 'stroke-width': 4 }), head(548, 170, 560, 170, '#4d8fd9', 8), T(580, 192, `condensate ${fmt(m * (1 - flash), 0)} kg/h`, { a: 'end', s: 10.5 }), T(150, 132, `${fmt(m, 0)} kg/h`, { s: 10.5, c: '#e6e9ef', w: 600 }));
     k.push(ii(55, 80, 'satsteam'), ii(290, 40, 'latent'), ii(366, 150, 'steamtrap'), ii(470, 120, 'flashsteam'));

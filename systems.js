@@ -867,8 +867,16 @@ function sysDiagram(key, detail, conns = []) {
     if (text) { const [p0, p1] = pts.length > 2 ? [pts[1], pts[2]] : pts, mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2, vert = p0[0] === p1[0];
       if (detail) { // numbered marker; the wording goes in the connections list under the diagram
         const n = conns.length + 1, from = blockAt(D, pts[0]), to = blockAt(D, pts[pts.length - 1]); conns.push([n, `${from} → ${to}`, LINK_NAME[kind], text]);
-        k.push(sv('g', {}, sv('circle', { cx: mx, cy: my, r: 8.5, fill: '#0d0f12', stroke: L.c, 'stroke-width': 1.5 }), sv('text', { x: mx, y: my + 3.8, 'text-anchor': 'middle', fill: INK, 'font-size': 10, 'font-weight': 700, text: String(n) })));
-      } else if (vert || text.length * 5.8 < Math.abs(p1[0] - p0[0]) - 6) k.push(sv('text', { x: vert ? mx + 8 : mx, y: vert ? my + 4 : my - 7, 'text-anchor': vert ? 'start' : 'middle', fill: DIM, 'font-size': 10.5, text })); }
+        k.push(sv('g', { class: 'badge' }, sv('circle', { cx: mx, cy: my, r: 8.5, fill: '#0d0f12', stroke: L.c, 'stroke-width': 1.5 }), sv('text', { x: mx, y: my + 3.8, 'text-anchor': 'middle', fill: INK, 'font-size': 10, 'font-weight': 700, text: String(n) })));
+      } else if (vert || text.length * 5.8 < Math.abs(p1[0] - p0[0]) - 6) { // try along the wire and either side of it for a spot clear of every block and inside the figure
+        const tw = text.length * 5.8, hit = (x1, y1, x2, y2) => x1 < 4 || x2 > W - 4 || D.blocks.some(([, bx, by, bw, bh]) => x1 < bx + bw + 2 && x2 > bx - 2 && y1 < by + bh + 2 && y2 > by - 2);
+        let best = null;
+        for (const f of [0.5, 0.35, 0.65, 0.2, 0.8]) { const qx = p0[0] + (p1[0] - p0[0]) * f, qy = p0[1] + (p1[1] - p0[1]) * f;
+          for (const side of vert ? [1, -1] : [-1, 1]) { const c = vert ? { x: qx + side * 8, y: qy + 4, a: side > 0 ? 'start' : 'end', box: side > 0 ? [qx + 8, qy - 8, qx + 8 + tw, qy + 4] : [qx - 8 - tw, qy - 8, qx - 8, qy + 4] } : { x: qx, y: side < 0 ? qy - 7 : qy + 14, a: 'middle', box: [qx - tw / 2, side < 0 ? qy - 17 : qy + 4, qx + tw / 2, side < 0 ? qy - 5 : qy + 16] };
+            if (!hit(...c.box)) { best = c; break; } }
+          if (best) break; }
+        best = best || { x: vert ? mx + 8 : mx, y: vert ? my + 4 : my - 7, a: vert ? 'start' : 'middle' };
+        k.push(sv('text', { x: best.x, y: best.y, 'text-anchor': best.a, class: 'halo', fill: DIM, 'font-size': 10.5, text })); } }
   }
   for (const [id, x, y, w, h, t, sub] of D.blocks) {
     k.push(sv('rect', { x, y, width: w, height: h, rx: 8, fill: 'var(--surface-2, #1d2128)', stroke: id === 'hvbatt' || id === 'contactors' || id === 'tractioninv' ? '#ff8a00' : '#5b6b80', 'stroke-width': 1.4 }),
@@ -879,7 +887,8 @@ function sysDiagram(key, detail, conns = []) {
   for (const kind of Object.keys(LINK).filter(x => used.has(x))) { const L = LINK[kind], t = LINK_NAME[kind], wdt = 40 + t.length * 6.2; if (lx + wdt > W) { lx = 20; ly += 18; }
     k.push(sv('line', { x1: lx, x2: lx + 26, y1: ly, y2: ly, stroke: L.c, 'stroke-width': L.w, 'stroke-dasharray': L.dash || null }), sv('text', { x: lx + 32, y: ly + 4, fill: DIM, 'font-size': 11, text: t })); lx += wdt; }
   if (ly > D.H + 22) s.setAttribute('viewBox', `0 -34 ${W} ${D.H + 92}`);
-  s.append(...k.filter(Boolean)); return s;
+  const f = k.filter(Boolean), up = e => e.matches?.('text.halo, g.badge'); // link labels and numbers on top of every wire
+  s.append(...f.filter(e => !up(e)), ...f.filter(up)); return s;
 }
 function sysDiagramCard() {
   const st = state('sys.dia', { k: 'drone', detail: false }), wrap = el('div', { class: 'chart-wrap' }), nt = el('div'), parts = el('div');

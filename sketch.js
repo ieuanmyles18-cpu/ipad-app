@@ -615,10 +615,29 @@ function addTable(wrap) {
   const title = tableTitle(wrap);
   svgs.forEach((svg, i) => addSvg(svg, i ? `${title} (cont.)` : title));
 }
+// full-screen view of a figure: text stays readable on a phone; ⓘ markers still work; turn to landscape for more room
+let zoomEl = null;
+function closeZoom() { zoomEl?.remove(); zoomEl = null; document.removeEventListener('keydown', zoomKey); }
+function zoomKey(e) { if (e.key === 'Escape') closeZoom(); }
+function enlarge(w) {
+  const src = w.querySelector('svg'); if (!src) return;
+  closeZoom();
+  const svg = src.cloneNode(true); svg.removeAttribute('style'); svg.classList.add('zoom-svg');
+  const title = w.closest('.card')?.querySelector('h2')?.textContent || 'Figure';
+  zoomEl = el('div', { class: 'zoom-view', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+    el('div', { class: 'zoom-head' }, el('b', { text: title }), el('button', { class: 'icon-btn', type: 'button', text: '✕', 'aria-label': 'Close', onclick: closeZoom })),
+    el('p', { class: 'zoom-hint', text: 'Turn your phone sideways to read it. Pinch to zoom in.' }),
+    el('div', { class: 'zoom-body' }, svg));
+  zoomEl.addEventListener('click', e => { if (e.target === zoomEl) closeZoom(); });
+  document.body.append(zoomEl); document.addEventListener('keydown', zoomKey);
+  zoomEl.querySelector('button').focus();
+}
 // buttons on every chart / diagram and on formulas
 const decorate = () => {
   for (const w of $$('main .chart-wrap')) {
     if (w.querySelector(':scope > .sk-copy') || !w.querySelector('svg')) continue;
+    w.classList.add('has-sk');
+    w.append(el('button', { class: 'sk-zoom', type: 'button', title: 'Enlarge', 'aria-label': 'Enlarge this figure', text: '⤢', onclick: e => { e.stopPropagation(); enlarge(w); } }));
     w.append(el('button', { class: 'sk-copy', type: 'button', title: 'Copy to sketch pad', 'aria-label': 'Copy to sketch pad', text: '✎ Sketch', onclick: e => { e.stopPropagation(); addSvg(w.querySelector('svg'), w.closest('.card')?.querySelector('h2')?.textContent); } }));
   }
   for (const w of $$('main .chart-wrap')) { // a hint under diagrams that carry ⓘ markers
@@ -642,5 +661,5 @@ decorate();
 const hb = el('button', { class: 'icon-btn', title: 'Sketch pad', text: 'Sketch', onclick: () => { if (doc) open(); else { const L = list(); if (L.length) { open(); showList(); } else open(null); } } });
 const actions = $('.topbar .actions'); if (actions) actions.insertBefore(hb, [...actions.children].find(b => b.textContent === 'Jobs') || null);
 const toScreen = (x, y) => { const r = canvas.getBoundingClientRect(); return [r.left + ox + x * scale, r.top + oy + y * scale]; };
-window.CMS.sketch = { open, addSvg, addText, addTable, tableSvgs, list, pages: () => doc?.pages.length || 0, goPage, addPage, ruler, toScreen };
+window.CMS.sketch = { enlarge, closeZoom, open, addSvg, addText, addTable, tableSvgs, list, pages: () => doc?.pages.length || 0, goPage, addPage, ruler, toScreen };
 })();
