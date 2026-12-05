@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <script>window.__errs=[];addEventListener("error",function(e){__errs.push(e.message+" ("+String(e.filename||"").split("/").pop()+":"+e.lineno+")")});</script>
-<link rel="stylesheet" href="styles.css?v=70">
+<link rel="stylesheet" href="styles.css?v=71">
 </head>
 <body>
 <header class="topbar">
@@ -21,7 +21,7 @@
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,3 28.4,12 23.6,26.5 8.4,26.5 3.6,12" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="16,9 23,14 20,22 12,22 9,14" fill="currentColor" opacity=".35"/></svg>
     <div>
       <h1>The Engineer Handbook</h1>
-      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v70</span></p>
+      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v71</span></p>
     </div>
   </div>
   <div class="navs">
@@ -29,81 +29,99 @@
       <button data-mode="composite" aria-pressed="true">Composite</button><button data-mode="mechanical" aria-pressed="false">Mechanical</button><button data-mode="electrical" aria-pressed="false">Electrical</button><button data-mode="radiation" aria-pressed="false">Radiation</button><button data-mode="heat" aria-pressed="false">Thermal</button><button data-mode="aero" aria-pressed="false">Aerodynamics</button><button data-mode="systems" aria-pressed="false">Systems</button><button data-mode="energy" aria-pressed="false">Energy</button>
     </div>
     <nav class="tabs" role="tablist">
-      <button role="tab" data-view="adhesives" data-mode="composite" aria-selected="true">Adhesives</button>
-      <button role="tab" data-view="plies" data-mode="composite" aria-selected="false">Ply builder</button>
-      <button role="tab" data-view="catalog" data-mode="composite" aria-selected="false">Prepregs &amp; resins</button>
-      <button role="tab" data-view="tooling" data-mode="composite" aria-selected="false">Tooling fits</button>
-      <button role="tab" data-view="process" data-mode="composite" aria-selected="false">Cure &amp; heat</button>
-      <button role="tab" data-view="laminate" data-mode="composite" aria-selected="false">Laminate</button>
-      <button role="tab" data-view="refc" data-mode="composite" aria-selected="false">Reference</button>
-      <button role="tab" data-view="glc" data-mode="composite" aria-selected="false">Glossary</button>
-      <button role="tab" data-view="fasteners" data-mode="mechanical" aria-selected="false" hidden>Fasteners</button>
+      <button role="tab" data-view="gcmat" data-group="gcmat" data-mode="composite" aria-selected="true">Materials</button>
+      <button role="tab" data-view="adhesives" data-sub="gcmat" data-mode="composite" aria-selected="false" hidden>Adhesives</button>
+      <button role="tab" data-view="catalog" data-sub="gcmat" data-mode="composite" aria-selected="false" hidden>Prepregs &amp; resins</button>
+      <button role="tab" data-view="gcdes" data-group="gcdes" data-mode="composite" aria-selected="false">Design</button>
+      <button role="tab" data-view="plies" data-sub="gcdes" data-mode="composite" aria-selected="false" hidden>Ply builder</button>
+      <button role="tab" data-view="laminate" data-sub="gcdes" data-mode="composite" aria-selected="false" hidden>Laminate</button>
+      <button role="tab" data-view="cjoint" data-sub="gcdes" data-mode="composite" aria-selected="false" hidden>Composite joints</button>
+      <button role="tab" data-view="gcman" data-group="gcman" data-mode="composite" aria-selected="false">Manufacture</button>
+      <button role="tab" data-view="process" data-sub="gcman" data-mode="composite" aria-selected="false" hidden>Cure &amp; heat</button>
+      <button role="tab" data-view="tooling" data-sub="gcman" data-mode="composite" aria-selected="false" hidden>Tooling fits</button>
+      <button role="tab" data-view="gcref" data-group="gcref" data-mode="composite" aria-selected="false">Reference</button>
+      <button role="tab" data-view="refc" data-sub="gcref" data-mode="composite" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="glc" data-sub="gcref" data-mode="composite" aria-selected="false" hidden>Glossary</button>
       <button role="tab" data-view="materials" data-mode="mechanical" aria-selected="false" hidden>Materials</button>
-      <button role="tab" data-view="toolkit" data-mode="mechanical" aria-selected="false" hidden>Toolkit</button>
-      <!-- mech groups -->
+      <button role="tab" data-view="gfast" data-group="gfast" data-mode="mechanical" aria-selected="false" hidden>Fasteners</button>
+      <button role="tab" data-view="fasteners" data-sub="gfast" data-mode="mechanical" aria-selected="false" hidden>Choosing fasteners</button>
+      <button role="tab" data-view="toolkit" data-sub="gfast" data-mode="mechanical" aria-selected="false" hidden>Threads, fits &amp; torque</button>
+      <button role="tab" data-view="fshear" data-sub="gfast" data-mode="mechanical" aria-selected="false" hidden>Fastener shear</button>
+      <button role="tab" data-view="btens" data-sub="gfast" data-mode="mechanical" aria-selected="false" hidden>Bolts in tension</button>
+      <button role="tab" data-view="insert" data-sub="gfast" data-mode="mechanical" aria-selected="false" hidden>Inserts &amp; rivnuts</button>
       <button role="tab" data-view="gstruct" data-group="gstruct" data-mode="mechanical" aria-selected="false" hidden>Structures</button>
       <button role="tab" data-view="struct" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Beams &amp; bonded joints</button>
       <button role="tab" data-view="buck" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Buckling</button>
       <button role="tab" data-view="fatigue" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Fatigue</button>
-      <button role="tab" data-view="shaft" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Shafts &amp; bearings</button>
-      <button role="tab" data-view="gjoints" data-group="gjoints" data-mode="mechanical" aria-selected="false" hidden>Joints</button>
-      <button role="tab" data-view="fshear" data-sub="gjoints" data-mode="mechanical" aria-selected="false" hidden>Fastener shear</button>
-      <button role="tab" data-view="btens" data-sub="gjoints" data-mode="mechanical" aria-selected="false" hidden>Bolts in tension</button>
-      <button role="tab" data-view="weld" data-sub="gjoints" data-mode="mechanical" aria-selected="false" hidden>Welds</button>
-      <button role="tab" data-view="insert" data-sub="gjoints" data-mode="mechanical" aria-selected="false" hidden>Inserts &amp; rivnuts</button>
-      <button role="tab" data-view="cjoint" data-sub="gjoints" data-mode="mechanical" aria-selected="false" hidden>Composite joints</button>
-      <!-- /mech groups -->
-      <button role="tab" data-view="units" data-mode="mechanical" aria-selected="false" hidden>Units</button>
-      <button role="tab" data-view="cnc" data-mode="mechanical" aria-selected="false" hidden>CNC</button>
-      <button role="tab" data-view="refm" data-mode="mechanical" aria-selected="false" hidden>Reference</button>
-      <button role="tab" data-view="glm" data-mode="mechanical" aria-selected="false" hidden>Glossary</button>
-      <button role="tab" data-view="ebasics" data-mode="electrical" aria-selected="false" hidden>Basics</button>
-      <button role="tab" data-view="heaters" data-mode="electrical" aria-selected="false" hidden>Heating elements</button>
-      <button role="tab" data-view="cables" data-mode="electrical" aria-selected="false" hidden>Wire &amp; cable</button>
-      <button role="tab" data-view="power" data-mode="electrical" aria-selected="false" hidden>Power</button>
+      <button role="tab" data-view="weld" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Welds</button>
+      <button role="tab" data-view="shaft" data-mode="mechanical" aria-selected="false" hidden>Shafts &amp; bearings</button>
+      <button role="tab" data-view="cnc" data-mode="mechanical" aria-selected="false" hidden>CNC machining</button>
+      <button role="tab" data-view="gmref" data-group="gmref" data-mode="mechanical" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="refm" data-sub="gmref" data-mode="mechanical" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="units" data-sub="gmref" data-mode="mechanical" aria-selected="false" hidden>Units</button>
+      <button role="tab" data-view="glm" data-sub="gmref" data-mode="mechanical" aria-selected="false" hidden>Glossary</button>
+      <button role="tab" data-view="gecir" data-group="gecir" data-mode="electrical" aria-selected="false" hidden>Circuits</button>
+      <button role="tab" data-view="ebasics" data-sub="gecir" data-mode="electrical" aria-selected="false" hidden>Basics</button>
+      <button role="tab" data-view="diagrams" data-sub="gecir" data-mode="electrical" aria-selected="false" hidden>Diagrams</button>
+      <button role="tab" data-view="gepow" data-group="gepow" data-mode="electrical" aria-selected="false" hidden>Power &amp; wiring</button>
+      <button role="tab" data-view="power" data-sub="gepow" data-mode="electrical" aria-selected="false" hidden>Power</button>
+      <button role="tab" data-view="cables" data-sub="gepow" data-mode="electrical" aria-selected="false" hidden>Wire &amp; cable</button>
+      <button role="tab" data-view="heaters" data-sub="gepow" data-mode="electrical" aria-selected="false" hidden>Heating elements</button>
       <button role="tab" data-view="sensors" data-mode="electrical" aria-selected="false" hidden>Sensors &amp; control</button>
-      <button role="tab" data-view="diagrams" data-mode="electrical" aria-selected="false" hidden>Diagrams</button>
-      <button role="tab" data-view="refe" data-mode="electrical" aria-selected="false" hidden>Reference</button>
-      <button role="tab" data-view="gle" data-mode="electrical" aria-selected="false" hidden>Glossary</button>
+      <button role="tab" data-view="geref" data-group="geref" data-mode="electrical" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="refe" data-sub="geref" data-mode="electrical" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="gle" data-sub="geref" data-mode="electrical" aria-selected="false" hidden>Glossary</button>
       <button role="tab" data-view="spectrum" data-mode="radiation" aria-selected="false" hidden>Spectrum</button>
-      <button role="tab" data-view="light" data-mode="radiation" aria-selected="false" hidden>Light</button>
-      <button role="tab" data-view="infrared" data-mode="radiation" aria-selected="false" hidden>Infrared</button>
-      <button role="tab" data-view="uv" data-mode="radiation" aria-selected="false" hidden>UV</button>
+      <button role="tab" data-view="grlight" data-group="grlight" data-mode="radiation" aria-selected="false" hidden>Light, IR &amp; UV</button>
+      <button role="tab" data-view="light" data-sub="grlight" data-mode="radiation" aria-selected="false" hidden>Light</button>
+      <button role="tab" data-view="infrared" data-sub="grlight" data-mode="radiation" aria-selected="false" hidden>Infrared</button>
+      <button role="tab" data-view="uv" data-sub="grlight" data-mode="radiation" aria-selected="false" hidden>UV</button>
       <button role="tab" data-view="gamma" data-mode="radiation" aria-selected="false" hidden>Gamma &amp; X-ray</button>
       <button role="tab" data-view="radio" data-mode="radiation" aria-selected="false" hidden>Radio &amp; telemetry</button>
-      <button role="tab" data-view="refr" data-mode="radiation" aria-selected="false" hidden>Reference</button>
-      <button role="tab" data-view="glr" data-mode="radiation" aria-selected="false" hidden>Glossary</button>
-      <button role="tab" data-view="cond" data-mode="heat" aria-selected="false" hidden>Conduction &amp; insulation</button>
-      <button role="tab" data-view="conv" data-mode="heat" aria-selected="false" hidden>Convection &amp; heatsinks</button>
-      <button role="tab" data-view="hx" data-mode="heat" aria-selected="false" hidden>Heat exchangers</button>
+      <button role="tab" data-view="grref" data-group="grref" data-mode="radiation" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="refr" data-sub="grref" data-mode="radiation" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="glr" data-sub="grref" data-mode="radiation" aria-selected="false" hidden>Glossary</button>
+      <button role="tab" data-view="ghtr" data-group="ghtr" data-mode="heat" aria-selected="false" hidden>Heat transfer</button>
+      <button role="tab" data-view="cond" data-sub="ghtr" data-mode="heat" aria-selected="false" hidden>Conduction &amp; insulation</button>
+      <button role="tab" data-view="conv" data-sub="ghtr" data-mode="heat" aria-selected="false" hidden>Convection &amp; heatsinks</button>
+      <button role="tab" data-view="trans" data-sub="ghtr" data-mode="heat" aria-selected="false" hidden>Warm-up &amp; cool-down</button>
+      <button role="tab" data-view="ghex" data-group="ghex" data-mode="heat" aria-selected="false" hidden>Exchangers &amp; cooling</button>
+      <button role="tab" data-view="hx" data-sub="ghex" data-mode="heat" aria-selected="false" hidden>Heat exchangers</button>
+      <button role="tab" data-view="psy" data-sub="ghex" data-mode="heat" aria-selected="false" hidden>Air, steam &amp; cooling</button>
       <button role="tab" data-view="thermo" data-mode="heat" aria-selected="false" hidden>Thermodynamics</button>
-      <button role="tab" data-view="psy" data-mode="heat" aria-selected="false" hidden>Air, steam &amp; cooling</button>
-      <button role="tab" data-view="trans" data-mode="heat" aria-selected="false" hidden>Warm-up &amp; cool-down</button>
-      <button role="tab" data-view="reft" data-mode="heat" aria-selected="false" hidden>Reference</button>
-      <button role="tab" data-view="glt" data-mode="heat" aria-selected="false" hidden>Glossary</button>
+      <button role="tab" data-view="ghref" data-group="ghref" data-mode="heat" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="reft" data-sub="ghref" data-mode="heat" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="glt" data-sub="ghref" data-mode="heat" aria-selected="false" hidden>Glossary</button>
       <button role="tab" data-view="shapes" data-mode="aero" aria-selected="false" hidden>Wing, lift &amp; drag</button>
       <button role="tab" data-view="atmos" data-mode="aero" aria-selected="false" hidden>Atmosphere &amp; airspeed</button>
       <button role="tab" data-view="thrust" data-mode="aero" aria-selected="false" hidden>Propellers &amp; thrust</button>
       <button role="tab" data-view="perf" data-mode="aero" aria-selected="false" hidden>Performance</button>
-      <button role="tab" data-view="refa" data-mode="aero" aria-selected="false" hidden>Reference</button>
-      <button role="tab" data-view="gla" data-mode="aero" aria-selected="false" hidden>Glossary</button>
-      <button role="tab" data-view="batt" data-mode="systems" aria-selected="false" hidden>Batteries</button>
-      <button role="tab" data-view="motors" data-mode="systems" aria-selected="false" hidden>Motors &amp; ESC</button>
-      <button role="tab" data-view="fuel" data-mode="systems" aria-selected="false" hidden>Engines &amp; fuel</button>
-      <button role="tab" data-view="hybrid" data-mode="systems" aria-selected="false" hidden>Hybrid &amp; fuel cells</button>
-      <button role="tab" data-view="ebudget" data-mode="systems" aria-selected="false" hidden>Power budget</button>
-      <button role="tab" data-view="mass" data-mode="systems" aria-selected="false" hidden>Mass &amp; balance</button>
-      <button role="tab" data-view="mission" data-mode="systems" aria-selected="false" hidden>Mission &amp; range</button>
-      <button role="tab" data-view="sdia" data-mode="systems" aria-selected="false" hidden>Diagrams</button>
-      <button role="tab" data-view="refs" data-mode="systems" aria-selected="false" hidden>Reference</button>
-      <button role="tab" data-view="gls" data-mode="systems" aria-selected="false" hidden>Glossary</button>
-      <button role="tab" data-view="wind" data-mode="energy" aria-selected="false" hidden>Wind</button>
-      <button role="tab" data-view="hydro" data-mode="energy" aria-selected="false" hidden>Hydro</button>
-      <button role="tab" data-view="solar" data-mode="energy" aria-selected="false" hidden>Solar</button>
+      <button role="tab" data-view="garef" data-group="garef" data-mode="aero" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="refa" data-sub="garef" data-mode="aero" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="gla" data-sub="garef" data-mode="aero" aria-selected="false" hidden>Glossary</button>
+      <button role="tab" data-view="gypow" data-group="gypow" data-mode="systems" aria-selected="false" hidden>Power &amp; propulsion</button>
+      <button role="tab" data-view="batt" data-sub="gypow" data-mode="systems" aria-selected="false" hidden>Batteries</button>
+      <button role="tab" data-view="motors" data-sub="gypow" data-mode="systems" aria-selected="false" hidden>Motors &amp; ESC</button>
+      <button role="tab" data-view="fuel" data-sub="gypow" data-mode="systems" aria-selected="false" hidden>Engines &amp; fuel</button>
+      <button role="tab" data-view="hybrid" data-sub="gypow" data-mode="systems" aria-selected="false" hidden>Hybrid &amp; fuel cells</button>
+      <button role="tab" data-view="gyel" data-group="gyel" data-mode="systems" aria-selected="false" hidden>Electrical</button>
+      <button role="tab" data-view="ebudget" data-sub="gyel" data-mode="systems" aria-selected="false" hidden>Power budget</button>
+      <button role="tab" data-view="sdia" data-sub="gyel" data-mode="systems" aria-selected="false" hidden>Diagrams</button>
+      <button role="tab" data-view="gymass" data-group="gymass" data-mode="systems" aria-selected="false" hidden>Mass &amp; mission</button>
+      <button role="tab" data-view="mass" data-sub="gymass" data-mode="systems" aria-selected="false" hidden>Mass &amp; balance</button>
+      <button role="tab" data-view="mission" data-sub="gymass" data-mode="systems" aria-selected="false" hidden>Mission &amp; range</button>
+      <button role="tab" data-view="gyref" data-group="gyref" data-mode="systems" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="refs" data-sub="gyref" data-mode="systems" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="gls" data-sub="gyref" data-mode="systems" aria-selected="false" hidden>Glossary</button>
+      <button role="tab" data-view="gnsrc" data-group="gnsrc" data-mode="energy" aria-selected="false" hidden>Sources</button>
+      <button role="tab" data-view="wind" data-sub="gnsrc" data-mode="energy" aria-selected="false" hidden>Wind</button>
+      <button role="tab" data-view="hydro" data-sub="gnsrc" data-mode="energy" aria-selected="false" hidden>Hydro</button>
+      <button role="tab" data-view="solar" data-sub="gnsrc" data-mode="energy" aria-selected="false" hidden>Solar</button>
       <button role="tab" data-view="store" data-mode="energy" aria-selected="false" hidden>Storage &amp; balance</button>
       <button role="tab" data-view="payback" data-mode="energy" aria-selected="false" hidden>Cost &amp; payback</button>
-      <button role="tab" data-view="refn" data-mode="energy" aria-selected="false" hidden>Reference</button>
-      <button role="tab" data-view="gln" data-mode="energy" aria-selected="false" hidden>Glossary</button>
+      <button role="tab" data-view="gnref" data-group="gnref" data-mode="energy" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="refn" data-sub="gnref" data-mode="energy" aria-selected="false" hidden>Reference</button>
+      <button role="tab" data-view="gln" data-sub="gnref" data-mode="energy" aria-selected="false" hidden>Glossary</button>
     </nav>
   </div>
 </header>
@@ -314,34 +332,34 @@
 
 <dialog id="sheet"><div class="sheet-body"><button class="close" id="sheet-close" aria-label="Close">✕</button><div id="sheet-content"></div></div></dialog>
 <div id="tip" class="tip" role="status" hidden></div>
-<script src="app.js?v=70"></script>
-<script src="kit.js?v=70"></script>
-<script src="info.js?v=70"></script>
-<script src="mech.js?v=70"></script>
-<script src="thermal.js?v=70"></script>
-<script src="electrical.js?v=70"></script>
-<script src="process.js?v=70"></script>
-<script src="cnc.js?v=70"></script>
-<script src="struct.js?v=70"></script>
-<script src="buckling.js?v=70"></script>
-<script src="fshear.js?v=70"></script>
-<script src="cjoint.js?v=70"></script>
-<script src="inserts.js?v=70"></script>
-<script src="weld.js?v=70"></script>
-<script src="btens.js?v=70"></script>
-<script src="fatigue.js?v=70"></script>
-<script src="shapes.js?v=70"></script>
-<script src="aero.js?v=70"></script>
-<script src="systems.js?v=70"></script>
-<script src="energy.js?v=70"></script>
-<script src="radiation.js?v=70"></script>
-<script src="heat.js?v=70"></script>
-<script src="symbols.js?v=70"></script>
-<script src="reference.js?v=70"></script>
-<script src="glossary.js?v=70"></script>
-<script src="shell.js?v=70"></script>
-<script src="book.js?v=70"></script>
-<script src="sketch.js?v=70"></script>
-<script src="tds.js?v=70"></script>
+<script src="app.js?v=71"></script>
+<script src="kit.js?v=71"></script>
+<script src="info.js?v=71"></script>
+<script src="mech.js?v=71"></script>
+<script src="thermal.js?v=71"></script>
+<script src="electrical.js?v=71"></script>
+<script src="process.js?v=71"></script>
+<script src="cnc.js?v=71"></script>
+<script src="struct.js?v=71"></script>
+<script src="buckling.js?v=71"></script>
+<script src="fshear.js?v=71"></script>
+<script src="cjoint.js?v=71"></script>
+<script src="inserts.js?v=71"></script>
+<script src="weld.js?v=71"></script>
+<script src="btens.js?v=71"></script>
+<script src="fatigue.js?v=71"></script>
+<script src="shapes.js?v=71"></script>
+<script src="aero.js?v=71"></script>
+<script src="systems.js?v=71"></script>
+<script src="energy.js?v=71"></script>
+<script src="radiation.js?v=71"></script>
+<script src="heat.js?v=71"></script>
+<script src="symbols.js?v=71"></script>
+<script src="reference.js?v=71"></script>
+<script src="glossary.js?v=71"></script>
+<script src="shell.js?v=71"></script>
+<script src="book.js?v=71"></script>
+<script src="sketch.js?v=71"></script>
+<script src="tds.js?v=71"></script>
 </body>
 </html>

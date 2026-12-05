@@ -241,6 +241,8 @@ table.data tbody tr[class] { cursor: pointer; }
 /* Pentagon never larger than a comfortable size, even when the layout stacks to one column */
 .chart-card .chart-wrap svg { max-width: 560px; max-height: 58vh; margin: 0 auto; }
 .tk-col { display: grid; gap: 16px; min-width: 0; }
+.sec-h { font-size: 15px; font-weight: 650; letter-spacing: .02em; text-transform: uppercase; color: var(--text-secondary); margin: 26px 2px 10px; padding-bottom: 6px; border-bottom: 1px solid #2c333d; }
+.view > .sec-h:first-child { margin-top: 4px; }
 .draw-controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .chart-card.drawing .chart-wrap svg { max-width: 640px; max-height: none; }
 /* thermal fits */

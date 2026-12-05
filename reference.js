@@ -444,31 +444,27 @@ function troubleCard(sec, items) {
 Promise.all(['data/reference.json', 'data/formulas.json', 'data/troubleshoot.json'].map(u => fetch(u).then(r => r.json()))).then(([R, Fm, Tr]) => {
   const T = R.tables, t = id => T.find(x => x.id === id), F = Fm.formulas, short = (id, s) => Object.assign({}, t(id), { short: s });
   const col = (...k) => el('div', { class: 'tk-col' }, ...k.flat());
-  $('#view-refm').replaceChildren(el('div', { class: 'tk-grid' },
-    col(formulaCard('mechanical', F),
+  // each Reference page in headed sections; cards alternate between two columns under each heading
+  const sec = (title, ...cards) => { cards = cards.flat().filter(Boolean); return [el('h2', { class: 'sec-h', text: title }), cards.length > 1 ? el('div', { class: 'tk-grid' }, col(cards.filter((_, i) => i % 2 === 0)), col(cards.filter((_, i) => i % 2))) : el('div', { class: 'tk-col' }, ...cards)]; };
+  const page = (id, ...secs) => $('#view-' + id)?.replaceChildren(...secs.flat());
+  const ff = m => sec('Formulas and fault finding', formulaCard(m, F), troubleCard(m, Tr.items));
+  page('refm', ff('mechanical'),
+    sec('Threads, parts and stock',
       tableGroup('Threads and holes', 'tap drills, clearance, counterbores', [short('metric-threads', 'Metric coarse'), short('metric-fine', 'Metric fine'), short('unified', 'UNC / UNF'), short('pipe', 'Pipe BSP / NPT'), short('drills', 'Number & letter drills')], 'threads'),
       tableGroup('Standard parts', 'keys, circlips, bearings, O-rings', [short('keys', 'Keys'), short('circlips', 'Circlips'), short('bearings', 'Bearings'), short('oring-as568', 'O-rings')], 'parts', [el('h3', { class: 'ref-sub', text: 'Bearing number decoder' }), ...bearingCard(T), el('h3', { class: 'ref-sub', text: 'O-ring groove' }), ...oringCard()]),
-      tableGroup('Stock sizes', 'sheet gauges, preferred numbers', [short('sheet', 'Sheet gauges'), short('preferred', 'Preferred sizes')], 'stock'),
-      troubleCard('mechanical', Tr.items)),
-    col(drawingCard(), iso2768Card(T), tableGroup('Surface finish', 'Ra, N grades and processes', [t('finish')], 'finish'),
-      tableGroup('Material equivalents', 'EN, BS, AISI, JIS', [short('equiv-steel', 'Steels'), short('equiv-stainless', 'Stainless'), short('equiv-al', 'Aluminium & others'), short('al-tempers', 'Al tempers')], 'equiv'),
-      galvanicCard(R.galvanic, { a: 13, b: 7, env: '0.25' }, 'ref.galvm'), fastenerInstallCard())));
-  $('#view-refe').replaceChildren(el('div', { class: 'tk-grid' },
-    col(formulaCard('electrical', F), tableGroup('Protection devices', 'MCB curves, RCD types, fuses', [t('protection')], 'prot'), tableGroup('Enclosure ratings', 'IP and NEMA', [short('ip', 'IP code'), short('nema', 'NEMA types')], 'encl'), troubleCard('electrical', Tr.items)),
-    col(tableGroup('Cable colours', 'UK, EU, US, DC, control', [t('colours')], 'colours'), tableGroup('Component markings', 'capacitor and resistor codes', [t('cap-codes')], 'marks'), decoderCard(), tableGroup('Connector pinouts', 'sensors, Ethernet, serial, USB, mains', [t('pinouts')], 'pins'))));
-  $('#view-refc').replaceChildren(el('div', { class: 'tk-grid' },
-    col(formulaCard('composite', F), plyNotationCard(), U.card('Warp clock', 'ply orientation convention', el('div', { class: 'chart-wrap' }, warpClockSvg())), troubleCard('composite', Tr.items)),
-    col(bondEnvCard(), bagCard(), cureProfileCard(), galvanicCard(R.galvanic, { a: 0, b: 13, env: '0.15' }, 'ref.galvc'))));
-  const ac = window.CMS.aero?.refCards() || [];
-  $('#view-refa')?.replaceChildren(el('div', { class: 'tk-grid' }, col(formulaCard('aero', F), troubleCard('aero', Tr.items)), col(...ac)));
-  const yc = window.CMS.systems?.refCards() || [];
-  $('#view-refs')?.replaceChildren(el('div', { class: 'tk-grid' }, col(formulaCard('systems', F), troubleCard('systems', Tr.items)), col(...yc)));
-  const nc = window.CMS.energy?.refCards() || [];
-  $('#view-refn')?.replaceChildren(el('div', { class: 'tk-grid' }, col(formulaCard('energy', F), troubleCard('energy', Tr.items)), col(...nc)));
-  const rc = window.CMS.radiation?.refCards() || [];
-  const hc = window.CMS.heat?.refCards() || [];
-  $('#view-reft')?.replaceChildren(el('div', { class: 'tk-grid' }, col(formulaCard('heat', F), troubleCard('heat', Tr.items)), col(...hc)));
-  $('#view-refr')?.replaceChildren(el('div', { class: 'tk-grid' }, col(formulaCard('radiation', F), troubleCard('radiation', Tr.items)), col(...rc)));
+      tableGroup('Stock sizes', 'sheet gauges, preferred numbers', [short('sheet', 'Sheet gauges'), short('preferred', 'Preferred sizes')], 'stock'), fastenerInstallCard()),
+    sec('Drawings, tolerances and finish', drawingCard(), iso2768Card(T), tableGroup('Surface finish', 'Ra, N grades and processes', [t('finish')], 'finish')),
+    sec('Materials', tableGroup('Material equivalents', 'EN, BS, AISI, JIS', [short('equiv-steel', 'Steels'), short('equiv-stainless', 'Stainless'), short('equiv-al', 'Aluminium & others'), short('al-tempers', 'Al tempers')], 'equiv'),
+      galvanicCard(R.galvanic, { a: 13, b: 7, env: '0.25' }, 'ref.galvm')));
+  page('refe', ff('electrical'),
+    sec('Protection and enclosures', tableGroup('Protection devices', 'MCB curves, RCD types, fuses', [t('protection')], 'prot'), tableGroup('Enclosure ratings', 'IP and NEMA', [short('ip', 'IP code'), short('nema', 'NEMA types')], 'encl')),
+    sec('Wiring and components', tableGroup('Cable colours', 'UK, EU, US, DC, control', [t('colours')], 'colours'), tableGroup('Component markings', 'capacitor and resistor codes', [t('cap-codes')], 'marks'), decoderCard(), tableGroup('Connector pinouts', 'sensors, Ethernet, serial, USB, mains', [t('pinouts')], 'pins')));
+  page('refc', ff('composite'),
+    sec('Lay-up notation', plyNotationCard(), U.card('Warp clock', 'ply orientation convention', el('div', { class: 'chart-wrap' }, warpClockSvg()))),
+    sec('Process', bondEnvCard(), bagCard(), cureProfileCard()),
+    sec('Materials', galvanicCard(R.galvanic, { a: 0, b: 13, env: '0.15' }, 'ref.galvc')));
+  for (const [id, m, mod] of [['refa', 'aero', 'aero'], ['refs', 'systems', 'systems'], ['refn', 'energy', 'energy'], ['reft', 'heat', 'heat'], ['refr', 'radiation', 'radiation']])
+    page(id, ff(m), sec('Tables and typical values', window.CMS[mod]?.refCards() || []));
   const units = $('#view-units'); if (units) units.prepend(quickCard());
   window.CMS.reference = { tables: T, formulas: F, trouble: Tr.items };
 }).catch(e => { (window.__errs = window.__errs || []).push('Reference: ' + e.message); });
