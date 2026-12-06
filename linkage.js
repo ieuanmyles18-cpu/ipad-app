@@ -256,7 +256,6 @@ function camCalc(c) {
 const CPRE = {
   pack: { name: 'Packaging machine pusher', h: 25, b1: 120, b2: 60, b3: 120, law: 'cyc', rpm: 120, Rb: 40, Rr: 10, m: 0.8, th: 60 },
   valve: { name: 'Engine valve (high speed)', h: 9, b1: 70, b2: 0, b3: 70, law: 'p345', rpm: 3000, Rb: 18, Rr: 6, m: 0.12, th: 35 },
-  tight: { name: 'Compact cam (check undercut)', h: 20, b1: 60, b2: 30, b3: 60, law: 'cyc', rpm: 200, Rb: 20, Rr: 12, m: 0.4, th: 30 },
 };
 function camCard() {
   const st = state('mech.cam', Object.assign({ preset: 'pack' }, CPRE.pack));

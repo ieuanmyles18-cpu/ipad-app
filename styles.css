@@ -534,7 +534,6 @@ details.tr[open] > .tr-cols, details.tr[open] > .tr-env { animation: fade-in .25
 .sk-thumb:hover img { transform: scale(1.03); }
 .sk-card-meta { display: grid; gap: 2px; font-size: 13px; }
 .chart-wrap { position: relative; }
-.chart-wrap > svg { overflow: visible; } /* a marker or label a few px past the viewBox edge stays visible */
 svg text.halo { paint-order: stroke; stroke: var(--halo, var(--panel)); stroke-width: 3.5px; stroke-linejoin: round; }
 .chart-wrap.has-sk { padding-top: 30px; } /* the Sketch button sits in its own strip, never over the figure */
 .sk-copy { position: absolute; top: 4px; right: 6px; z-index: 2; border: 1px solid #2c333d; background: rgba(22,26,32,.85); color: var(--text-secondary); border-radius: 8px; font-size: 12px; padding: 4px 8px; cursor: pointer; opacity: .75; transition: opacity .15s, color .15s; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }

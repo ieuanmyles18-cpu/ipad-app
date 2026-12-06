@@ -504,7 +504,7 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Heat treatment: 60 mm C45 in oil does not through-harden', +c.thick.core, 1, 0); ok('Heat treatment: water quench of an alloy steel is flagged', +c.wq.crack, 1, 0);
     ok('Heat treatment: 6082 at 170 °C for 9 h reaches T6 yield', c.al.y, 260, 1e-9); ok('Heat treatment: 7075 for 4 h at 120 °C is under-aged', +(c.un.state === 'under-aged'), 1, 0); ok('Heat treatment: 6082 for 24 h at 200 °C is over-aged', +(c.ov.state === 'over-aged'), 1, 0); }
   // Pages added in v84 (quality, NDT, reliability, infusion, linear motion, moulding, noise, fans, process): each in its group, presets work, every ⓘ explained
-  { const pages = { quality: 'gqual', ndt: 'gqual', reliab: 'gqual' }, R = {};
+  { const pages = { quality: 'gqual', ndt: 'gqual', reliab: 'gqual', infuse: 'gcman', linear: 'gdrive', mould: 'gmake', noise: 'gstruct', fans: 'gflow', procx: 'gflow' }, R = {};
     for (const [v, g] of Object.entries(pages)) { await p.click(`.modes [data-mode=${await p.evaluate(v => document.querySelector(`.tabs button[data-view=${v}]`).dataset.mode, v)}]`); await tab(v); await p.waitForTimeout(250);
       R[v] = await p.evaluate(async ([v]) => { const miss = new Set();
         for (const b of document.querySelectorAll(`#view-${v} .chip:not(.link-chip)`)) { b.click(); await new Promise(r => setTimeout(r, 20)); }
@@ -538,6 +538,37 @@ const ROOT = path.resolve(__dirname, '..');
     { const r = Math.exp(-0.1); ok('Reliability: 3 of 4 = 4R³(1−R) + R⁴', n.kn.Rt, 4 * r ** 3 * (1 - r) + r ** 4, 1e-12); }
     ok('Reliability: success run, 90% at 90% confidence needs 22 units', n.z.n, 22, 0); ok('Reliability: twice the test time with β 2 needs a quarter (6)', n.z2.n, 6, 0);
     ok('Reliability: no failures, test time = MTBF × ln(1/(1−C))', n.m0.Ttot, 5000 * Math.log(10), 1e-3); ok('Reliability: one failure allowed, χ²(0.9, 4) ÷ 2 = 3.89', n.m1.x / 2, 3.8897, 1e-3); }
+  // v85 calculators: infusion, linear motion, moulding and casting, noise, fans and ducts, process balances
+  { const r = await p.evaluate(() => { const I = window.CMS.infuse, L = window.CMS.linear, M = window.CMS.mould, N = window.CMS.noise, F = window.CMS.fans, X = window.CMS.procx;
+      const lin = { mode: 'linear', K: 3e-11, mu: 300, Vf: 52, L: 250, P: 0.95, gel: 60, W: 300, r0: 6, Pinj: 3 }, slope = 2 * 3e-11 * 0.95e5 / (0.48 * 0.3);
+      const data = [1, 2, 4, 8].map(t => `${t} ${Math.sqrt(slope * t * 60) * 1000}`).join('\n'), fan = { ...F.OPRE.fan }, op = F.opCalc(fan);
+      return { opd: op.curve(op.Q) - op.sys(op.Q), fill: I.fillCalc(lin), rtm: I.fillCalc({ ...lin, mode: 'rtm', Pinj: 4, L: 500 }), comp: I.compCalc({ fab: 'wc', n: 8, gsm: 300, P: 0.95, A: 0.5, waste: 25 }), perm: I.permCalc({ data, mu: 300, Vf: 52, P: 0.95 }),
+        rail: L.railCalc({ type: 'ball', C: 8000, C0: 13500, n: 4, m: 120, F: 0, e: 60, D: 150, fw: 1.5, stroke: 400, cpm: 10 }),
+        lead: L.axisCalc({ drive: 'lead', m: 15, orient: 'v', mu: 0.01, Fx: 0, s: 150, t: 3, dwell: 2, prof: 'trap', lead: 4, d: 12, L: 400, fix: 'fs', mu_s: 0.15, r: 20, Jm: 0.9 }),
+        ball: L.axisCalc({ drive: 'ball', m: 40, orient: 'h', mu: 0.01, Fx: 0, s: 300, t: 0.6, dwell: 0.4, prof: 'trap', lead: 16, d: 16, L: 600, fix: 'fs', mu_s: 0.15, r: 20, Jm: 0.9 }),
+        clamp: M.clampCalc({ mat: 'abs', A: 80, cav: 2, run: 15, t: 2, Lf: 150, V: 30, barrel: 150 }), cast: M.castCalc({ metal: 'al', mould: 'sand', L: 200, W: 120, T: 25, sleeve: 'no' }),
+        cool: M.coolCalc({ mat: 'abs', t: 2, Tm: 240, Tw: 60, Te: 90, fill: 1, hold: 3, open: 4, cav: 2, D: 100 }),
+        two: N.lvlCalc({ mode: 'free', list: '90 90', r: 1, Q: 1, S: 600, a: 0.1 }), ex: N.expCalc({ tasks: '88 4', snr: 25 }), enc: N.barCalc({ mode: 'enc', f: 1000, m: 1000, a: 1, open: 1 }),
+        op, opN: F.opCalc({ ...fan, speed: op.nNeed }), duct: F.ductCalc({ fl: 'oil', mat: 'steel', shape: 'round', Q: 1, D: 25, L: 10, nb: 0, Kb: 0.3, nt: 0, Kx: 0 }),
+        lev: F.levCalc({ hood: 'flange', x: 0.2, A: 0.05, Ls: 1, Af: 2, Vc: 0.5, dust: 'fume', Ld: 10, nb: 3, filt: 600 }),
+        mix: X.mixCalc({ mode: 'mix', ma: 200, ca: 30, ta: 60, cpa: 3.6, mb: 300, cb: 0, tb: 15, cpb: 4.18 }), blend: X.mixCalc({ mode: 'blend', ca: 30, cb: 0, ct: 10, M: 50 }),
+        dry: X.dryCalc({ F: 500, xi: 40, xo: 90, T0: 15, Tb: 100, cp: 2.8, hfg: 2260, eff: 60, price: 0.07 }),
+        layer: X.exoCalc({ geo: 'layer', m: 0.5, rho: 1.15, dH: 450, cp: 1.8, Ea: 60, th: 120, Tref: 25, Ta: 22, h: 10, t: 3, htool: 100 }), pot: X.exoCalc({ geo: 'pot', m: 0.5, rho: 1.15, dH: 450, cp: 1.8, Ea: 60, th: 120, Tref: 25, Ta: 22, h: 10, t: 3, htool: 100 }),
+        vent: X.ventCalc({ sol: 'acetone', use: 0.5, evap: 100, K: 3, target: 50, Vr: 300, Qin: 2000 }) }; });
+    ok('Infusion: linear fill time = φμL² ÷ 2KΔP (s)', r.fill.t, 0.48 * 0.3 * 0.25 ** 2 / (2 * 3e-11 * 0.95e5), 1e-6); ok('Infusion: RTM clamp force = injection pressure × area (N)', r.rtm.clamp, 4e5 * 0.5 * 0.3, 1e-6);
+    ok('Infusion: thickness × Vf × fibre density = areal fibre mass', r.comp.h * r.comp.Vf * r.comp.rf * 1000, 2400, 1e-9); ok('Infusion: permeability recovered from a flow-front log', r.perm.K, 3e-11, 1e-16);
+    ok('Linear: rail life = (C ÷ fw·P)³ × 50 km', r.rail.Lkm, (8000 / (1.5 * r.rail.Pmax)) ** 3 * 50, 1e-9); ok('Linear: offset load P = W/n + 2We/(nD) (N)', r.rail.Pmax, 120 * 9.81 / 4 + 2 * 120 * 9.81 * 60 / (4 * 150), 1e-9);
+    ok('Linear: a 4 mm lead on Ø12 leadscrew self-locks', +r.lead.self, 1, 0); ok('Linear: a horizontal ballscrew needs no holding torque', r.ball.Th, 0, 0);
+    ok('Moulding: clamp = cavity pressure × projected area (kN)', r.clamp.F, 40 * 80 * 2 * 1.15 * 100 / 1000, 1e-9);
+    ok('Moulding: cooling time s²/(π²α)·ln(8/π²·ΔT ratio) (s)', r.cool.tc, 4 / (Math.PI ** 2 * 0.09) * Math.log(8 / Math.PI ** 2 * 180 / 30), 1e-9); ok('Casting: Chvorinov t = B·(V/A)² (s)', r.cast.tc, 2.2 * (600000 / 64000) ** 2, 1e-9);
+    ok('Noise: two equal sources add 3 dB', r.two.Lw, 90 + 10 * Math.log10(2), 1e-9); ok('Noise: 88 dB(A) for 4 h is LEX,8h 88 + 10 log(4/8) ≈ 85', r.ex.lex, 88 + 10 * Math.log10(0.5), 1e-9); ok('Noise: 1% open area caps an enclosure near 20 dB', r.enc.IL, 20, 0.1);
+    ok('Fans: operating point lies on both curves', r.opd, 0, 1e-6); ok('Fans: the affinity-law speed lands on the duty flow', r.opN.Q, 2500, 1e-6); ok('Fans: shaft power = Δp·Q ÷ η (W)', r.op.P, r.op.H * r.op.Q / 3600 / r.op.eta, 1e-9);
+    ok('Ducts: laminar friction f = 64 ÷ Re', r.duct.f * r.duct.Re, 64, 1e-9); ok('Ducts: Δp = f·L/D·ρv²/2 (Pa)', r.duct.dp, r.duct.f * 10 / 0.025 * r.duct.vp, 1e-9);
+    ok('LEV: flanged hood Q = 0.75V(10x² + A) (m³/h)', r.lev.Q, 0.75 * 0.5 * (10 * 0.04 + 0.05) * 3600, 1e-9); ok('LEV: duct sized to keep transport velocity', +(r.lev.v >= r.lev.Vt), 1, 0);
+    ok('Process: mixed strength by mass balance (%)', r.mix.c, 12, 1e-9); ok('Process: mixed temperature by energy balance (°C)', r.mix.Tm, (200 * 3.6 * 60 + 300 * 4.18 * 15) / (200 * 3.6 + 300 * 4.18), 1e-9);
+    ok('Process: blend fraction = (target − B) ÷ (A − B) (kg)', r.blend.ma, 50 / 3, 1e-9); ok('Process: water removed = F(1 − x_in/x_out) (kg/h)', r.dry.W, 500 * (1 - 40 / 90), 1e-9);
+    ok('Process: adiabatic rise = ΔH ÷ cp (K)', r.pot.dTad, 250, 1e-9); ok('Process: thin laminate on a metal tool stays stable, the same mass in a pot runs away', +(!r.layer.run && r.pot.run && r.pot.base.Tmax > r.layer.base.Tmax + 100), 1, 0);
+    ok('Process: dilution airflow Q = K·G ÷ C (m³/s)', r.vent.Qw, 3 * (0.5e6 / 3600) / (500 * 58.1 / 24.45 * 0.5), 1e-9); }
   // Thermal figures move: flow dots, heat-loss waves and spinning rotors on every heat tab; still drawings in sketches
   { await p.click('.modes [data-mode=heat]'); const cnt = {};
     for (const v of ['cond', 'conv', 'trans', 'hx', 'psy', 'thermo']) { await tab(v); await p.waitForTimeout(250);
@@ -547,7 +578,7 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Thermal: sketches drop the moving dots', still, 0, 0); }
   // App-wide motion: figures on these tabs move; mechanisms get a Run button that swaps the still drawing for the moving one
   { const SEL = ':is(.th-dot, .th-rise, .th-spin, .th-flow, .th-glow, .spin, .fan-spin, animate, animateMotion, animateTransform)', moving = [];
-    for (const [m, views] of [['mechanical', ['gears', 'belts', 'linkage', 'fluid', 'vib', 'pvessel', 'plating', 'cnc', 'sheet', 'rigging', 'gdt', 'heattreat', 'print3d', 'quality', 'ndt', 'reliab']], ['electrical', ['diagrams']], ['radiation', ['light', 'infrared', 'gamma']], ['energy', ['wind', 'hydro', 'solar', 'nuclear', 'store']], ['systems', ['sdia']]]) {
+    for (const [m, views] of [['mechanical', ['gears', 'belts', 'linkage', 'fluid', 'vib', 'pvessel', 'plating', 'cnc', 'sheet', 'rigging', 'gdt', 'heattreat', 'print3d', 'quality', 'ndt', 'reliab', 'linear', 'mould', 'noise']], ['composite', ['infuse']], ['heat', ['fans', 'procx']], ['electrical', ['diagrams']], ['radiation', ['light', 'infrared', 'gamma']], ['energy', ['wind', 'hydro', 'solar', 'nuclear', 'store']], ['systems', ['sdia']]]) {
       await p.click(`.modes [data-mode=${m}]`);
       for (const v of views) { await tab(v); await p.waitForTimeout(250); moving.push([v, await p.evaluate(([v, S]) => document.querySelectorAll(`#view-${v} svg ${S}`).length, [v, SEL])]); } }
     ok('Motion: every animated tab has moving parts in its figures', moving.filter(([, n]) => !n).map(([v]) => v).length, 0, 0);

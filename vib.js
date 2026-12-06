@@ -141,7 +141,6 @@ function modeShape(sup, n, x) { // x in 0..1
 }
 const BPRE = {
   shelf: { name: 'Shelf or bracket arm', sup: 'cant', sec: 'rect', b: 40, h: 6, D: 30, t: 2, L: 400, mat: 'steel', E: 206, rho: 7850, M: 2, fx: 25 },
-  arm: { name: 'Drone arm with motor', sup: 'cant', sec: 'tube', b: 20, h: 20, D: 20, t: 1, L: 250, mat: 'cud', E: 130, rho: 1580, M: 0.15, fx: 100 },
 };
 function beamCard() {
   const st = state('mech.bvib', Object.assign({ preset: 'shelf' }, BPRE.shelf));
@@ -161,7 +160,7 @@ function beamCard() {
   I.mat.addEventListener('change', () => { const M = MATB[I.mat.value]; if (M[1]) { st.E = M[1]; st.rho = M[2]; I.E.value = M[1]; I.rho.value = M[2]; } });
   for (const k of ['E', 'rho']) I[k].addEventListener('input', () => { st.mat = 'custom'; I.mat.value = 'custom'; });
   bind('mech.bvib', st, I, render); render();
-  return card('Beam natural frequencies', 'first three modes and their shapes', presetRow('mech.bvib', st, I, BPRE, render, 'Part (sets supports, section and mass)'), ctl, fig, out,
+  return card('Beam natural frequencies', 'first three modes and their shapes', ctl, fig, out,
     note('Euler–Bernoulli beam: fₙ = (λₙ² ÷ 2πL²)·√(EI ÷ ρA). With an added mass, the first mode by Rayleigh: k = c·EI/L³ at the mass and an effective beam mass (0.24 of the beam for a cantilever tip, 0.49 at mid-span simply supported).'));
 }
 function beamSvg(st, c) {

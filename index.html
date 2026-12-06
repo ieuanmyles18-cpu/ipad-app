@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <script>window.__errs=[];addEventListener("error",function(e){__errs.push(e.message+" ("+String(e.filename||"").split("/").pop()+":"+e.lineno+")")});</script>
-<link rel="stylesheet" href="styles.css?v=84">
+<link rel="stylesheet" href="styles.css?v=85">
 </head>
 <body>
 <header class="topbar">
@@ -21,7 +21,7 @@
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,3 28.4,12 23.6,26.5 8.4,26.5 3.6,12" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="16,9 23,14 20,22 12,22 9,14" fill="currentColor" opacity=".35"/></svg>
     <div>
       <h1>The Engineer Handbook</h1>
-      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v84</span></p>
+      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v85</span></p>
     </div>
   </div>
   <div class="navs">
@@ -41,6 +41,7 @@
       <button role="tab" data-view="gcman" data-group="gcman" data-mode="composite" aria-selected="false">Manufacture</button>
       <button role="tab" data-view="process" data-sub="gcman" data-mode="composite" aria-selected="false" hidden>Cure &amp; heat</button>
       <button role="tab" data-view="tooling" data-sub="gcman" data-mode="composite" aria-selected="false" hidden>Tooling fits</button>
+      <button role="tab" data-view="infuse" data-sub="gcman" data-mode="composite" aria-selected="false" hidden>Resin infusion &amp; RTM</button>
       <button role="tab" data-view="gcref" data-group="gcref" data-mode="composite" aria-selected="false">Reference</button>
       <button role="tab" data-view="refc" data-sub="gcref" data-mode="composite" aria-selected="false" hidden>Reference</button>
       <button role="tab" data-view="glc" data-sub="gcref" data-mode="composite" aria-selected="false" hidden>Glossary</button>
@@ -62,6 +63,7 @@
       <button role="tab" data-view="fatigue" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Fatigue</button>
       <button role="tab" data-view="weld" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Welds</button>
       <button role="tab" data-view="vib" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Vibration &amp; resonance</button>
+      <button role="tab" data-view="noise" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Acoustics &amp; noise</button>
       <button role="tab" data-view="pvessel" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Pressure vessels &amp; pipes</button>
       <button role="tab" data-view="rigging" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Lifting &amp; rigging</button>
       <button role="tab" data-view="gdrive" data-group="gdrive" data-mode="mechanical" aria-selected="false" hidden>Machine elements</button>
@@ -70,11 +72,13 @@
       <button role="tab" data-view="springs" data-sub="gdrive" data-mode="mechanical" aria-selected="false" hidden>Springs</button>
       <button role="tab" data-view="linkage" data-sub="gdrive" data-mode="mechanical" aria-selected="false" hidden>Linkages &amp; cams</button>
       <button role="tab" data-view="shaft" data-sub="gdrive" data-mode="mechanical" aria-selected="false" hidden>Shafts &amp; bearings</button>
+      <button role="tab" data-view="linear" data-sub="gdrive" data-mode="mechanical" aria-selected="false" hidden>Linear motion &amp; servos</button>
       <button role="tab" data-view="fluid" data-mode="mechanical" aria-selected="false" hidden>Hydraulics &amp; pneumatics</button>
       <button role="tab" data-view="gmake" data-group="gmake" data-mode="mechanical" aria-selected="false" hidden>Making</button>
       <button role="tab" data-view="cnc" data-sub="gmake" data-mode="mechanical" aria-selected="false" hidden>CNC machining</button>
       <button role="tab" data-view="sheet" data-sub="gmake" data-mode="mechanical" aria-selected="false" hidden>Sheet metal</button>
       <button role="tab" data-view="print3d" data-sub="gmake" data-mode="mechanical" aria-selected="false" hidden>3D printing</button>
+      <button role="tab" data-view="mould" data-sub="gmake" data-mode="mechanical" aria-selected="false" hidden>Moulding &amp; casting</button>
       <button role="tab" data-view="gqual" data-group="gqual" data-mode="mechanical" aria-selected="false" hidden>Quality &amp; testing</button>
       <button role="tab" data-view="quality" data-sub="gqual" data-mode="mechanical" aria-selected="false" hidden>Quality &amp; metrology</button>
       <button role="tab" data-view="ndt" data-sub="gqual" data-mode="mechanical" aria-selected="false" hidden>NDT</button>
@@ -112,6 +116,9 @@
       <button role="tab" data-view="hx" data-sub="ghex" data-mode="heat" aria-selected="false" hidden>Heat exchangers</button>
       <button role="tab" data-view="psy" data-sub="ghex" data-mode="heat" aria-selected="false" hidden>Air, steam &amp; cooling</button>
       <button role="tab" data-view="thermo" data-mode="heat" aria-selected="false" hidden>Thermodynamics</button>
+      <button role="tab" data-view="gflow" data-group="gflow" data-mode="heat" aria-selected="false" hidden>Fluids &amp; process</button>
+      <button role="tab" data-view="fans" data-sub="gflow" data-mode="heat" aria-selected="false" hidden>Fans, pumps &amp; ducts</button>
+      <button role="tab" data-view="procx" data-sub="gflow" data-mode="heat" aria-selected="false" hidden>Process engineering</button>
       <button role="tab" data-view="ghref" data-group="ghref" data-mode="heat" aria-selected="false" hidden>Reference</button>
       <button role="tab" data-view="reft" data-sub="ghref" data-mode="heat" aria-selected="false" hidden>Reference</button>
       <button role="tab" data-view="glt" data-sub="ghref" data-mode="heat" aria-selected="false" hidden>Glossary</button>
@@ -316,6 +323,12 @@
   <section id="view-rigging" class="view tool" data-view="rigging" hidden></section>
   <section id="view-sheet" class="view tool" data-view="sheet" hidden></section>
   <section id="view-print3d" class="view tool" data-view="print3d" hidden></section>
+  <section id="view-procx" class="view tool" data-view="procx" hidden></section>
+  <section id="view-fans" class="view tool" data-view="fans" hidden></section>
+  <section id="view-noise" class="view tool" data-view="noise" hidden></section>
+  <section id="view-mould" class="view tool" data-view="mould" hidden></section>
+  <section id="view-linear" class="view tool" data-view="linear" hidden></section>
+  <section id="view-infuse" class="view tool" data-view="infuse" hidden></section>
   <section id="view-reliab" class="view tool" data-view="reliab" hidden></section>
   <section id="view-ndt" class="view tool" data-view="ndt" hidden></section>
   <section id="view-quality" class="view tool" data-view="quality" hidden></section>
@@ -376,56 +389,62 @@
 
 <dialog id="sheet"><div class="sheet-body"><button class="close" id="sheet-close" aria-label="Close">✕</button><div id="sheet-content"></div></div></dialog>
 <div id="tip" class="tip" role="status" hidden></div>
-<script src="app.js?v=84"></script>
-<script src="kit.js?v=84"></script>
-<script src="motion.js?v=84"></script>
-<script src="info.js?v=84"></script>
-<script src="mech.js?v=84"></script>
-<script src="thermal.js?v=84"></script>
-<script src="electrical.js?v=84"></script>
-<script src="process.js?v=84"></script>
-<script src="cnc.js?v=84"></script>
-<script src="struct.js?v=84"></script>
-<script src="buckling.js?v=84"></script>
-<script src="fshear.js?v=84"></script>
-<script src="cjoint.js?v=84"></script>
-<script src="gears.js?v=84"></script>
-<script src="belts.js?v=84"></script>
-<script src="springs.js?v=84"></script>
-<script src="sandwich.js?v=84"></script>
-<script src="lamfail.js?v=84"></script>
-<script src="linkage.js?v=84"></script>
-<script src="tstack.js?v=84"></script>
-<script src="fluid.js?v=84"></script>
-<script src="vib.js?v=84"></script>
-<script src="pvessel.js?v=84"></script>
-<script src="plating.js?v=84"></script>
-<script src="heattreat.js?v=84"></script>
-<script src="gdt.js?v=84"></script>
-<script src="rigging.js?v=84"></script>
-<script src="sheet.js?v=84"></script>
-<script src="print3d.js?v=84"></script>
-<script src="figkit.js?v=84"></script>
-<script src="quality.js?v=84"></script>
-<script src="ndt.js?v=84"></script>
-<script src="reliab.js?v=84"></script>
-<script src="inserts.js?v=84"></script>
-<script src="weld.js?v=84"></script>
-<script src="btens.js?v=84"></script>
-<script src="fatigue.js?v=84"></script>
-<script src="shapes.js?v=84"></script>
-<script src="aero.js?v=84"></script>
-<script src="systems.js?v=84"></script>
-<script src="energy.js?v=84"></script>
-<script src="nuclear.js?v=84"></script>
-<script src="radiation.js?v=84"></script>
-<script src="heat.js?v=84"></script>
-<script src="symbols.js?v=84"></script>
-<script src="reference.js?v=84"></script>
-<script src="glossary.js?v=84"></script>
-<script src="shell.js?v=84"></script>
-<script src="book.js?v=84"></script>
-<script src="sketch.js?v=84"></script>
-<script src="tds.js?v=84"></script>
+<script src="app.js?v=85"></script>
+<script src="kit.js?v=85"></script>
+<script src="motion.js?v=85"></script>
+<script src="info.js?v=85"></script>
+<script src="mech.js?v=85"></script>
+<script src="thermal.js?v=85"></script>
+<script src="electrical.js?v=85"></script>
+<script src="process.js?v=85"></script>
+<script src="cnc.js?v=85"></script>
+<script src="struct.js?v=85"></script>
+<script src="buckling.js?v=85"></script>
+<script src="fshear.js?v=85"></script>
+<script src="cjoint.js?v=85"></script>
+<script src="gears.js?v=85"></script>
+<script src="belts.js?v=85"></script>
+<script src="springs.js?v=85"></script>
+<script src="sandwich.js?v=85"></script>
+<script src="lamfail.js?v=85"></script>
+<script src="linkage.js?v=85"></script>
+<script src="tstack.js?v=85"></script>
+<script src="fluid.js?v=85"></script>
+<script src="vib.js?v=85"></script>
+<script src="pvessel.js?v=85"></script>
+<script src="plating.js?v=85"></script>
+<script src="heattreat.js?v=85"></script>
+<script src="gdt.js?v=85"></script>
+<script src="rigging.js?v=85"></script>
+<script src="sheet.js?v=85"></script>
+<script src="print3d.js?v=85"></script>
+<script src="figkit.js?v=85"></script>
+<script src="quality.js?v=85"></script>
+<script src="ndt.js?v=85"></script>
+<script src="reliab.js?v=85"></script>
+<script src="infuse.js?v=85"></script>
+<script src="linear.js?v=85"></script>
+<script src="mould.js?v=85"></script>
+<script src="noise.js?v=85"></script>
+<script src="fans.js?v=85"></script>
+<script src="procx.js?v=85"></script>
+<script src="inserts.js?v=85"></script>
+<script src="weld.js?v=85"></script>
+<script src="btens.js?v=85"></script>
+<script src="fatigue.js?v=85"></script>
+<script src="shapes.js?v=85"></script>
+<script src="aero.js?v=85"></script>
+<script src="systems.js?v=85"></script>
+<script src="energy.js?v=85"></script>
+<script src="nuclear.js?v=85"></script>
+<script src="radiation.js?v=85"></script>
+<script src="heat.js?v=85"></script>
+<script src="symbols.js?v=85"></script>
+<script src="reference.js?v=85"></script>
+<script src="glossary.js?v=85"></script>
+<script src="shell.js?v=85"></script>
+<script src="book.js?v=85"></script>
+<script src="sketch.js?v=85"></script>
+<script src="tds.js?v=85"></script>
 </body>
 </html>
