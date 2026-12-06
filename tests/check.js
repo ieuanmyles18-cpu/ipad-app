@@ -471,7 +471,7 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Thread: M8 6g allowance es = 15 + 11P = 28.75 µm, coating ≤ es/4', r.th.tmax, 28.75 / 4, 1e-12); ok('Thread: 6h leaves no room for a coating', r.h, 0, 0);
     ok('Plating page draws six figures', r.svgs, 6, 0); ok('Plating ⓘ markers explained', r.miss.length, 0, 0); }
   // New mechanical pages: sheet metal, lifting & rigging, GD&T & position, heat treatment; each in its group, presets work, every ⓘ explained
-  { const pages = { sheet: 'gmake', rigging: 'gstruct', gdt: 'gfast', heattreat: 'gmat' }, R = {};
+  { const pages = { sheet: 'gmake', rigging: 'gstruct', gdt: 'gfast', heattreat: 'gmat', print3d: 'gmake' }, R = {};
     for (const [v, g] of Object.entries(pages)) { await tab(v); await p.waitForTimeout(250);
       R[v] = await p.evaluate(async ([v]) => { const miss = new Set();
         for (const b of document.querySelectorAll(`#view-${v} .chip:not(.link-chip)`)) { b.click(); await new Promise(r => setTimeout(r, 20)); }
@@ -483,6 +483,14 @@ const ROOT = path.resolve(__dirname, '..');
         sl: G.slingCalc({ W: 1200, n: 2, beta: 30, hitch: 'straight' }), s4: G.slingCalc({ W: 3500, n: 4, beta: 50, hitch: 'choke' }), s70: G.slingCalc({ W: 1000, n: 2, beta: 65, hitch: 'straight' }), cg: G.cogCalc({ W: 2000, a: 600, b: 1400, h: 1500 }), ey: G.eyeCalc({ W: 500, n: 2, beta: 30, size: 2 }), ey0: G.eyeCalc({ W: 500, n: 2, beta: 0, size: 2 }),
         tp: D.posCheck({ feat: 'hole', lo: 8.4, hi: 8.6, act: 8.52, tol: 0.2, mod: 'M', dx: 0.09, dy: -0.12 }), tpin: D.posCheck({ feat: 'pin', lo: 5.99, hi: 6.0, act: 5.995, tol: 0.02, mod: 'M', dx: 0, dy: 0 }), tps: D.posCheck({ feat: 'hole', lo: 8.4, hi: 8.6, act: 8.52, tol: 0.2, mod: 'S', dx: 0.09, dy: -0.12 }),
         st: H.steelCalc({ steel: 'c4140', q: 'oil', sec: 40, temp: 550 }), thick: H.steelCalc({ steel: 'c45', q: 'oil', sec: 60, temp: 550 }), wq: H.steelCalc({ steel: 'c4140', q: 'water', sec: 20, temp: 550 }), al: H.ageCalc({ alloy: 'a6082', at: 170, ah: 9 }), un: H.ageCalc({ alloy: 'a7075', at: 120, ah: 4 }), ov: H.ageCalc({ alloy: 'a6082', at: 200, ah: 24 }) }; });
+    const q = await p.evaluate(() => { const P = window.CMS.print3d, b = { b: 20, h: 10, walls: 2, noz: 0.4, inf: 0, Tw: 23, sf: 3 };
+      return { xy: P.strengthCalc({ ...b, mat: 'pla', dir: 'xy' }), z: P.strengthCalc({ ...b, mat: 'pla', dir: 'z' }), hot: P.strengthCalc({ ...b, mat: 'pla', dir: 'xy', Tw: 60 }), sls: P.strengthCalc({ ...b, mat: 'pa12', dir: 'z' }),
+        fit: P.fitCalc({ mat: 'petg', D: 6, fit: 'slide', axis: 'v', L: 100 }), c1: P.costCalc({ mat: 'pla', V: 10, A: 1000, H: 10, walls: 4, noz: 0.4, lh: 0.2, inf: 20, v: 50, sup: 0, rate: 0 }), c2: P.costCalc({ mat: 'pla', V: 100, A: 100, H: 10, walls: 4, noz: 0.4, lh: 0.2, inf: 20, v: 50, sup: 0, rate: 0 }) }; });
+    const effP = (200 - 18.24 * 8.24) / 200;
+    ok('3D printing: hollow bar keeps only its shell, 50 MPa × shell share (MPa)', q.xy.sig, 50 * effP, 1e-9); ok('3D printing: across the layers PLA keeps 55%', q.z.sig / q.xy.sig, 0.55, 1e-9);
+    ok('3D printing: 60 °C is past the PLA heat deflection temperature', +(q.hot.margin < 0), 1, 0); ok('3D printing: SLS nylon is fully dense, 90% across layers (MPa)', q.sls.sig, 48 * 0.9, 1e-9);
+    ok('3D printing: hole to model = (6 + 0.15 slide + 0.15 undersize) ÷ (1 − 0.4%)', q.fit.holeM, 6.3 / 0.996, 1e-9); ok('3D printing: 100 mm datum modelled at 100 ÷ 0.996', q.fit.Lm, 100 / 0.996, 1e-9);
+    ok('3D printing: a thin part is all shell, mass = volume × density (g)', q.c1.mass, 12.4, 1e-9); ok('3D printing: shell area × walls × line width plus core × infill (cm³)', q.c2.ext, 17.6 + 82.4 * 0.2, 1e-9);
     const BA = Math.PI / 2 * (2 + 0.325 * 2);
     ok('Sheet: DIN 6935 K at R/t = 1 is 0.325, capped at 0.5 for large radii', c.k1 + c.k5, 0.825, 1e-9); ok('Sheet: bend allowance θ(R + Kt) (mm)', c.b.BA, BA, 1e-9);
     ok('Sheet: flat length = L1 + L2 − (2·OSSB − BA) (mm)', c.b.flat, 70 - (2 * 4 - BA), 1e-9); ok('Sheet: air bending force 1.33·Rm·t²·L/V with V = 8t (N)', c.br.F, 1.33 * 400 * 9 * 150 / 24, 1e-9); ok('Sheet: bottoming about 4 × air bending', c.bb.F / c.br.F, 4, 1e-9);
@@ -504,7 +512,7 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Thermal: sketches drop the moving dots', still, 0, 0); }
   // App-wide motion: figures on these tabs move; mechanisms get a Run button that swaps the still drawing for the moving one
   { const SEL = ':is(.th-dot, .th-rise, .th-spin, .th-flow, .th-glow, .spin, .fan-spin, animate, animateMotion, animateTransform)', moving = [];
-    for (const [m, views] of [['mechanical', ['gears', 'belts', 'linkage', 'fluid', 'vib', 'pvessel', 'plating', 'cnc', 'sheet', 'rigging', 'gdt', 'heattreat']], ['electrical', ['diagrams']], ['radiation', ['light', 'infrared', 'gamma']], ['energy', ['wind', 'hydro', 'solar', 'nuclear', 'store']], ['systems', ['sdia']]]) {
+    for (const [m, views] of [['mechanical', ['gears', 'belts', 'linkage', 'fluid', 'vib', 'pvessel', 'plating', 'cnc', 'sheet', 'rigging', 'gdt', 'heattreat', 'print3d']], ['electrical', ['diagrams']], ['radiation', ['light', 'infrared', 'gamma']], ['energy', ['wind', 'hydro', 'solar', 'nuclear', 'store']], ['systems', ['sdia']]]) {
       await p.click(`.modes [data-mode=${m}]`);
       for (const v of views) { await tab(v); await p.waitForTimeout(250); moving.push([v, await p.evaluate(([v, S]) => document.querySelectorAll(`#view-${v} svg ${S}`).length, [v, SEL])]); } }
     ok('Motion: every animated tab has moving parts in its figures', moving.filter(([, n]) => !n).map(([v]) => v).length, 0, 0);
