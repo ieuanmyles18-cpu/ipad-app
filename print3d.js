@@ -146,7 +146,7 @@ function fitSvg(s, c) {
   const rx = 270; k.push(T(rx, 54, 'Model in CAD', { a: 'start', s: 10.5 }), T(rx, 76, `hole Ø${fmt(c.holeM, 2)}`, { a: 'start', s: 15, w: 700, c: INK }), T(rx, 98, `pin Ø${fmt(c.pinM, 2)} (if printed)`, { a: 'start', s: 11, c: INK }),
     T(rx, 120, `printed hole aims at Ø${fmt(c.holeP, 2)}: ${c.clr < 0 ? `${fmt(-c.clr, 2)} interference` : `${fmt(c.clr, 2)} clearance`}`, { a: 'start', s: 10.5 }),
     T(rx, 138, `adds ${fmt(c.under, 2)} for small printed holes, ${fmt(c.shr * 100, 1)}% shrinkage`, { a: 'start', s: 10.5 }),
-    T(rx, 162, `${fmt(s.L, 0)} mm datum spacing: model ${fmt(c.Lm, 2)} mm`, { a: 'start', s: 10.5, c: INK }), T(rx, 180, `general tolerance ±${fmt(c.tol, 2)} mm (${c.p[0]})`, { a: 'start', s: 10.5 }));
+    T(rx, 162, `${fmt(s.L, 0)} mm datum spacing: model ${fmt(c.Lm, 2)} mm`, { a: 'start', s: 10.5, c: INK }), T(rx, 180, `general tolerance ±${fmt(c.tol, 2)} mm (${c.p[0].split(' (')[0]})`, { a: 'start', s: 10.5 }));
   k.push(T(rx, 206, 'amber dashed: the size you model · grey facets: as printed', { a: 'start', s: 10 }), ii(rx + 236, 72, 'p3comp'), ii(rx + 236, 176, 'p3tol'));
   return mk(600, 222, 'Printed hole compensation and fit', k);
 }
