@@ -2344,6 +2344,345 @@
      "Water ingress: dry out, replace core, seal edges and fasteners"
     ]
    ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Hydraulics & pneumatics",
+   "problem": "Cylinder drifts or creeps with the valve centred",
+   "causes": [
+    "piston seal leaking across the piston",
+    "valve spool leakage",
+    "pressure intensification on the rod side",
+    "thermal contraction of trapped oil"
+   ],
+   "fixes": [
+    "test the piston seal: pressurise one side with the other port open and watch for flow",
+    "fit a pilot-operated check or counterbalance valve at the cylinder",
+    "use a closed-centre valve with low leakage or a poppet valve",
+    "replace worn seals and scored barrels"
+   ],
+   "flow": [
+    [
+     "Does it still drift with the cylinder ports capped?",
+     "Piston seal is passing: reseal the cylinder",
+     "hyrod"
+    ],
+    [
+     "Does it stop drifting with the hoses disconnected at the valve and capped?",
+     "Valve spool leakage: fit a pilot-operated check at the cylinder",
+     "hyvalve"
+    ],
+    [
+     "Is the load overrunning when lowering?",
+     "Fit or adjust a counterbalance valve"
+    ],
+    [
+     "Does it creep slowly as the oil cools?",
+     "Thermal contraction: expected in long hold periods; use load-holding valves"
+    ]
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Hydraulics & pneumatics",
+   "problem": "Pump noisy, whining or rattling",
+   "causes": [
+    "cavitation from a restricted or long suction line",
+    "air drawn in at the suction joints or low oil level",
+    "oil too thick when cold",
+    "worn pump",
+    "wrong rotation or speed too high"
+   ],
+   "fixes": [
+    "keep suction velocity under about 1 m/s; shorten and enlarge the suction line",
+    "check and clean the suction strainer",
+    "tighten suction fittings; top up the oil",
+    "warm up at low load or use a lower viscosity grade",
+    "check rotation and maximum speed against the pump data"
+   ],
+   "flow": [
+    [
+     "Is the oil foamy or the level low?",
+     "Air in the oil: top up, check suction joints and the return line ends below the oil level",
+     "hytank"
+    ],
+    [
+     "Is the noise worst when cold?",
+     "Oil too thick: warm up first or use a lower VG grade",
+     "hypump"
+    ],
+    [
+     "Is the suction strainer blocked or the suction line small?",
+     "Clean the strainer; enlarge the suction line"
+    ],
+    [
+     "Is the pump case hot with high case drain flow?",
+     "Pump worn: replace or overhaul"
+    ]
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Hydraulics & pneumatics",
+   "problem": "Pneumatic cylinder weak, slow or jerky (stick-slip)",
+   "causes": [
+    "supply pressure drops when several actuators move",
+    "pipes, fittings or valves too small",
+    "flow controls throttling the inlet instead of the exhaust",
+    "seals dry or worn",
+    "cylinder oversized for slow speed (stick-slip)"
+   ],
+   "fixes": [
+    "measure pressure at the cylinder port while it moves",
+    "size valves and tube for the air flow",
+    "meter-out flow control on both ports",
+    "lubricate or replace seals; use low-friction seals for slow motion",
+    "use hydraulic-check or a hydraulic cylinder for slow smooth motion"
+   ],
+   "flow": [
+    [
+     "Does the pressure at the cylinder drop well below the supply while moving?",
+     "Restriction: larger valve, tubing or fittings; check the FRL is not clogged"
+    ],
+    [
+     "Are flow controls on the inlet side?",
+     "Change to meter-out on the exhaust"
+    ],
+    [
+     "Is the motion jerky at slow speed?",
+     "Stick-slip: low-friction seals, higher pressure, or a hydraulic check unit"
+    ],
+    [
+     "Does it lose force over time?",
+     "Worn seals or bypass across the piston: reseal"
+    ]
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Vibration & resonance",
+   "problem": "Machine or structure vibrates badly at some speeds",
+   "causes": [
+    "running near a natural frequency (resonance)",
+    "unbalance in a rotor",
+    "misalignment of couplings",
+    "loose mountings or soft foot",
+    "mounts too stiff to isolate"
+   ],
+   "fixes": [
+    "measure vibration and frequency; compare with running speed and its multiples",
+    "balance the rotor to the right G grade",
+    "align couplings",
+    "tighten bolts, shim soft feet",
+    "change stiffness or mass to move the natural frequency away by at least 20%; add damping"
+   ],
+   "flow": [
+    [
+     "Is the vibration worst at one speed and smaller above and below it?",
+     "Resonance: shift the natural frequency or the speed, or add damping",
+     "vbspring"
+    ],
+    [
+     "Is the main frequency at 1× running speed?",
+     "Unbalance: balance the rotor; check for build-up or damage",
+     "vbforce"
+    ],
+    [
+     "Is there a strong 2× component and axial vibration?",
+     "Misalignment: realign the coupling"
+    ],
+    [
+     "Do the mounts pass most of the force to the floor?",
+     "Isolation needs r > √2: use softer mounts",
+     "vbdamper"
+    ]
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Pressure vessels & pipes",
+   "problem": "Pipe bangs or shakes when valves close (water hammer)",
+   "causes": [
+    "fast-closing valve stopping the flow suddenly",
+    "pump trip with no surge protection",
+    "air pockets in the line",
+    "pipe supports too far apart"
+   ],
+   "fixes": [
+    "close valves slower than 2L/a",
+    "fit a surge vessel, accumulator or slow-closing check valve",
+    "vent high points",
+    "add supports and guides near bends and valves"
+   ],
+   "flow": [
+    [
+     "Does it happen when a quick-acting valve shuts?",
+     "Slow the closure to longer than 2L/a or fit a soft-close actuator"
+    ],
+    [
+     "Does it happen when a pump stops?",
+     "Fit a non-slam check valve or surge vessel"
+    ],
+    [
+     "Is the pipe moving at bends?",
+     "Add supports and anchors at changes of direction"
+    ]
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Pressure vessels & pipes",
+   "problem": "Vessel or pipe weeping, leaking or wall thinning",
+   "causes": [
+    "corrosion or erosion thinning the wall",
+    "weld defects or cracks at the seam",
+    "gasket or flange bolting failure",
+    "over-pressure from a stuck relief valve"
+   ],
+   "fixes": [
+    "depressurise and isolate before inspection",
+    "measure wall thickness by ultrasound against the minimum",
+    "inspect welds (dye penetrant, MPI)",
+    "replace gaskets; tighten flange bolts in a cross pattern to torque",
+    "test the relief valve; re-rate the vessel if the wall is below minimum"
+   ],
+   "flow": [
+    [
+     "Is the leak at a weld seam or toe?",
+     "Crack likely: take out of service and inspect by a competent person",
+     "pvweld"
+    ],
+    [
+     "Is the wall below the minimum thickness from the calculation?",
+     "Re-rate to a lower pressure or replace",
+     "pvwall"
+    ],
+    [
+     "Is it a flange leak?",
+     "Replace the gasket and re-torque evenly"
+    ],
+    [
+     "Has the pressure exceeded the relief setting?",
+     "Test or replace the relief valve"
+    ]
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Linkages & cams",
+   "problem": "Cam or linkage noisy, jerky or jamming",
+   "causes": [
+    "pressure angle or transmission angle too poor",
+    "follower leaving the cam (jump) at speed",
+    "cam law with steps in acceleration",
+    "worn pins and bushes giving backlash",
+    "undercut cam profile"
+   ],
+   "fixes": [
+    "check pressure angle under 30° and transmission angle 40–140°",
+    "stronger return spring or a grooved (positive) cam",
+    "use cycloidal or 3-4-5 motion at speed",
+    "replace pins and bushes; lubricate",
+    "increase base circle or use a smaller roller"
+   ],
+   "flow": [
+    [
+     "Does it jam near one position?",
+     "Transmission or pressure angle too low there: change link lengths or base circle",
+     "lktrans"
+    ],
+    [
+     "Does it clatter only at high speed?",
+     "Follower jump: stronger spring or positive-drive cam",
+     "cmroller"
+    ],
+    [
+     "Is there knocking at the start and end of the rise?",
+     "Acceleration steps: change to cycloidal or 3-4-5 motion",
+     "cmlift"
+    ],
+    [
+     "Is there free play at the joints?",
+     "Replace worn pins and bushes"
+    ]
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Tolerance stack-up",
+   "problem": "Parts will not assemble, or the gap is wrong",
+   "causes": [
+    "stack-up done by statistics but few parts made",
+    "a dimension missing from the loop",
+    "parts off-centre in their tolerance (mean shift)",
+    "thermal growth or coating thickness not included",
+    "datums on drawings not matching how the parts locate"
+   ],
+   "fixes": [
+    "measure the parts and compare each contributor with its tolerance",
+    "redo the loop face by face from the mating surfaces",
+    "use worst case for low volumes or safety items",
+    "add coatings, plating and thermal growth to the stack",
+    "align drawing datums with the assembly contacts"
+   ],
+   "flow": [
+    [
+     "Is the nominal gap itself wrong?",
+     "A dimension or sign is wrong in the loop: rebuild it",
+     "tsdir"
+    ],
+    [
+     "Are all parts within tolerance but the gap still out?",
+     "Stack is too loose: tighten the biggest contributors",
+     "tsshare"
+    ],
+    [
+     "Are parts consistently on one side of nominal?",
+     "Mean shift: centre the process or include the shift"
+    ],
+    [
+     "Does it fit at room temperature but not hot?",
+     "Include thermal growth in the stack"
+    ]
+   ]
+  },
+  {
+   "sec": "composite",
+   "area": "Laminate defects",
+   "problem": "Laminate cracking or whitening under load",
+   "causes": [
+    "matrix cracking in plies across the load (first-ply failure)",
+    "laminate unsymmetric or unbalanced",
+    "stress concentration at holes or edges",
+    "hot/wet conditions lowering matrix strength",
+    "impact damage"
+   ],
+   "fixes": [
+    "check first-ply failure margin with the laminate failure page",
+    "add ±45° and 90° plies to share transverse loads",
+    "use a symmetric, balanced layup",
+    "reinforce around holes and taper ply drops",
+    "inspect by tap test or ultrasound for delamination"
+   ],
+   "flow": [
+    [
+     "Does the whitening line up with the fibres of one ply?",
+     "Matrix cracking: check first-ply failure and add plies in that direction",
+     "lffpf"
+    ],
+    [
+     "Does the panel twist or warp off the tool?",
+     "Layup not symmetric or balanced: fix the stacking"
+    ],
+    [
+     "Is it starting at a hole or edge?",
+     "Stress concentration: add doublers or reduce load"
+    ],
+    [
+     "Is the part hot or wet in service?",
+     "Use hot/wet allowables and a higher Tg resin"
+    ]
+   ]
   }
  ],
  "flows": {

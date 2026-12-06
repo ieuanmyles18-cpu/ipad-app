@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <script>window.__errs=[];addEventListener("error",function(e){__errs.push(e.message+" ("+String(e.filename||"").split("/").pop()+":"+e.lineno+")")});</script>
-<link rel="stylesheet" href="styles.css?v=74">
+<link rel="stylesheet" href="styles.css?v=75">
 </head>
 <body>
 <header class="topbar">
@@ -21,7 +21,7 @@
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,3 28.4,12 23.6,26.5 8.4,26.5 3.6,12" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="16,9 23,14 20,22 12,22 9,14" fill="currentColor" opacity=".35"/></svg>
     <div>
       <h1>The Engineer Handbook</h1>
-      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v74</span></p>
+      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v75</span></p>
     </div>
   </div>
   <div class="navs">
@@ -35,6 +35,7 @@
       <button role="tab" data-view="gcdes" data-group="gcdes" data-mode="composite" aria-selected="false">Design</button>
       <button role="tab" data-view="plies" data-sub="gcdes" data-mode="composite" aria-selected="false" hidden>Ply builder</button>
       <button role="tab" data-view="laminate" data-sub="gcdes" data-mode="composite" aria-selected="false" hidden>Laminate</button>
+      <button role="tab" data-view="lamfail" data-sub="gcdes" data-mode="composite" aria-selected="false" hidden>Laminate failure</button>
       <button role="tab" data-view="sandwich" data-sub="gcdes" data-mode="composite" aria-selected="false" hidden>Sandwich panels</button>
       <button role="tab" data-view="cjoint" data-sub="gcdes" data-mode="composite" aria-selected="false" hidden>Composite joints</button>
       <button role="tab" data-view="gcman" data-group="gcman" data-mode="composite" aria-selected="false">Manufacture</button>
@@ -44,9 +45,10 @@
       <button role="tab" data-view="refc" data-sub="gcref" data-mode="composite" aria-selected="false" hidden>Reference</button>
       <button role="tab" data-view="glc" data-sub="gcref" data-mode="composite" aria-selected="false" hidden>Glossary</button>
       <button role="tab" data-view="materials" data-mode="mechanical" aria-selected="false" hidden>Materials</button>
-      <button role="tab" data-view="gfast" data-group="gfast" data-mode="mechanical" aria-selected="false" hidden>Fasteners</button>
+      <button role="tab" data-view="gfast" data-group="gfast" data-mode="mechanical" aria-selected="false" hidden>Fasteners &amp; fits</button>
       <button role="tab" data-view="fasteners" data-sub="gfast" data-mode="mechanical" aria-selected="false" hidden>Choosing fasteners</button>
       <button role="tab" data-view="toolkit" data-sub="gfast" data-mode="mechanical" aria-selected="false" hidden>Threads, fits &amp; torque</button>
+      <button role="tab" data-view="tstack" data-sub="gfast" data-mode="mechanical" aria-selected="false" hidden>Tolerance stack-up</button>
       <button role="tab" data-view="fshear" data-sub="gfast" data-mode="mechanical" aria-selected="false" hidden>Fastener shear</button>
       <button role="tab" data-view="btens" data-sub="gfast" data-mode="mechanical" aria-selected="false" hidden>Bolts in tension</button>
       <button role="tab" data-view="insert" data-sub="gfast" data-mode="mechanical" aria-selected="false" hidden>Inserts &amp; rivnuts</button>
@@ -55,11 +57,15 @@
       <button role="tab" data-view="buck" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Buckling</button>
       <button role="tab" data-view="fatigue" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Fatigue</button>
       <button role="tab" data-view="weld" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Welds</button>
+      <button role="tab" data-view="vib" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Vibration &amp; resonance</button>
+      <button role="tab" data-view="pvessel" data-sub="gstruct" data-mode="mechanical" aria-selected="false" hidden>Pressure vessels &amp; pipes</button>
       <button role="tab" data-view="gdrive" data-group="gdrive" data-mode="mechanical" aria-selected="false" hidden>Machine elements</button>
       <button role="tab" data-view="gears" data-sub="gdrive" data-mode="mechanical" aria-selected="false" hidden>Gears</button>
       <button role="tab" data-view="belts" data-sub="gdrive" data-mode="mechanical" aria-selected="false" hidden>Belts &amp; chains</button>
       <button role="tab" data-view="springs" data-sub="gdrive" data-mode="mechanical" aria-selected="false" hidden>Springs</button>
+      <button role="tab" data-view="linkage" data-sub="gdrive" data-mode="mechanical" aria-selected="false" hidden>Linkages &amp; cams</button>
       <button role="tab" data-view="shaft" data-sub="gdrive" data-mode="mechanical" aria-selected="false" hidden>Shafts &amp; bearings</button>
+      <button role="tab" data-view="fluid" data-mode="mechanical" aria-selected="false" hidden>Hydraulics &amp; pneumatics</button>
       <button role="tab" data-view="cnc" data-mode="mechanical" aria-selected="false" hidden>CNC machining</button>
       <button role="tab" data-view="gmref" data-group="gmref" data-mode="mechanical" aria-selected="false" hidden>Reference</button>
       <button role="tab" data-view="refm" data-sub="gmref" data-mode="mechanical" aria-selected="false" hidden>Reference</button>
@@ -286,6 +292,12 @@
   <section id="view-shaft" class="view tool" data-view="shaft" hidden></section>
   <section id="view-btens" class="view tool" data-view="btens" hidden></section>
   <section id="view-weld" class="view tool" data-view="weld" hidden></section>
+  <section id="view-lamfail" class="view tool" data-view="lamfail" hidden></section>
+  <section id="view-linkage" class="view tool" data-view="linkage" hidden></section>
+  <section id="view-tstack" class="view tool" data-view="tstack" hidden></section>
+  <section id="view-fluid" class="view tool" data-view="fluid" hidden></section>
+  <section id="view-vib" class="view tool" data-view="vib" hidden></section>
+  <section id="view-pvessel" class="view tool" data-view="pvessel" hidden></section>
   <section id="view-insert" class="view tool" data-view="insert" hidden></section>
   <section id="view-sandwich" class="view tool" data-view="sandwich" hidden></section>
   <section id="view-cjoint" class="view tool" data-view="cjoint" hidden></section>
@@ -343,39 +355,45 @@
 
 <dialog id="sheet"><div class="sheet-body"><button class="close" id="sheet-close" aria-label="Close">✕</button><div id="sheet-content"></div></div></dialog>
 <div id="tip" class="tip" role="status" hidden></div>
-<script src="app.js?v=74"></script>
-<script src="kit.js?v=74"></script>
-<script src="info.js?v=74"></script>
-<script src="mech.js?v=74"></script>
-<script src="thermal.js?v=74"></script>
-<script src="electrical.js?v=74"></script>
-<script src="process.js?v=74"></script>
-<script src="cnc.js?v=74"></script>
-<script src="struct.js?v=74"></script>
-<script src="buckling.js?v=74"></script>
-<script src="fshear.js?v=74"></script>
-<script src="cjoint.js?v=74"></script>
-<script src="gears.js?v=74"></script>
-<script src="belts.js?v=74"></script>
-<script src="springs.js?v=74"></script>
-<script src="sandwich.js?v=74"></script>
-<script src="inserts.js?v=74"></script>
-<script src="weld.js?v=74"></script>
-<script src="btens.js?v=74"></script>
-<script src="fatigue.js?v=74"></script>
-<script src="shapes.js?v=74"></script>
-<script src="aero.js?v=74"></script>
-<script src="systems.js?v=74"></script>
-<script src="energy.js?v=74"></script>
-<script src="nuclear.js?v=74"></script>
-<script src="radiation.js?v=74"></script>
-<script src="heat.js?v=74"></script>
-<script src="symbols.js?v=74"></script>
-<script src="reference.js?v=74"></script>
-<script src="glossary.js?v=74"></script>
-<script src="shell.js?v=74"></script>
-<script src="book.js?v=74"></script>
-<script src="sketch.js?v=74"></script>
-<script src="tds.js?v=74"></script>
+<script src="app.js?v=75"></script>
+<script src="kit.js?v=75"></script>
+<script src="info.js?v=75"></script>
+<script src="mech.js?v=75"></script>
+<script src="thermal.js?v=75"></script>
+<script src="electrical.js?v=75"></script>
+<script src="process.js?v=75"></script>
+<script src="cnc.js?v=75"></script>
+<script src="struct.js?v=75"></script>
+<script src="buckling.js?v=75"></script>
+<script src="fshear.js?v=75"></script>
+<script src="cjoint.js?v=75"></script>
+<script src="gears.js?v=75"></script>
+<script src="belts.js?v=75"></script>
+<script src="springs.js?v=75"></script>
+<script src="sandwich.js?v=75"></script>
+<script src="lamfail.js?v=75"></script>
+<script src="linkage.js?v=75"></script>
+<script src="tstack.js?v=75"></script>
+<script src="fluid.js?v=75"></script>
+<script src="vib.js?v=75"></script>
+<script src="pvessel.js?v=75"></script>
+<script src="inserts.js?v=75"></script>
+<script src="weld.js?v=75"></script>
+<script src="btens.js?v=75"></script>
+<script src="fatigue.js?v=75"></script>
+<script src="shapes.js?v=75"></script>
+<script src="aero.js?v=75"></script>
+<script src="systems.js?v=75"></script>
+<script src="energy.js?v=75"></script>
+<script src="nuclear.js?v=75"></script>
+<script src="radiation.js?v=75"></script>
+<script src="heat.js?v=75"></script>
+<script src="symbols.js?v=75"></script>
+<script src="reference.js?v=75"></script>
+<script src="glossary.js?v=75"></script>
+<script src="shell.js?v=75"></script>
+<script src="book.js?v=75"></script>
+<script src="sketch.js?v=75"></script>
+<script src="tds.js?v=75"></script>
 </body>
 </html>

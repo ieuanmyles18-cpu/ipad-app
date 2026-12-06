@@ -65,7 +65,7 @@ function swCard() {
     sup: sel(st.sup, Object.entries(SUP).map(([k, v]) => [k, v[0]])), L: num(st.L, { min: 1 }), b: num(st.b, { min: 1 }), c: num(st.c, { min: 0.1 }), tf: num(st.tf, { min: 0.01 }), P: num(st.P, { min: 0.001 }), pad: num(st.pad, { min: 1 }), lim: num(st.lim, { min: 10 }) };
   const ctl = el('div'), out = el('div'), fig = figBox(), ch = chartBox(), leg = el('div');
   const setv = (k, v) => { st[k] = v; if (I[k]) I[k].value = v; };
-  const link = U.linkRow([['lam', 'Laminate tab', d => `Ex ${fmt(d.Ex / 1000, 1)} GPa, ${fmt(d.h, 2)} mm thick (${d.n} plies)`, d => { setv('Ef', Math.round(d.Ex)); setv('tf', +d.h.toFixed(3)); setv('skin', 'custom'); store.set('cmp.sw', st); render(); }]], 'Use the skin from another page');
+  const link = U.linkRow([['lam', 'Ply builder layup', d => `Ex ${fmt(d.Ex / 1000, 1)} GPa, ${fmt(d.h, 2)} mm thick (${d.n} plies)`, d => { setv('Ef', Math.round(d.Ex)); setv('tf', +d.h.toFixed(3)); setv('skin', 'custom'); store.set('cmp.sw', st); render(); }]], 'Use the skin from another page');
   function render() {
     const c = swCalc(st);
     ctl.replaceChildren(controls(field('Skins', I.skin), field('Skin modulus Ef (MPa)', I.Ef, 'in the span direction'), field('Skin allowable stress (MPa)', I.sf), field('Skin density (kg/m³)', I.rf),

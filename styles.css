@@ -786,3 +786,15 @@ input.bad { border-color: #d65a5a !important; box-shadow: 0 0 0 2px rgba(214,90,
 .link-chip { text-align: left; }
 .link-chip b { color: var(--accent); font-weight: 600; }
 .link-chip.done { outline: 2px solid var(--good, #5fd38d); }
+/* tolerance stack-up: one row per dimension */
+.ts-rows { display: grid; gap: 6px; margin: 4px 0 12px; }
+.ts-row { display: grid; grid-template-columns: minmax(0, 1.8fr) repeat(3, minmax(0, 1fr)) minmax(0, 1fr) 34px; gap: 6px; align-items: center; }
+.ts-row > * { min-width: 0; }
+.ts-row input, .ts-row select { min-height: 38px; padding: 6px 6px; font-size: 14px; }
+.ts-head span { font-size: 12px; color: var(--text-secondary); }
+.ts-row .chip { padding: 6px 0; min-height: 38px; }
+.ts-rows > .chip { justify-self: start; }
+@media (max-width: 640px) { .ts-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ts-row > :first-child { grid-column: 1 / -1; } .ts-head { display: none; } }
+.ts-btn { border: 1px solid var(--border); border-radius: 999px; background: transparent; color: inherit; padding: 6px 12px; min-height: 38px; cursor: pointer; }
+.ts-row .ts-btn { padding: 6px 0; }
+.ts-rows > .ts-add { justify-self: start; }

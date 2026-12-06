@@ -391,6 +391,51 @@ composite | Sandwich panels | Skin stress | σf = M / (tf·d·b) | M bending mom
 composite | Sandwich panels | Core shear stress | τc = V / (d·b) | V shear force |
 composite | Sandwich panels | Face wrinkling | σwr ≈ 0.5·∛(Ef·Ec·Gc) | Ec, Gc core moduli | lower bound
 composite | Sandwich panels | Core indentation | P ≤ σc·a·b | a load pad length, σc crush strength |
+composite | Laminate failure | Maximum stress | RF = min(X/σ1, Y/σ2, S/abs(τ12)) | X, Y by sign: tension Xt, Yt or compression Xc, Yc | no interaction
+composite | Laminate failure | Tsai-Hill | (σ1/X)² − σ1σ2/X² + (σ2/Y)² + (τ12/S)² = 1 at failure | X, Y by sign of stress |
+composite | Laminate failure | Tsai-Wu | F1σ1 + F2σ2 + F11σ1² + F22σ2² + F66τ12² + 2F12σ1σ2 = 1 | F1 = 1/Xt − 1/Xc, F11 = 1/(Xt·Xc), F66 = 1/S², F12 ≈ −½√(F11F22) | solve the quadratic for RF
+composite | Laminate failure | Hashin fibre tension | (σ1/Xt)² + (τ12/S)² = 1 | σ1 > 0 |
+composite | Laminate failure | Hashin matrix tension | (σ2/Yt)² + (τ12/S)² = 1 | σ2 > 0 |
+composite | Laminate failure | Ply stresses from laminate strains | {σ}k = Q̄k ({ε0} + z{κ}) | ε0, κ from ABD⁻¹ · {N; M} | then rotate into fibre axes
+mechanical | Linkages & cams | Grashof condition | s + l ≤ p + q | s shortest, l longest, p, q the others | shortest link turns fully
+mechanical | Linkages & cams | Time ratio | Q = (180° + α) / (180° − α) | α crank angle between the two toggle positions |
+mechanical | Linkages & cams | Transmission angle | cos μ = (b² + c² − a² − d² + 2ad·cos θ2) / 2bc | a crank, b coupler, c rocker, d ground | keep 40–140°
+mechanical | Linkages & cams | Slider position | x = r cos θ + √(l² − (r sin θ − e)²) | r crank, l rod, e offset |
+mechanical | Linkages & cams | Piston acceleration (approx.) | a ≈ rω²(cos θ + (r/l) cos 2θ) | no offset |
+mechanical | Linkages & cams | Cam peak velocity | vmax = Cv · h·ω / β | h lift, β rise angle (rad); Cv 2 cycloidal, 1.875 3-4-5, 1.571 SHM |
+mechanical | Linkages & cams | Cam peak acceleration | amax = Ca · h·ω² / β² | Ca 6.283 cycloidal, 5.774 3-4-5, 4.935 SHM |
+mechanical | Linkages & cams | Pressure angle | tan φ = (dy/dθ) / (Rb + Rr + y) | Rb base radius, Rr roller radius | under 30° translating
+mechanical | Tolerance stack-up | Worst-case stack | Tgap = Σ ti | ti each dimension's ± tolerance (as positive values) |
+mechanical | Tolerance stack-up | RSS stack | Tgap = √(Σ ti²) | parts centred, independent, normal |
+mechanical | Tolerance stack-up | Gap nominal | G = Σ (+ dims) − Σ (− dims) | signs from the loop direction |
+mechanical | Tolerance stack-up | Capability | Cpk = min(USL − μ, μ − LSL) / 3σ | σ ≈ T/3 per part at ±3σ |
+mechanical | Tolerance stack-up | Floating fastener | T = H − F | H hole MMC, F fastener MMC; T diameter of position |
+mechanical | Tolerance stack-up | Fixed fastener | T1 + T2 = H − F | split between the parts |
+mechanical | Hydraulics & pneumatics | Cylinder force | F = p · A · η | A = πD²/4 extend, π(D² − d²)/4 retract | 1 bar on 1 cm² = 10 N
+mechanical | Hydraulics & pneumatics | Cylinder speed | v = Q / A | Q in m³/s | Q[L/min]/(6·A[cm²]) gives m/s
+mechanical | Hydraulics & pneumatics | Pump flow | Q = Vg · n · ηv / 1000 | Vg cm³/rev, n rpm, Q L/min |
+mechanical | Hydraulics & pneumatics | Hydraulic power | P = p · Q / 600 | p bar, Q L/min, P kW |
+mechanical | Hydraulics & pneumatics | Motor torque | T = Δp · Vg / (20π) | Δp bar, Vg cm³/rev, T N·m |
+mechanical | Hydraulics & pneumatics | Rod buckling | Fk = π²·E·I / (K·L)² | I = πd⁴/64; K end factor 0.5–2 | safety ≥ 3.5
+mechanical | Hydraulics & pneumatics | Accumulator volume | V0 = ΔV / (p0^(1/n) · (p1^(−1/n) − p2^(−1/n))) | p absolute; n 1 isothermal, 1.4 adiabatic |
+mechanical | Hydraulics & pneumatics | Pneumatic air use | Q = A · s · 2 · (p + 1.013)/1.013 · cycles | double-acting, free air |
+mechanical | Vibration & resonance | Natural frequency | fn = (1/2π)√(k/m) | ≈ 15.76/√δst[mm] Hz |
+mechanical | Vibration & resonance | Magnification | X/Xst = 1 / √((1 − r²)² + (2ζr)²) | r = f/fn | peak ≈ 1/(2ζ)
+mechanical | Vibration & resonance | Transmissibility | T = √(1 + (2ζr)²) / √((1 − r²)² + (2ζr)²) | isolates only for r > √2 |
+mechanical | Vibration & resonance | Beam natural frequency | fn = (λ²/2πL²)√(EI/ρA) | λ 1.875 cantilever, π simply supported, 4.730 fixed-fixed |
+mechanical | Vibration & resonance | Unbalance force | F = m·e·ω² | m·e unbalance in kg·m |
+mechanical | Vibration & resonance | Permissible unbalance | Uper = 9549 · G · M / n | U g·mm, G mm/s, M kg, n rpm |
+mechanical | Pressure vessels & pipes | Hoop stress | σθ = p·D / 2e | thin wall, D mean diameter |
+mechanical | Pressure vessels & pipes | Axial stress | σx = p·D / 4e | |
+mechanical | Pressure vessels & pipes | Shell thickness (EN 13445) | e = p·Di / (2f·z − p) | f = min(Rp/1.5, Rm/2.4), z joint factor | plus allowances
+mechanical | Pressure vessels & pipes | Shell thickness (ASME VIII-1) | t = P·R / (S·E − 0.6P) | R inside radius |
+mechanical | Pressure vessels & pipes | 2:1 head (ASME) | t = P·D / (2S·E − 0.2P) | |
+mechanical | Pressure vessels & pipes | Hemispherical head | t = P·R / (2S·E − 0.2P) | about half the shell |
+mechanical | Pressure vessels & pipes | Pipe wall (B31.3) | t = P·D / 2(S·E + P·Y) | D outside diameter, Y 0.4 | divide by 0.875 for mill tolerance
+mechanical | Pressure vessels & pipes | Lamé hoop stress | σθ = p·ri²(ro² + r²) / (r²(ro² − ri²)) | highest at the bore |
+mechanical | Pressure vessels & pipes | Water hammer | Δp = ρ · a · Δv | a wave speed; slow closure t > 2L/a reduces it |
+mechanical | Pressure vessels & pipes | Friction factor (Swamee–Jain) | f = 0.25 / [log10(ε/3.7D + 5.74/Re^0.9)]² | turbulent |
+mechanical | Pressure vessels & pipes | Stored gas energy | E = p·V/(γ − 1) · (1 − (pa/p)^((γ−1)/γ)) | p absolute | why gas tests are dangerous
 '''
 F = []
 for ln in SRC.strip().splitlines():

@@ -98,7 +98,7 @@ const ROOT = path.resolve(__dirname, '..');
       const a = window.CMS.tds.analyse(L, '', 'adh'); return { ls: a.pick.lapShear_MPa?.v, tg: a.pick.tg_C?.v, wl: a.pick.workLife_min?.v, mix: a.info.mix.v }; });
     ok('TDS paste: lap shear 3,000 psi → MPa', r.ls, 20.68, 2e-3); ok('TDS paste: Tg (°C)', r.tg, 68, 0); ok('TDS paste: pot life (min)', r.wl, 45, 0); ok('TDS paste: mix ratio A', r.mix?.[0], 2, 0); }
   // Typing must never move the focused box (iPad hides the keyboard when it does): cards that redraw their own fields
-  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)'], ['mechanical', 'buck', 'Length L (mm)'], ['mechanical', 'fshear', 'Load on the joint (kN)'], ['mechanical', 'fatigue', 'Maximum nominal stress (MPa)'], ['mechanical', 'shaft', 'Bending moment M (N·m)'], ['mechanical', 'weld', 'Design load F (kN)'], ['mechanical', 'btens', 'Axial working load FA per bolt (kN)'], ['mechanical', 'insert', 'Engaged length Le (mm)'], ['composite', 'cjoint', 'Laminate thickness t (mm)'], ['mechanical', 'gears', 'Face width b (mm)'], ['energy', 'nuclear', 'Thermal power (MWt)'], ['mechanical', 'springs', 'Wire diameter d (mm)'], ['mechanical', 'belts', 'Centre distance (mm)'], ['composite', 'sandwich', 'Core thickness c (mm)']]) {
+  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)'], ['mechanical', 'buck', 'Length L (mm)'], ['mechanical', 'fshear', 'Load on the joint (kN)'], ['mechanical', 'fatigue', 'Maximum nominal stress (MPa)'], ['mechanical', 'shaft', 'Bending moment M (N·m)'], ['mechanical', 'weld', 'Design load F (kN)'], ['mechanical', 'btens', 'Axial working load FA per bolt (kN)'], ['mechanical', 'insert', 'Engaged length Le (mm)'], ['composite', 'cjoint', 'Laminate thickness t (mm)'], ['mechanical', 'gears', 'Face width b (mm)'], ['energy', 'nuclear', 'Thermal power (MWt)'], ['mechanical', 'springs', 'Wire diameter d (mm)'], ['mechanical', 'belts', 'Centre distance (mm)'], ['composite', 'sandwich', 'Core thickness c (mm)'], ['composite', 'lamfail', 'Nx (N/mm)'], ['mechanical', 'linkage', 'Coupler c (mm)'], ['mechanical', 'tstack', 'Smallest gap allowed (mm)'], ['mechanical', 'fluid', 'Bore D (mm)'], ['mechanical', 'vib', 'Mass m (kg)'], ['mechanical', 'pvessel', 'Inside diameter Di (mm)']]) {
     await p.click(`.modes [data-mode=${m}]`); await tab(v); await p.waitForTimeout(150);
     const box = p.locator(`#view-${v} label.field`, { hasText: lab }).first().locator('input'); await box.focus(); await p.keyboard.press('End'); await p.keyboard.press('1'); await p.keyboard.press('Backspace');
     ok(`Keeps focus while typing: ${lab}`, +(await box.evaluate(i => document.activeElement === i)), 1, 0);
@@ -327,6 +327,108 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Sandwich: wrinkling 0.5·∛(Ef·Ec·Gc) (MPa)', r.c.swr, 0.5 * Math.cbrt(60000 * 140 * 40), 1e-9); ok('Sandwich: areal mass (kg/m²)', r.c.mass, (2 * 1550 + 48 * 20) / 1000, 1e-12);
     ok('Sandwich: far stiffer than a solid skin of the same mass', +(r.c.gain > 10), 1, 0);
     ok('Sandwich ⓘ markers explained', r.miss.length, 0, 0); }
+  // Laminate failure: CLT single ply and cross-ply, criteria by hand, layup parser, presets; under Composite › Design; every ⓘ explained
+  { await p.click('.modes [data-mode=composite]'); await tab('lamfail'); await p.waitForTimeout(250);
+    const r = await p.evaluate(async () => { const F = window.CMS.lamfail, miss = new Set();
+      for (const b of document.querySelectorAll('#view-lamfail .chip:not(.link-chip)')) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+      document.querySelectorAll('#view-lamfail .ifo').forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
+      const m = { E1: 181000, E2: 10300, G12: 7170, v12: 0.28, Xt: 1500, Xc: 1500, Yt: 40, Yc: 246, S: 68 }, one = [{ a: 0, t: 0.125, m }];
+      const a1 = F.analyse(one), cp = a => a.map(x => ({ a: x, t: 0.125, m }));
+      const ms = F.plyTable(one, a1, [100, 0, 0, 0, 0, 0])[0];
+      return { miss: [...miss], grp: document.querySelector('.tabs button[data-view=lamfail]').dataset.sub, Ex: a1.eng.Ex, ms: ms.ms.R, tw: ms.tw.R, th: F.critR('th', m, 0, 20, 0).R,
+        sym: F.analyse(cp([0, 90, 90, 0])).coupled, uns: F.analyse(cp([0, 90])).coupled, n: F.parseLayup('[0/±45/90]s').length, rep: F.parseLayup('[0/90]2s').join(','),
+        pr: (({ fpf, fff }) => ({ fpf, fff }))(F.progressive(cp([0, 90, 90, 0]), [100, 0, 0, 0, 0, 0], 'ms')) }; });
+    const s1 = 100 / 0.125, F1 = 0, F11 = 1 / 1500 ** 2;
+    ok('Laminate failure sits under Composite › Design', +(r.grp === 'gcdes'), 1, 0);
+    ok('CLT: single 0° ply Ex = E1 (MPa)', r.Ex, 181000, 1e-9); ok('Max stress: 0° ply under Nx, R = Xt·t/Nx', r.ms, 1500 / s1, 1e-9);
+    ok('Tsai-Wu: pure σ1 with Xt = Xc gives R = X/σ1', r.tw, (-F1 + Math.sqrt(F1 * F1 + 4 * F11 * s1 * s1)) / (2 * F11 * s1 * s1), 1e-9); ok('Tsai-Hill: pure σ2 gives R = Yt/σ2', r.th, 2, 1e-12);
+    ok('Symmetric [0/90]s has no bending coupling', +r.sym, 0, 0); ok('Unsymmetric [0/90] is coupled', +r.uns, 1, 0);
+    ok('Layup parser: [0/±45/90]s is 8 plies', r.n, 8, 0); ok('Layup parser: [0/90]2s', +(r.rep === '0,90,0,90,90,0,90,0'), 1, 0);
+    ok('Cross-ply in tension: 90° plies crack before the fibres break', +(r.pr.fpf > 0 && r.pr.fpf < r.pr.fff), 1, 0);
+    ok('Laminate failure ⓘ markers explained', r.miss.length, 0, 0); }
+  // Linkages & cams: Grashof, crank-rocker swing and time ratio against a sweep, slider-crank stroke, cam peak speed and acceleration; every ⓘ explained
+  { await p.click('.modes [data-mode=mechanical]'); await tab('linkage'); await p.waitForTimeout(250);
+    const r = await p.evaluate(async () => { const K = window.CMS.linkage, miss = new Set();
+      for (const b of document.querySelectorAll('#view-linkage .chip:not(.link-chip)')) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+      document.querySelectorAll('#view-linkage .ifo').forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
+      const L = { a: 100, b: 25, c: 95, d: 60, px: 50, py: 20, th2: 60, rpm: 45, branch: 'open' }, c = K.fbCalc(L);
+      const i4 = c.t4u.indexOf(Math.max(...c.t4u)), j4 = c.t4u.indexOf(Math.min(...c.t4u)), d = Math.abs(c.ok[i4].th - c.ok[j4].th);
+      return { miss: [...miss], grp: document.querySelector('.tabs button[data-view=linkage]').dataset.sub, g: K.grashof(100, 25, 95, 60), tr: K.grashof(100, 70, 60, 50).G,
+        swing: c.swing, sw: Math.max(...c.t4u) - Math.min(...c.t4u), Q: c.Q, Qs: Math.max(d, 360 - d) / Math.min(d, 360 - d),
+        sc: K.scCalc({ r: 43, l: 145, e: 0, rpm: 6000, m: 0.45, th: 60 }), cam: K.camCalc({ h: 25, b1: 120, b2: 60, b3: 120, law: 'cyc', rpm: 120, Rb: 40, Rr: 10, m: 0.8, th: 60 }) }; });
+    ok('Linkages & cams sit under Mechanical › Machine elements', +(r.grp === 'gdrive'), 1, 0);
+    ok('Grashof: 25 + 100 ≤ 95 + 60, crank-rocker', +(r.g.G && r.g.crank), 1, 0); ok('Grashof: 50 + 100 > 70 + 60 is a triple rocker', +r.tr, 0, 0);
+    ok('Four-bar: rocker swing matches a sweep (°)', r.swing, r.sw, 0.01); ok('Four-bar: time ratio matches a sweep', r.Q, r.Qs, 0.01);
+    ok('Slider-crank: stroke 2r with no offset (mm)', r.sc.stroke, 86, 1e-9); ok('Slider-crank: mean speed 2·s·n (m/s)', r.sc.vm, 2 * 86 * 6000 / 60000, 1e-12);
+    const w = 4 * Math.PI, B = 2 * Math.PI / 3;
+    ok('Cam cycloidal: vmax 2hω/β (m/s)', r.cam.vmax, 2 * 25 * w / B / 1000, 1e-3); ok('Cam cycloidal: amax 2πhω²/β² (m/s²)', r.cam.amax, 2 * Math.PI * 25 * w * w / B / B / 1000, 1e-3);
+    ok('Linkage and cam ⓘ markers explained', r.miss.length, 0, 0); }
+  // Tolerance stack-up: worst case, RSS, mean shift, Monte Carlo against RSS, floating fastener; under Fasteners & fits; every ⓘ explained
+  { await tab('tstack'); await p.waitForTimeout(250);
+    const r = await p.evaluate(async () => { const T = window.CMS.tstack, miss = new Set();
+      for (const b of document.querySelectorAll('#view-tstack .chip:not(.link-chip)')) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+      document.querySelectorAll('#view-tstack .ifo').forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
+      const rows = [['Housing bore depth', 41, 0.1, 0, 1], ['Bearing width', 12, 0, -0.12, -1], ['Spacer', 15, 0.05, -0.05, -1], ['Bearing width', 12, 0, -0.12, -1], ['Circlip thickness', 1.5, 0, -0.06, -1]].map(r => ({ n: r[0], nom: r[1], up: r[2], lo: r[3], dir: r[4] }));
+      const o = { gmin: 0.1, gmax: 0.9, cp: 1, dist: 'normal' };
+      return { miss: [...miss], grp: document.querySelector('.tabs button[data-view=tstack]').dataset.sub, c: T.stackCalc(rows, o), mc: T.monteCarlo(rows, o), fl: T.posCalc({ mode: 'floating', F: 8, H: 9, Hmax: 9.2, T2: 0.2 }), fx: T.posCalc({ mode: 'fixed', F: 8, H: 9, Hmax: 9.2, T2: 0.2 }) }; });
+    ok('Tolerance stack-up sits under Mechanical › Fasteners & fits', +(r.grp === 'gfast'), 1, 0);
+    ok('Stack: nominal gap 41 − 12 − 15 − 12 − 1.5 (mm)', r.c.nom, 0.5, 1e-12); ok('Stack: mean gap with the deviations (mm)', r.c.mean, 0.7, 1e-12);
+    ok('Stack: worst case Σt (mm)', r.c.wc, 0.25, 1e-12); ok('Stack: RSS √Σt² (mm)', r.c.rss, Math.sqrt(0.0131), 1e-12); ok('Stack: σ = RSS/3 at Cp 1 (mm)', r.c.sig, Math.sqrt(0.0131) / 3, 1e-12);
+    ok('Monte Carlo: spread matches RSS σ', r.mc.sd, r.c.sig, 0.02); ok('Floating fastener: T = H − F (mm)', r.fl.T, 1, 1e-12); ok('Fixed fastener: T = H − F − T2 (mm)', r.fx.T, 0.8, 1e-12);
+    ok('Stack-up ⓘ markers explained', r.miss.length, 0, 0); }
+  // Hydraulics & pneumatics: cylinder forces and speeds, buckling, pump and motor, oil viscosity, accumulator, pneumatic air use; top-level tab; every ⓘ explained
+  { await tab('fluid'); await p.waitForTimeout(250);
+    const r = await p.evaluate(async () => { const H = window.CMS.fluid, miss = new Set();
+      for (const b of document.querySelectorAll('#view-fluid .chip:not(.link-chip)')) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+      document.querySelectorAll('#view-fluid .ifo').forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
+      const b = document.querySelector('.tabs button[data-view=fluid]');
+      return { miss: [...miss], top: !b.dataset.sub, c: H.cylCalc({ D: 100, d: 50, p: 200, Q: 40, stroke: 600, L: 1500, mount: 'pp', eta: 1, E: 206 }),
+        pu: H.pumpCalc({ Vp: 28, n: 1450, p: 160, etv: 0.92, etm: 0.9, Vm: 80, mtv: 0.95, mtm: 0.9, ID: 16, Lm: 4, vg: 46, T: 45, line: 'pressure' }),
+        v40: H.visc(46, 40), v100: H.visc(46, 100), a: H.accCalc({ dV: 1.5, p1: 120, p2: 200, p0: 105, proc: 'iso' }), n: H.pneuCalc({ D: 50, d: 20, p: 6, stroke: 300, cpm: 4, load: 400, t: 2, act: 'double', tube: 6, tl: 3, hours: 2000, price: 0.25 }) }; });
+    const A = Math.PI * 2500, Aa = A - Math.PI * 625, I = Math.PI * 50 ** 4 / 64;
+    ok('Hydraulics & pneumatics is its own Mechanical tab', +r.top, 1, 0);
+    ok('Cylinder: push p·A (N)', r.c.Fp, 20 * A, 1e-9); ok('Cylinder: pull p·(A − a) (N)', r.c.Fr, 20 * Aa, 1e-9); ok('Cylinder: area ratio φ', r.c.phi, 4 / 3, 1e-12);
+    ok('Cylinder: extend speed Q/A (m/s)', r.c.ve, 40e6 / 60 / A / 1000, 1e-12); ok('Cylinder: Euler buckling π²EI/(KL)² (N)', r.c.Pcr, Math.PI ** 2 * 206000 * I / 1500 ** 2, 1e-9);
+    ok('Pump: flow Vg·n·ηv (L/min)', r.pu.Q, 28 * 1450 * 0.92 / 1000, 1e-12); ok('Motor: torque Δp·Vg·ηm/20π (N·m)', r.pu.Tm, 160 * 80 * 0.9 / (20 * Math.PI), 1e-12);
+    ok('Oil: VG 46 is 46 cSt at 40 °C', r.v40, 46, 0.01); ok('Oil: VG 46 about 6.8 cSt at 100 °C', r.v100, 6.8, 0.05);
+    const P0 = 106.013, P1 = 121.013, P2 = 201.013; ok('Accumulator: isothermal V0 = ΔV/(P0/P1 − P0/P2) (L)', r.a.V0, 1.5 / (P0 / P1 - P0 / P2), 1e-12);
+    ok('Pneumatic: compressor about 7 kW per Nm³/min at 7 bar', r.n.kWper, 7.32, 0.01);
+    ok('Hydraulics ⓘ markers explained', r.miss.length, 0, 0); }
+  // Vibration & resonance: natural frequency, magnification, transmissibility, mounts, beam frequencies, unbalance; under Structures; every ⓘ explained
+  { await tab('vib'); await p.waitForTimeout(250);
+    const r = await p.evaluate(async () => { const V = window.CMS.vib, miss = new Set();
+      for (const b of document.querySelectorAll('#view-vib .chip:not(.link-chip)')) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+      document.querySelectorAll('#view-vib .ifo').forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
+      const mo = V.mountCalc({ m: 300, n: 4, rpm: 1450, iso: 90, z: 0.05 });
+      return { miss: [...miss], grp: document.querySelector('.tabs button[data-view=vib]').dataset.sub, s: V.sdofCalc({ m: 150, k: 600, z: 0.06, f: 24.2, exc: 'force', F0: 60, Y: 0.1 }),
+        mo, tmo: V.trans(mo.r, 0.05), b: V.beamCalc({ sup: 'cant', sec: 'rect', b: 40, h: 6, D: 20, t: 2, L: 400, E: 206, rho: 7850, M: 0, fx: 0 }), u: V.unbCalc({ M: 25, rpm: 2950, G: 6.3, mu: 2, r: 120 }) }; });
+    const fn = Math.sqrt(600000 / 150) / (2 * Math.PI), rr = 24.2 / fn, M = 1 / Math.sqrt((1 - rr * rr) ** 2 + (2 * 0.06 * rr) ** 2);
+    ok('Vibration & resonance sits under Mechanical › Structures', +(r.grp === 'gstruct'), 1, 0);
+    ok('SDOF: fn = √(k/m)/2π (Hz)', r.s.fn, fn, 1e-12); ok('SDOF: magnification 1/√((1 − r²)² + (2ζr)²)', r.s.M, M, 1e-12);
+    ok('SDOF: transmissibility', r.s.Tr, Math.sqrt(1 + (2 * 0.06 * rr) ** 2) * M, 1e-12); ok('SDOF: static deflection mg/k (mm)', r.s.dst, 150 * 9.81 / 600, 1e-12);
+    ok('Mounts: chosen frequency ratio gives 90% isolation', r.tmo, 0.1, 1e-6);
+    const I = 40 * 216 / 12, f1 = 1.8751 ** 2 / (2 * Math.PI * 400 ** 2) * Math.sqrt(206000 * 1000 * I / (7850e-9 * 240));
+    ok('Beam: cantilever f1 = (1.875²/2πL²)√(EI/ρA) (Hz)', r.b.f1, f1, 1e-4); ok('Beam: second mode about 6.27 × the first', r.b.f[1] / r.b.f[0], (4.69409 / 1.8751) ** 2, 1e-4);
+    ok('Unbalance: permissible U = 9549·G·M/n (g·mm)', r.u.U, 9549 * 6.3 * 25 / 2950, 1e-12);
+    ok('Vibration ⓘ markers explained', r.miss.length, 0, 0); }
+  // Pressure vessels & pipes: EN 13445 and ASME thickness, MAWP, PED category, B31.3 pipe wall, water hammer; under Structures; every ⓘ explained
+  { await tab('pvessel'); await p.waitForTimeout(250);
+    const r = await p.evaluate(async () => { const P = window.CMS.pvessel, miss = new Set();
+      for (const b of document.querySelectorAll('#view-pvessel .chip:not(.link-chip)')) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+      document.querySelectorAll('#view-pvessel .ifo').forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
+      return { miss: [...miss], grp: document.querySelector('.tabs button[data-view=pvessel]').dataset.sub,
+        s: P.shellCalc({ shape: 'cyl', Di: 600, L: 1500, t: 6, c: 1, p: 11, z: 0.85, Rp: 265, Rm: 410, E: 210, grp: 'gas2' }),
+        pi: P.pipeCalc({ nps: '2', sch: '40', p: 10, Rp: 240, Rm: 415, E: 1, c: 0, mill: 12.5 }),
+        fl: P.flowCalc({ fl: 'water', ID: 100, Q: 30, L: 200, K: 5, rough: 'steel', Ep: 200, t: 5, tcl: 0.1 }) }; });
+    const f = Math.min(265 / 1.5, 410 / 2.4), S = Math.min(265 / 1.5, 410 / 3.5);
+    ok('Pressure vessels & pipes sit under Mechanical › Structures', +(r.grp === 'gstruct'), 1, 0);
+    ok('Shell: EN 13445 e = pDi/(2fz − p) + c (mm)', r.s.eEN, 1.1 * 600 / (2 * f * 0.85 - 1.1) + 1, 1e-12); ok('Shell: ASME t = PR/(SE − 0.6P) + c (mm)', r.s.eAS, 1.1 * 300 / (S * 0.85 - 0.66) + 1, 1e-12);
+    ok('Shell: MAWP 2fze/(Di + e) (bar)', r.s.mawp, 2 * f * 0.85 * 5 / 605 * 10, 1e-12); ok('Shell: 11 bar × 500 L air receiver is PED Category IV', +(r.s.cat === 'Category IV'), 1, 0);
+    const Sp = Math.min(160, 415 / 3), tr = 1 * 60.3 / (2 * (Sp + 0.4)), te = 3.91 * 0.875;
+    ok('Pipe: B31.3 t = PD/2(SE + PY) (mm)', r.pi.treq, tr, 1e-12); ok('Pipe: 2" Sch 40 MAWP after mill tolerance (bar)', r.pi.mawp, 2 * Sp * te / (60.3 - 0.8 * te) * 10, 1e-12);
+    const v = 30 / 3600 / (Math.PI * 0.01 / 4);
+    ok('Water hammer: Joukowsky ρ·a·v (bar)', r.fl.dpJ, 998 * r.fl.a * v / 1e5, 1e-12); ok('Water hammer: steel pipe wave speed 1000–1450 m/s', +(r.fl.a > 1000 && r.fl.a < 1450), 1, 0);
+    ok('Pressure vessel ⓘ markers explained', r.miss.length, 0, 0); }
   // Nuclear: plant output and fuel, enrichment balance and SWU, decay heat, kinetics; under Energy › Sources; every ⓘ explained
   { await p.click('.modes [data-mode=energy]'); await tab('nuclear'); await p.waitForTimeout(200);
     const r = await p.evaluate(async () => { const N = window.CMS.nuclear, miss = new Set();

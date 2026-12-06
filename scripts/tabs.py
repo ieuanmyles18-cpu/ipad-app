@@ -5,10 +5,10 @@ import os, re, html
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # each entry: view id, or (group id, label, short label, [view ids])
 LAYOUT = {
- 'composite': [('gcmat', 'Materials', 'Materials', ['adhesives', 'catalog']), ('gcdes', 'Design', 'Design', ['plies', 'laminate', 'sandwich', 'cjoint']),
+ 'composite': [('gcmat', 'Materials', 'Materials', ['adhesives', 'catalog']), ('gcdes', 'Design', 'Design', ['plies', 'laminate', 'lamfail', 'sandwich', 'cjoint']),
                ('gcman', 'Manufacture', 'Make', ['process', 'tooling']), ('gcref', 'Reference', 'Ref', ['refc', 'glc'])],
- 'mechanical': ['materials', ('gfast', 'Fasteners', 'Fasteners', ['fasteners', 'toolkit', 'fshear', 'btens', 'insert']), ('gstruct', 'Structures', 'Struct.', ['struct', 'buck', 'fatigue', 'weld']),
-                ('gdrive', 'Machine elements', 'Elements', ['gears', 'belts', 'springs', 'shaft']), 'cnc', ('gmref', 'Reference', 'Ref', ['refm', 'units', 'glm'])],
+ 'mechanical': ['materials', ('gfast', 'Fasteners & fits', 'Fasteners', ['fasteners', 'toolkit', 'tstack', 'fshear', 'btens', 'insert']), ('gstruct', 'Structures', 'Struct.', ['struct', 'buck', 'fatigue', 'weld', 'vib', 'pvessel']),
+                ('gdrive', 'Machine elements', 'Elements', ['gears', 'belts', 'springs', 'linkage', 'shaft']), 'fluid', 'cnc', ('gmref', 'Reference', 'Ref', ['refm', 'units', 'glm'])],
  'electrical': [('gecir', 'Circuits', 'Circuits', ['ebasics', 'diagrams']), ('gepow', 'Power & wiring', 'Power', ['power', 'cables', 'heaters']), 'sensors', ('geref', 'Reference', 'Ref', ['refe', 'gle'])],
  'radiation': ['spectrum', ('grlight', 'Light, IR & UV', 'Light', ['light', 'infrared', 'uv']), 'gamma', 'radio', ('grref', 'Reference', 'Ref', ['refr', 'glr'])],
  'heat': [('ghtr', 'Heat transfer', 'Transfer', ['cond', 'conv', 'trans']), ('ghex', 'Exchangers & cooling', 'Exchangers', ['hx', 'psy']), 'thermo', ('ghref', 'Reference', 'Ref', ['reft', 'glt'])],
@@ -16,7 +16,7 @@ LAYOUT = {
  'systems': [('gypow', 'Power & propulsion', 'Power', ['batt', 'motors', 'fuel', 'hybrid']), ('gyel', 'Electrical', 'Electrical', ['ebudget', 'sdia']), ('gymass', 'Mass & mission', 'Mass', ['mass', 'mission']), ('gyref', 'Reference', 'Ref', ['refs', 'gls'])],
  'energy': [('gnsrc', 'Sources', 'Sources', ['wind', 'hydro', 'solar', 'nuclear']), 'store', 'payback', ('gnref', 'Reference', 'Ref', ['refn', 'gln'])],
 }
-RENAME = {'gears': 'Gears', 'belts': 'Belts & chains', 'springs': 'Springs', 'sandwich': 'Sandwich panels', 'nuclear': 'Nuclear', 'fasteners': 'Choosing fasteners', 'toolkit': 'Threads, fits & torque', 'struct': 'Beams & bonded joints', 'cnc': 'CNC machining'}
+RENAME = {'lamfail': 'Laminate failure', 'linkage': 'Linkages & cams', 'tstack': 'Tolerance stack-up', 'fluid': 'Hydraulics & pneumatics', 'vib': 'Vibration & resonance', 'pvessel': 'Pressure vessels & pipes', 'gears': 'Gears', 'belts': 'Belts & chains', 'springs': 'Springs', 'sandwich': 'Sandwich panels', 'nuclear': 'Nuclear', 'fasteners': 'Choosing fasteners', 'toolkit': 'Threads, fits & torque', 'struct': 'Beams & bonded joints', 'cnc': 'CNC machining'}
 ORDER = ['composite', 'mechanical', 'electrical', 'radiation', 'heat', 'aero', 'systems', 'energy']
 s = open('index.html').read()
 nav = re.search(r'(    <nav class="tabs" role="tablist">\n)(.*?)(    </nav>)', s, re.S)
