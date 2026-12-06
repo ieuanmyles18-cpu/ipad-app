@@ -77,6 +77,8 @@ function meters(rows) {
 }
 
 // milling: top view (engagement, chip, feed) and front view (depth and width of cut)
+const MO = window.CMS.mo;
+let cid = 0;
 function millSvg({ D, z, ae, ap, n, vf, phi, hm, fz }) {
   const k = [], cx = 150, cy = 150, r = 52, s = r / (D / 2), aeP = Math.min(ae, D) * s;
   const te = -90 + phi * 180 / Math.PI, ex = cx + r * Math.cos(te * Math.PI / 180), ey = cy + r * Math.sin(te * Math.PI / 180), edge = cy - r + aeP;
@@ -87,7 +89,10 @@ function millSvg({ D, z, ae, ap, n, vf, phi, hm, fz }) {
   k.push(T(60, 62, 'workpiece', { s: 11 }));
   // tool and flutes
   k.push(sv('circle', { cx, cy, r, fill: TOOLF, stroke: STEEL, 'stroke-width': 1.5 }));
-  for (let i = 0; i < z; i++) { const a = (i * 360 / z - 60) * Math.PI / 180; k.push(ln(cx + 0.55 * r * Math.cos(a), cy + 0.55 * r * Math.sin(a), cx + r * Math.cos(a), cy + r * Math.sin(a), { c: STEEL, w: 2 })); }
+  // flutes turn clockwise (climb); chips fly off where each tooth leaves the cut
+  const fl = []; for (let i = 0; i < z; i++) { const a = (i * 360 / z - 60) * Math.PI / 180; fl.push(ln(cx + 0.55 * r * Math.cos(a), cy + 0.55 * r * Math.sin(a), cx + r * Math.cos(a), cy + r * Math.sin(a), { c: STEEL, w: 2 })); }
+  k.push(MO.spin(sv('g', {}, ...fl), cx, cy, MO.lim(z * 0.5, 1.2, 3), 1));
+  { const ta = te * Math.PI / 180, tx = -Math.sin(ta), ty = Math.cos(ta); k.push(...MO.dots(`M${ex} ${ey} q${(tx * 22 + Math.cos(ta) * 6).toFixed(1)} ${(ty * 22 + Math.sin(ta) * 6).toFixed(1)} ${(tx * 30 + Math.cos(ta) * 22).toFixed(1)} ${(ty * 30 + Math.sin(ta) * 22).toFixed(1)}`, { n: 3, dur: 0.9, r: 2, c: CUT, op: 0.95, fade: '1;1;0' })); }
   // engaged arc and angle
   k.push(sv('path', { d: `M${cx} ${cy - r} A${r} ${r} 0 0 1 ${ex} ${ey}`, fill: 'none', stroke: CUT, 'stroke-width': 5, 'stroke-linecap': 'round' }),
     ln(cx, cy, cx, cy - r, { c: CUT, d: '3 3' }), ln(cx, cy, ex, ey, { c: CUT, d: '3 3' }),
@@ -106,7 +111,9 @@ function millSvg({ D, z, ae, ap, n, vf, phi, hm, fz }) {
   k.push(title(320, 18, 'Front view: depth × width'));
   k.push(sv('rect', { x: xs - 34, y: 30, width: 68, height: 26, rx: 4, fill: '#465161', stroke: STEEL }), T(xs - 40, 48, 'holder', { a: 'end', s: 11 }), ii(xs - 98, 44, 'holder'),
     sv('rect', { x: xs - rs, y: 56, width: 2 * rs, height: top + apP - 56, fill: TOOLF, stroke: STEEL, 'stroke-width': 1.5 }));
-  for (let y = 70; y < top + apP - 6; y += 12) k.push(ln(xs - rs, y + 8, xs + rs, y, { c: STEEL, w: 1.5 }));
+  { const id = 'cnccl' + (++cid), hl = []; for (let y = 58; y < top + apP + 6; y += 12) hl.push(ln(xs - rs, y + 8, xs + rs, y, { c: STEEL, w: 1.5 }));
+    const g = sv('g', {}, ...hl); if (!MO.still()) g.append(sv('animateTransform', { attributeName: 'transform', type: 'translate', values: '0 0;0 -12', dur: '0.6s', repeatCount: 'indefinite' }));
+    k.push(sv('defs', {}, sv('clipPath', { id }, sv('rect', { x: xs - rs, y: 56, width: 2 * rs, height: top + apP - 56 }))), sv('g', { 'clip-path': `url(#${id})` }, g)); }
   k.push(sv('path', { d: `M330 ${top + apP} L${wall} ${top + apP} L${wall} ${top} L592 ${top} L592 236 L330 236 Z`, fill: WORK, stroke: WORKS }),
     ln(330, top, wall, top, { c: WORKS, d: '4 4' }),
     sv('rect', { x: wall, y: top, width: aeS, height: apP, fill: CUT, 'fill-opacity': 0.55, stroke: CUT }));
@@ -152,7 +159,12 @@ function drillSvg({ D, depth, Mc, Ff, n, f, vf }) {
   k.push(sv('path', { d: `M${cx - w / 2} ${top} L${cx - w / 2} ${top + dP} L${cx} ${top + dP + tip} L${cx + w / 2} ${top + dP} L${cx + w / 2} ${top} Z`, fill: HOLE }));
   // drill at the bottom of the hole
   k.push(sv('path', { d: `M${cx - w / 2 + 1} 26 L${cx - w / 2 + 1} ${top + dP} L${cx} ${top + dP + tip - 1} L${cx + w / 2 - 1} ${top + dP} L${cx + w / 2 - 1} 26 Z`, fill: TOOLF, stroke: STEEL, 'stroke-width': 1.5 }));
-  for (let y = 44; y < top + dP - 4; y += 14) k.push(ln(cx - w / 2 + 1, y + 10, cx + w / 2 - 1, y, { c: STEEL, w: 1.5 }));
+  // flutes scroll upward as the drill turns (clipped to the drill body); chips climb out of the hole
+  { const id = 'cnccl' + (++cid), body = `M${cx - w / 2 + 1} 26 L${cx - w / 2 + 1} ${top + dP} L${cx} ${top + dP + tip - 1} L${cx + w / 2 - 1} ${top + dP} L${cx + w / 2 - 1} 26 Z`, hl = [];
+    for (let y = 30; y < top + dP + 14; y += 14) hl.push(ln(cx - w / 2 + 1, y + 10, cx + w / 2 - 1, y, { c: STEEL, w: 1.5 }));
+    const g = sv('g', {}, ...hl); if (!MO.still()) g.append(sv('animateTransform', { attributeName: 'transform', type: 'translate', values: '0 0;0 -14', dur: `${MO.lim(60 / Math.max(1, n) * 30, 0.4, 1.6).toFixed(2)}s`, repeatCount: 'indefinite' }));
+    k.push(sv('defs', {}, sv('clipPath', { id }, sv('path', { d: body }))), sv('g', { 'clip-path': `url(#${id})` }, sv('rect', { x: cx - w / 2 + 1, y: 26, width: w - 2, height: 4, fill: 'none' }), g));
+    k.push(...MO.dots(`M${cx + w / 2 - 4} ${top + dP} L${cx + w / 2 - 4} ${top + 2} q6 -10 18 -14`, { n: 3, dur: 1.6, r: 1.8, c: CUT, op: 0.9, fade: '0;1;1;0' })); }
   if (capped) k.push(sv('path', { d: `M18 ${top + 70} l10 -6 l-6 12 l10 -6`, fill: 'none', stroke: INK }), T(40, top + 92, 'depth not to scale', { a: 'start', s: 10 }));
   // point angle
   k.push(ln(cx - w / 2, top + dP, cx - w / 2 - 22, top + dP + tip + 14, { d: '2 3' }), T(cx - w / 2 - 26, top + dP + tip + 16, '118°', { a: 'end', c: INK }));
@@ -185,6 +197,10 @@ function turnSvg({ D, ap, f, r, n, Rt, Ra }) {
     sv('rect', { x: xi, y: cy - Rw, width: 280 - xi, height: apP, fill: CUT, 'fill-opacity': 0.18, stroke: CUT, 'stroke-dasharray': '3 3' }), ln(40, cy, 292, cy, { c: STEEL, d: '8 4 2 4' }));
   // insert and holder
   k.push(sv('polygon', { points: `${xi},${yN} ${xi + 10},${yN - 30} ${xi + 40},${yN - 30} ${xi + 30},${yN}`, fill: '#c9a227', stroke: '#fde08a' }), sv('rect', { x: xi + 16, y: yN - 62, width: 30, height: 32, fill: '#465161', stroke: STEEL }));
+  // the part turns (surface marks run past) and a chip curls away from the insert
+  for (const x of [80, 120, 160]) k.push(...MO.dash(`M${x} ${cy - Rw + 2} V${cy + Rw - 2}`, { speed: 40, w: 1.2, op: 0.35, c: '#e8ecf2', da: '2 7' }));
+  for (const x of [222, 256]) k.push(...MO.dash(`M${x} ${cy - Rw + apP + 2} V${cy + Rw - apP - 2}`, { speed: 40 * (Rw - apP) / Rw, w: 1.2, op: 0.35, c: '#e8ecf2', da: '2 7' }));
+  k.push(...MO.dots(`M${xi + 2} ${yN - 2} q-6 -16 -20 -22 q-12 -4 -14 6`, { n: 3, dur: 1.2, r: 2, c: CUT, op: 0.95, fade: '1;1;0' }));
   k.push(arrow(xi + 20, cy + Rw + 20, xi - 40, cy + Rw + 20, GREEN, 2), T(xi - 46, cy + Rw + 24, `feed f ${fmt(f, 2)} mm/rev`, { a: 'end', c: GREEN }));
   k.push(arcArrow(286, cy, 14, -70, 70, BLUE, Rw - 6), T(296, cy + Rw + 38, `${fmt(n, 0)} rpm`, { a: 'end', c: BLUE }));
   k.push(dimL(96, cy - Rw, 96, cy + Rw, `Ø${fmt(D, 1)}`, { tc: '#e8ecf2' }), dimL(246, cy - Rw + apP, 246, cy + Rw - apP, `Ø${fmt(D - 2 * ap, 1)}`, { tc: '#e8ecf2' }));

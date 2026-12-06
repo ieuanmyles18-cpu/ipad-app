@@ -7,6 +7,9 @@
 const { el, sv, fmt, store } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox, chips } = U;
 const $ = s => document.querySelector(s);
+const MO = window.CMS.mo;
+// sine samples for a smooth back-and-forth: values for animate/animateTransform, linear between samples
+const SINE = Array.from({ length: 17 }, (_, i) => Math.sin(2 * Math.PI * i / 16)), COSN = SINE.map((_, i) => Math.cos(2 * Math.PI * i / 16));
 
 const DIM = 'var(--text-secondary)', INK = 'var(--text-primary)', STEEL = '#aab6c6', GREEN = '#5fd38d', AMBER = '#fbb315', RED = '#ff6b6b', BLUE = '#6cb4ff';
 const ii = (...a) => U.ii(...a);
@@ -78,9 +81,12 @@ function sdofSvg(st, c) {
   k.push(ln(cx - 110, gy, cx + 110, gy, { c: STEEL, w: 2 })); for (let x = cx - 104; x < cx + 110; x += 12) k.push(ln(x, gy, x - 8, gy + 9, { c: DIM }));
   if (st.exc === 'base') k.push(...arrow(cx + 124, gy + 14, cx + 124, gy - 14, AMBER, 1.6), ...arrow(cx + 124, gy - 14, cx + 124, gy + 14, AMBER, 1.6), T(cx + 134, gy + 4, `base ±${fmt(st.Y, 2)} mm`, { a: 'start', s: 10.5, c: AMBER, h: 1 }));
   const z = [], n = 7, y0 = gy, y1 = my + mh; z.push(`${sx},${y0}`, `${sx},${y0 - 10}`); for (let i = 0; i < n; i++) z.push(`${sx + (i % 2 ? -12 : 12)},${y0 - 10 - (i + 0.5) * (y0 - y1 - 20) / n}`); z.push(`${sx},${y1 + 10}`, `${sx},${y1}`);
-  k.push(sv('polyline', { points: z.join(' '), fill: 'none', stroke: GREEN, 'stroke-width': 2 }));
-  k.push(ln(dx, gy, dx, gy - 34, { c: BLUE, w: 2 }), sv('rect', { x: dx - 12, y: gy - 74, width: 24, height: 40, fill: 'none', stroke: BLUE, 'stroke-width': 2 }), ln(dx - 8, gy - 52, dx + 8, gy - 52, { c: BLUE, w: 3 }), ln(dx, gy - 52, dx, y1, { c: BLUE, w: 2 }));
-  k.push(sv('rect', { x: cx - mw / 2, y: my, width: mw, height: mh, rx: 4, fill: '#2a3340', stroke: STEEL, 'stroke-width': 2 }), T(cx, my + mh / 2 + 5, `m ${fmt(st.m, 1)} kg`, { s: 12, c: INK, w: 600 }));
+  // the mass bobs: bigger near resonance (dynamic amplification), a gentle pace whatever the real frequency
+  const amp = MO.lim(3 * (c.M || 1), 3, 10), per = 1.1, dyv = SINE.map(v => -v * amp), spr = k => { const yy = y1 + k, q = [`${sx},${y0}`, `${sx},${y0 - 10}`]; for (let i = 0; i < n; i++) q.push(`${sx + (i % 2 ? -12 : 12)},${(y0 - 10 - (i + 0.5) * (y0 - yy - 20) / n).toFixed(1)}`); q.push(`${sx},${yy + 10}`, `${sx},${yy}`); return q.join(' '); };
+  k.push(MO.anim(sv('polyline', { points: z.join(' '), fill: 'none', stroke: GREEN, 'stroke-width': 2 }), 'points', dyv.map(spr), per, { mode: 'linear' }));
+  k.push(ln(dx, gy, dx, gy - 34, { c: BLUE, w: 2 }), sv('rect', { x: dx - 12, y: gy - 74, width: 24, height: 40, fill: 'none', stroke: BLUE, 'stroke-width': 2 }));
+  const bob = sv('g', {}, ln(dx - 8, gy - 52, dx + 8, gy - 52, { c: BLUE, w: 3 }), ln(dx, gy - 52, dx, y1, { c: BLUE, w: 2 }), sv('rect', { x: cx - mw / 2, y: my, width: mw, height: mh, rx: 4, fill: '#2a3340', stroke: STEEL, 'stroke-width': 2 }), T(cx, my + mh / 2 + 5, `m ${fmt(st.m, 1)} kg`, { s: 12, c: INK, w: 600 }));
+  k.push(MO.sway(bob, 0, 0, per, { values: dyv.map(v => `0 ${v.toFixed(2)}`).join(';'), mode: 'linear' }));
   if (st.exc === 'force') k.push(...arrow(cx, my - 40, cx, my - 4, AMBER, 2.2), T(cx + 10, my - 30, `F0 sin ωt, ${fmt(st.F0, 0)} N at ${fmt(st.f, 1)} Hz`, { a: 'start', s: 10.5, c: AMBER, h: 1 }));
   k.push(...dimL(cx + mw / 2 + 18, my + 6, cx + mw / 2 + 18, my + mh - 6, '', {}), T(cx + mw / 2 + 26, my + mh / 2 + 4, `x ±${fmt(c.X, c.X < 0.1 ? 4 : 3)} mm`, { a: 'start', s: 10.5, c: INK, h: 1 }));
   k.push(T(sx - 18, (gy + y1) / 2 + 4, 'k', { a: 'end', s: 11, c: GREEN }), T(dx + 18, gy - 50, 'c', { a: 'start', s: 11, c: BLUE }));
@@ -172,7 +178,9 @@ function beamSvg(st, c) {
     for (let i = 0; i <= N; i++) vals.push(modeShape(sup, n, i / N));
     const mx = Math.max(...vals.map(Math.abs)) || 1;
     vals.forEach((v, i) => pts.push(`${x0 + (x1 - x0) * i / N},${cy - v / mx * A}`));
-    k.push(ln(x0, cy, x1, cy, { c: '#3a3f47', d: '3 3' }), sv('polyline', { points: pts.join(' '), fill: 'none', stroke: [BLUE, AMBER, GREEN][n], 'stroke-width': 2.2 }));
+    // standing wave: the shape swings between + and −, nodes stay put; higher modes swing faster (in proportion, slowed right down)
+    const f0 = n === 0 ? c.f1 : c.f[n], shp = sgn => vals.map((v, i) => `${(x0 + (x1 - x0) * i / N).toFixed(1)},${(cy - sgn * v / mx * A).toFixed(1)}`).join(' ');
+    k.push(ln(x0, cy, x1, cy, { c: '#3a3f47', d: '3 3' }), MO.anim(sv('polyline', { points: pts.join(' '), fill: 'none', stroke: [BLUE, AMBER, GREEN][n], 'stroke-width': 2.2 }), 'points', COSN.map(shp), MO.lim(2.4 * c.f1 / f0, 0.45, 2.4), { mode: 'linear' }));
     const wall = x => [ln(x, cy - 16, x, cy + 16, { c: STEEL, w: 3 }), ...[0, 1, 2, 3].map(j => ln(x, cy - 12 + j * 8, x + (x === x0 ? -7 : 7), cy - 16 + j * 8, { c: DIM }))];
     const pin = x => [sv('polygon', { points: `${x},${cy} ${x - 7},${cy + 12} ${x + 7},${cy + 12}`, fill: 'none', stroke: STEEL, 'stroke-width': 1.5 })];
     if (sup === 'ss') k.push(...pin(x0), ...pin(x1)); else if (sup === 'cant') k.push(...wall(x0)); else if (sup === 'ff') k.push(...wall(x0), ...wall(x1)); else k.push(...wall(x0), ...pin(x1));

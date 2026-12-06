@@ -6,6 +6,7 @@
 const { el, sv, fmt, store } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox, chips } = U;
 const $ = s => document.querySelector(s);
+const MO = window.CMS.mo;
 
 const DIM = 'var(--text-secondary)', INK = 'var(--text-primary)', STEEL = '#aab6c6', GREEN = '#5fd38d', AMBER = '#fbb315', RED = '#ff6b6b', BLUE = '#6cb4ff', G1 = '#7f93ad', G2 = '#a6865a';
 const ii = (...a) => U.ii(...a);
@@ -136,8 +137,10 @@ function pairSvg(st, c) {
   const cx1 = px - r1 * sc, cx2 = px + r2 * sc, at = c.at;
   // wheel (only the part near the mesh when it is large)
   const half = Math.min(Math.PI, Math.asin(Math.min(1, 170 / (r2 * sc))) + 0.12);
-  k.push(gearPath(c.z2, c.mt, at, cx2, yc, sc, Math.PI + Math.PI / c.z2, { fill: G2, win: cx2 > 600 ? [Math.PI, half] : null }));
-  k.push(gearPath(c.z1, c.mt, at, cx1, yc, sc, 0, { fill: G1 }));
+  // both gears turn at the true speed ratio (slowed down to watch), so the teeth stay in mesh; pinion clockwise
+  const mv = !MO.still(), P1 = MO.lim(c.z1 * 0.45, 4, 16), P2 = P1 * c.z2 / c.z1;
+  k.push(MO.spin(sv('g', {}, gearPath(c.z2, c.mt, at, cx2, yc, sc, Math.PI + Math.PI / c.z2, { fill: G2, win: cx2 > 600 && !mv ? [Math.PI, half] : null })), cx2, yc, P2, -1));
+  k.push(MO.spin(sv('g', {}, gearPath(c.z1, c.mt, at, cx1, yc, sc, 0, { fill: G1 })), cx1, yc, P1, 1));
   const circ = (cx, r, o) => sv('circle', { cx, cy: yc, r: r * sc, fill: 'none', stroke: o.c, 'stroke-width': 1, 'stroke-dasharray': o.d || null });
   k.push(circ(cx1, r1, { c: INK, d: '6 4' }), circ(cx2, r2, { c: INK, d: '6 4' }), circ(cx1, c.db1 / 2, { c: BLUE, d: '2 3' }), circ(cx2, c.db2 / 2, { c: BLUE, d: '2 3' }));
   k.push(sv('circle', { cx: cx1, cy: yc, r: 3, fill: INK }));
@@ -145,6 +148,9 @@ function pairSvg(st, c) {
   // line of action, tangent to both base circles through the pitch point (pinion driving anticlockwise)
   const L = 1.25 * Math.sqrt(ra1 ** 2 - (c.db1 / 2) ** 2) * sc + 20, ux = Math.sin(at), uy = Math.cos(at);
   k.push(ln(px - ux * L, yc - uy * L, px + ux * L, yc + uy * L, { c: GREEN, w: 1.6 }));
+  // the contact point runs along the line of action, one base pitch per tooth
+  { const pb = Math.PI * c.mt * Math.cos(at) * sc, g = Math.min(L - 8, pb * 1.6) / 2;
+    k.push(...MO.dots(`M${px - ux * g} ${yc - uy * g} L${px + ux * g} ${yc + uy * g}`, { n: 2, dur: 2 * g / pb * P1 / c.z1, r: 3.2, c: GREEN, op: 0.95, fade: '0;1;1;0' })); }
   k.push(...arrow(px, yc, px, yc - 46, RED, 2), T(px + 8, yc - 40, 'Ft', { a: 'start', c: RED, s: 11, w: 600, h: 1 }));
   k.push(...arrow(px, yc, px - 40, yc, AMBER, 2), T(px - 42, yc - 6, 'Fr', { a: 'end', c: AMBER, s: 11, w: 600, h: 1 }));
   k.push(sv('circle', { cx: px, cy: yc, r: 3.5, fill: RED }));
@@ -280,6 +286,11 @@ function trainSvg(c) {
     k.push(T(x - 10, Y(ys[j]) + 4, String(s.a), { a: 'end', s: 10, c: INK, h: 1 }), T(x + 24, Y(ys[j + 1]) - hb / 2 + 12, String(s.b), { a: 'start', s: 10, c: INK, h: 1 }));
   });
   const sp = [c.stages.length ? 1 : 1].concat(c.stages.map(s => s.speed)), nin = c.nout * c.i;
+  // teeth passing on each gear face: the same pitch-line speed on both gears of a mesh, slower down the train
+  const spd = j => j === 0 ? nin : sp[j], vmax = Math.max(...c.stages.map((s, j) => Math.abs(spd(j)) * s.a)) || 1;
+  c.stages.forEach((s, j) => { const v = Math.abs(spd(j)) * s.a / vmax * 26, x = gx(j), ha = s.a * sc, hb = s.b * sc;
+    k.push(...MO.dash(`M${x} ${Y(ys[j]) - ha / 2 + 2} V${Y(ys[j]) + ha / 2 - 2}`, { speed: v, w: 4, op: 0.35, c: INK, da: '3 6', rev: spd(j) < 0 }));
+    if (s.ext) k.push(...MO.dash(`M${x + 14} ${Y(ys[j + 1]) - hb / 2 + 2} V${Y(ys[j + 1]) + hb / 2 - 2}`, { speed: v, w: 4, op: 0.35, c: INK, da: '3 6', rev: spd(j) >= 0 })); });
   for (let j = 0; j <= n; j++) { const x = j === 0 ? x0 - 20 : gx(j - 1) + 40, v = j === 0 ? nin : sp[j];
     k.push(T(x, 228, j === 0 ? 'in' : j === n ? 'out' : `shaft ${j + 1}`, { s: 10, c: INK, w: 600 }), T(x, 242, `${v < 0 ? '↺' : '↻'} ${fmt(Math.abs(v), Math.abs(v) < 10 ? 2 : 0)} rpm`, { s: 10 })); }
   k.push(ii(gx(0) + 30, Y(ys[0]) + 14, 'grtrain'));
@@ -328,13 +339,19 @@ function planSvg(st, c) {
   const tz = c.zr, pts = [];
   for (let j = 0; j < tz; j++) { const a = 2 * Math.PI * j / tz, w = Math.PI / tz; for (const [ang, r] of [[a - w * 0.5, rr + 1.25 * sc], [a - w * 0.3, rr - sc], [a + w * 0.3, rr - sc], [a + w * 0.5, rr + 1.25 * sc], [a + w * 1.5, rr + 1.25 * sc]]) pts.push(`${(cx + r * Math.cos(ang)).toFixed(1)},${(cy - r * Math.sin(ang)).toFixed(1)}`); }
   const Ro = rr + 1.6 * sc + 8;
-  k.push(sv('path', { d: `M${cx - Ro} ${cy} a${Ro} ${Ro} 0 1 0 ${2 * Ro} 0 a${Ro} ${Ro} 0 1 0 ${-2 * Ro} 0 Z M${pts.join(' L')} Z`, 'fill-rule': 'evenodd', fill: G2, 'fill-opacity': st.fix === 'ring' ? 0.45 : 0.7, stroke: STEEL, 'stroke-width': 0.6 }));
-  k.push(gearPath(c.zs, sc, at, cx, cy, 1, c.zs % 2 ? 0 : Math.PI / c.zs, { fill: G1, op: st.fix === 'sun' ? 0.3 : 0.7 }));
+  // speeds with the held member at rest (input = 1), from the Willis equation; planets also turn about their own pins
+  const ws = st.fix === 'sun' ? 0 : 1, wc = st.fix === 'ring' ? c.zs / (c.zs + c.zr) : st.fix === 'sun' ? c.zr / (c.zs + c.zr) : 0, wr = st.fix === 'carrier' ? -c.zs / c.zr : st.fix === 'ring' ? 0 : 1;
+  const wpr = c.zp > 0 ? -(ws - wc) * c.zs / c.zp : 0, PB = 9, per = w => Math.abs(w) > 1e-6 ? PB / Math.abs(w) : 0, dir = w => w < 0 ? -1 : 1;
+  k.push(MO.spin(sv('g', {}, sv('path', { d: `M${cx - Ro} ${cy} a${Ro} ${Ro} 0 1 0 ${2 * Ro} 0 a${Ro} ${Ro} 0 1 0 ${-2 * Ro} 0 Z M${pts.join(' L')} Z`, 'fill-rule': 'evenodd', fill: G2, 'fill-opacity': st.fix === 'ring' ? 0.45 : 0.7, stroke: STEEL, 'stroke-width': 0.6 }),
+    st.fix === 'ring' ? null : sv('circle', { cx: cx + Ro - 5, cy, r: 2.5, fill: INK, 'fill-opacity': 0.6 })), cx, cy, per(wr), dir(wr)));
+  k.push(MO.spin(sv('g', {}, gearPath(c.zs, sc, at, cx, cy, 1, c.zs % 2 ? 0 : Math.PI / c.zs, { fill: G1, op: st.fix === 'sun' ? 0.3 : 0.7 })), cx, cy, per(ws), dir(ws)));
+  const carrier = sv('g', {});
   for (let j = 0; j < c.np; j++) {
     const a = 2 * Math.PI * j / c.np, px = cx + rc * Math.cos(a), py = cy - rc * Math.sin(a);
-    if (c.zp >= 6) k.push(gearPath(Math.round(c.zp), sc, at, px, py, 1, a + Math.PI + (Number.isInteger(c.zp) && c.zp % 2 ? 0 : Math.PI / c.zp), { fill: '#8aa37a', op: 0.6 }));
-    k.push(ln(cx, cy, px, py, { c: st.fix === 'carrier' ? DIM : AMBER, w: 3 }), sv('circle', { cx: px, cy: py, r: 3, fill: INK }));
+    if (c.zp >= 6) carrier.append(MO.spin(sv('g', {}, gearPath(Math.round(c.zp), sc, at, px, py, 1, a + Math.PI + (Number.isInteger(c.zp) && c.zp % 2 ? 0 : Math.PI / c.zp), { fill: '#8aa37a', op: 0.6 })), px, py, per(wpr), dir(wpr)));
+    carrier.append(ln(cx, cy, px, py, { c: st.fix === 'carrier' ? DIM : AMBER, w: 3 }), sv('circle', { cx: px, cy: py, r: 3, fill: INK }));
   }
+  k.push(MO.spin(carrier, cx, cy, per(wc), dir(wc)));
   k.push(sv('circle', { cx, cy, r: 4, fill: INK }));
   const lx = 360;
   k.push(T(lx, 54, 'Sun', { a: 'start', c: INK, s: 11, w: 600 }), T(lx, 68, `${c.zs} teeth${st.fix === 'sun' ? ', held' : c.ins === 'sun' ? ', input' : ''}`, { a: 'start', s: 10.5 }),

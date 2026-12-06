@@ -810,3 +810,9 @@ input.bad { border-color: #d65a5a !important; box-shadow: 0 0 0 2px rgba(214,90,
 .th-drip { animation: th-drip 1.8s ease-in infinite; }
 @keyframes th-drip { 0% { transform: translateY(-3px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(13px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .th-flow, .th-rise, .th-spin, .th-glow, .th-drip { animation: none; } }
+/* mechanisms: Run shows the moving layer in place of the labelled still drawing */
+.mo-run { display: none; } .running .mo-run, svg.running .mo-run { display: inline; } .running .mo-still, svg.running .mo-still { display: none; }
+.sk-run { position: absolute; top: 4px; left: 6px; z-index: 2; border: 1px solid #2c333d; background: rgba(22,26,32,.85); color: var(--text-secondary); border-radius: 8px; font-size: 12px; padding: 4px 9px; cursor: pointer; opacity: .85; }
+.sk-run:hover, .sk-run:focus-visible, .sk-run[aria-pressed=true] { opacity: 1; color: var(--text-primary); border-color: #3b4656; }
+@media print { .sk-run { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sk-run { display: none; } }

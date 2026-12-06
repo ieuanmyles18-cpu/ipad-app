@@ -130,16 +130,23 @@ function driveSvg(d1, d2, C, th1, o) {
   const cx1 = 70 + r1, cx2 = cx1 + C * sc, a = Math.asin(Math.max(-1, Math.min(1, (r2 - r1) / (C * sc)))), ny = Math.cos(a), nx = Math.sin(a);
   // tangent points: top (slack when the driver turns clockwise… here tight on the bottom, pulling the driven pulley)
   const tTop = [[cx1 - r1 * nx, cy - r1 * ny], [cx2 - r2 * nx, cy - r2 * ny]], tBot = [[cx1 - r1 * nx, cy + r1 * ny], [cx2 - r2 * nx, cy + r2 * ny]];
+  // belt surface speed in drawing units per second (slowed to watch); each pulley turns at v ÷ r, so the smaller one is quicker
+  const MO = window.CMS.mo, vb = 28;
   const wheel = (cx, r, z) => {
-    const g = [sv('circle', { cx, cy, r, fill: PUL, stroke: STEEL, 'stroke-width': 1.2 }), sv('circle', { cx, cy, r: Math.max(3, r * 0.18), fill: '#2a3140', stroke: STEEL })];
+    const g = [sv('circle', { cx, cy, r, fill: PUL, stroke: STEEL, 'stroke-width': 1.2 })];
+    // spokes or lightening holes show the turning
+    if (r > 16) for (let j = 0; j < 3; j++) { const t = 2 * Math.PI * j / 3 + 0.5; g.push(sv('circle', { cx: cx + r * 0.55 * Math.cos(t), cy: cy + r * 0.55 * Math.sin(t), r: Math.max(2.5, r * 0.17), fill: '#2a3140', stroke: STEEL, 'stroke-width': 0.6 })); }
+    else g.push(ln(cx, cy, cx + r * 0.8, cy, { c: STEEL, w: 1.6 }));
+    g.push(sv('circle', { cx, cy, r: Math.max(3, r * 0.18), fill: '#2a3140', stroke: STEEL }));
     if (z) for (let j = 0; j < z; j++) { const t = 2 * Math.PI * j / z; g.push(sv('circle', { cx: cx + r * Math.cos(t), cy: cy + r * Math.sin(t), r: Math.max(1.2, Math.min(3, Math.PI * r / z * 0.35)), fill: '#2a3140' })); }
-    return g;
+    return MO.spin(sv('g', {}, ...g), cx, cy, 2 * Math.PI * r / vb, 1);
   };
   k.push(wheel(cx1, r1, o.z1), wheel(cx2, r2, o.z2));
   const bw = o.chain ? 4 : 6, col = o.chain ? '#8a96a8' : BELT;
   // belt path: top straight, around the driven pulley on the right, bottom straight, around the driver on the left
   const path = `M${tTop[0][0]} ${tTop[0][1]} L${tTop[1][0]} ${tTop[1][1]} A${r2} ${r2} 0 ${th1 < Math.PI ? 1 : 0} 1 ${tBot[1][0]} ${tBot[1][1]} L${tBot[0][0]} ${tBot[0][1]} A${r1} ${r1} 0 ${th1 < Math.PI ? 0 : 1} 1 ${tTop[0][0]} ${tTop[0][1]} Z`;
   k.push(sv('path', { d: path, fill: 'none', stroke: col, 'stroke-width': bw + 2, 'stroke-linejoin': 'round' }), sv('path', { d: path, fill: 'none', stroke: o.chain ? '#c9d3df' : '#5c6370', 'stroke-width': o.chain ? 1.2 : 1, 'stroke-dasharray': o.chain ? `${Math.max(2, o.chain * sc * 0.5)} ${Math.max(2, o.chain * sc * 0.5)}` : '6 6' }));
+  { const per = o.chain ? 2 * Math.max(2, o.chain * sc * 0.5) : 12; MO.anim(k[k.length - 1], 'stroke-dashoffset', [0, -per], (per / vb).toFixed(3)); }
   // rotation and labels
   const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], mB = mid(...tBot), mT = mid(...tTop);
   if (o.T1 != null) {

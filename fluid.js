@@ -7,6 +7,7 @@
 const { el, sv, fmt, store } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox, chips } = U;
 const $ = s => document.querySelector(s);
+const MO = window.CMS.mo;
 
 const DIM = 'var(--text-secondary)', INK = 'var(--text-primary)', STEEL = '#aab6c6', GREEN = '#5fd38d', AMBER = '#fbb315', RED = '#ff6b6b', BLUE = '#6cb4ff';
 const ii = (...a) => U.ii(...a);
@@ -71,10 +72,18 @@ function cylSvg(st, c) {
   const k = [], x0 = 70, bw = 250, bh = 76, cy = 140, top = cy - bh / 2, rodH = Math.max(10, bh * st.d / st.D), ext = 0.55, px = x0 + 20 + (bw - 40) * ext;
   k.push(title(16, 20, `Ø${fmt(st.D, 0)} / Ø${fmt(st.d, 0)} cylinder at ${fmt(st.p, 0)} bar`));
   k.push(sv('rect', { x: x0, y: top, width: bw, height: bh, rx: 4, fill: '#1c222b', stroke: STEEL, 'stroke-width': 2 }));
-  k.push(sv('rect', { x: x0 + 3, y: top + 3, width: px - x0 - 3, height: bh - 6, fill: OIL, 'fill-opacity': 0.55 }), sv('rect', { x: px + 14, y: top + 3, width: x0 + bw - px - 17, height: bh - 6, fill: OIL, 'fill-opacity': 0.25 }));
-  k.push(sv('rect', { x: px, y: top + 2, width: 14, height: bh - 4, fill: '#4a5566', stroke: INK }));
-  k.push(sv('rect', { x: px + 14, y: cy - rodH / 2, width: 260, height: rodH, fill: '#aab6c6', stroke: INK }));
-  k.push(sv('circle', { cx: x0 - 14, cy, r: 9, fill: 'none', stroke: STEEL, 'stroke-width': 2 }), ln(x0 - 5, cy, x0, cy, { c: STEEL, w: 3 }), sv('circle', { cx: px + 288, cy, r: 9, fill: 'none', stroke: STEEL, 'stroke-width': 2 }));
+  const parts = q => [sv('rect', { x: x0 + 3, y: top + 3, width: q - x0 - 3, height: bh - 6, fill: OIL, 'fill-opacity': 0.55 }), sv('rect', { x: q + 14, y: top + 3, width: x0 + bw - q - 17, height: bh - 6, fill: OIL, 'fill-opacity': 0.25 }),
+    sv('rect', { x: q, y: top + 2, width: 14, height: bh - 4, fill: '#4a5566', stroke: INK }), sv('rect', { x: q + 14, y: cy - rodH / 2, width: 260, height: rodH, fill: '#aab6c6', stroke: INK }), sv('circle', { cx: q + 288, cy, r: 9, fill: 'none', stroke: STEEL, 'stroke-width': 2 })];
+  // Run: full strokes out and back, the retract quicker in proportion to the areas (same pump flow into the smaller annulus)
+  const pa = x0 + 20, pb = x0 + bw - 34, tE = 1 / Math.max(1e-6, c.ve), tR = 1 / Math.max(1e-6, c.vr), tot = 2.4 + 0.6, fe = MO.lim(tE / (tE + tR), 0.2, 0.8);
+  const kt = `0;${(fe * 0.8).toFixed(3)};${(fe * 0.8 + 0.1).toFixed(3)};0.9;1`, xs = [pa, pb, pb, pa, pa], runP = parts(pa);
+  if (!MO.still()) { const dxs = xs.map(x => x - pa), g = sv('g', {}, runP.slice(2)); MO.sway(g, 0, 0, tot * 1.6, { values: dxs.map(d => `${d.toFixed(1)} 0`).join(';'), mode: 'linear' }); g.lastChild.setAttribute('keyTimes', kt);
+    MO.anim(runP[0], 'width', xs.map(x => (x - x0 - 3).toFixed(1)), (tot * 1.6).toFixed(2), { kt, mode: 'linear' }); MO.anim(runP[1], 'x', xs.map(x => x + 14), (tot * 1.6).toFixed(2), { kt, mode: 'linear' }); MO.anim(runP[1], 'width', xs.map(x => (x0 + bw - x - 17).toFixed(1)), (tot * 1.6).toFixed(2), { kt, mode: 'linear' });
+    k.push(MO.runLayer(runP[0], runP[1], g)); }
+  k.push(MO.stillLayer(parts(px)));
+  // oil in at the cap port, out of the annulus port
+  k.push(...MO.dots(`M${x0 + 25} ${top - 40} L${x0 + 25} ${top + 8}`, { n: 2, dur: 1.4, r: 2.4, c: OIL, op: 0.95, fade: '0;1;1;0' }), ...MO.dots(`M${x0 + bw - 29} ${top + 8} L${x0 + bw - 29} ${top - 40}`, { n: 2, dur: 1.8, r: 2.2, c: OIL, op: 0.7, fade: '0;1;1;0' }));
+  k.push(sv('circle', { cx: x0 - 14, cy, r: 9, fill: 'none', stroke: STEEL, 'stroke-width': 2 }), ln(x0 - 5, cy, x0, cy, { c: STEEL, w: 3 }));
   k.push(sv('rect', { x: x0 + 18, y: top - 14, width: 14, height: 14, fill: '#2a3340', stroke: STEEL }), sv('rect', { x: x0 + bw - 36, y: top - 14, width: 14, height: 14, fill: '#2a3340', stroke: STEEL }));
   k.push(...arrow(x0 + 25, top - 40, x0 + 25, top - 16, OIL, 2), T(x0 + 25, top - 46, `in ${fmt(st.Q, 0)} L/min`, { s: 10.5, c: INK, h: 1 }));
   k.push(...arrow(x0 + bw - 29, top - 16, x0 + bw - 29, top - 40, OIL, 2), T(x0 + bw - 29, top - 46, 'out', { s: 10.5, h: 1 }));
@@ -147,6 +156,11 @@ function circSvg(st, c) {
   k.push(ln(VX + 44, VY, MX - 22, VY, { c: OIL, w: 2.5 }), ln(VX + 2, VY + 18, VX + 2, TY - 6, { c: OIL, w: 1.5, d: '4 3' }));
   k.push(sv('circle', { cx: MX, cy: MY, r: 22, fill: 'none', stroke: INK, 'stroke-width': 2 }), sv('polygon', { points: `${MX - 20},${MY} ${MX - 8},${MY - 8} ${MX - 8},${MY + 8}`, fill: INK }), ln(MX + 22, MY, MX + 44, MY, { c: STEEL, w: 4 }));
   k.push(ln(MX, MY + 22, MX, TY - 6, { c: OIL, w: 1.5, d: '4 3' }), ln(TX + 30, TY - 6, MX, TY - 6, { c: OIL, w: 1.5, d: '4 3' }));
+  // oil flow: pressure line pump → valve → motor (quick), returns to tank (dashed, slower); motor shaft turns
+  const fv = MO.lim(c.ln?.v * 18 || 40, 20, 90);
+  k.push(...MO.dots(`M${PX} ${PY - 20} L${PX} ${VY} L${VX - 40} ${VY}`, { n: 3, dur: (PY - 20 - VY + VX - 40 - PX) / fv, r: 2.6, c: OIL, op: 0.95 }), ...MO.dots(`M${VX + 44} ${VY} L${MX - 22} ${VY}`, { n: 2, dur: (MX - 66 - VX) / fv, r: 2.6, c: OIL, op: 0.95 }),
+    ...MO.dots(`M${MX} ${MY + 22} L${MX} ${TY - 6} L${TX + 30} ${TY - 6}`, { n: 4, dur: (TY - 28 - MY + MX - TX - 30) / fv * 1.8, r: 2, c: OIL, op: 0.6 }), ...MO.dots(`M${PX} ${TY - 6} L${PX} ${PY + 20}`, { n: 1, dur: (TY - 26 - PY) / fv * 1.8, r: 2, c: OIL, op: 0.6 }));
+  k.push(MO.spin(sv('g', {}, ln(MX, MY - 12, MX, MY + 12, { c: STEEL, w: 1.4 })), MX, MY, MO.lim(60 / Math.max(1, c.nm) * 12, 0.8, 6), 1));
   k.push(T(PX + 28, PY + 4, `${fmt(c.Q, 0)} L/min`, { a: 'start', s: 10.5, c: INK, h: 1 }), T(PX + 28, PY + 18, `${fmt(c.Pin, 1)} kW in`, { a: 'start', s: 10, h: 1 }));
   k.push(T((VX + 44 + MX - 22) / 2, VY - 10, `${fmt(st.p, 0)} bar · ${fmt(c.ln.v, 1)} m/s`, { s: 10.5, c: INK, h: 1 }), T(MX, MY - 32, `${fmt(c.nm, 0)} rpm · ${fmt(c.Tm, 0)} N·m`, { s: 10.5, c: INK, h: 1 }));
   k.push(T(TX, TY + 16, 'tank', { s: 10 }), T(RX + 26, VY + 70, 'relief', { a: 'start', s: 10 }), T(VX, VY + 34, 'valve', { s: 10 }), T(TX + 110, TY + 16, `heat ${fmt(c.heat, 1)} kW`, { a: 'start', s: 10.5, c: AMBER, h: 1 }));

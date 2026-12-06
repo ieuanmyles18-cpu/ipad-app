@@ -553,7 +553,7 @@ function svgToDataUrl(svg) {
   // hidden hover layers (crosshair, hit areas) stay invisible
   const vb = svg.viewBox.baseVal, w = vb && vb.width ? vb.width : svg.clientWidth, h = vb && vb.height ? vb.height : svg.clientHeight;
   cl.querySelectorAll('.ifo').forEach(n => n.remove()); // info markers are for the screen only
-  cl.querySelectorAll('.th-dot, animate, animateMotion').forEach(n => n.remove()); // moving dots and replays only make sense on screen
+  cl.querySelectorAll('.th-dot, .mo-run, animate, animateMotion, animateTransform').forEach(n => n.remove()); // moving dots and replays only make sense on screen
   cl.setAttribute('width', w); cl.setAttribute('height', h); cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   return { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl)), w, h };
 }
@@ -624,6 +624,7 @@ function enlarge(w) {
   const src = w.querySelector('svg'); if (!src) return;
   closeZoom();
   const svg = src.cloneNode(true); svg.removeAttribute('style'); svg.classList.add('zoom-svg');
+  if (w.classList.contains('running')) svg.classList.add('running');
   const title = w.closest('.card')?.querySelector('h2')?.textContent || 'Figure';
   zoomEl = el('div', { class: 'zoom-view', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     el('div', { class: 'zoom-head' }, el('b', { text: title }), el('button', { class: 'icon-btn', type: 'button', text: '✕', 'aria-label': 'Close', onclick: closeZoom })),
@@ -640,6 +641,11 @@ const decorate = () => {
     w.classList.add('has-sk');
     w.append(el('button', { class: 'sk-zoom', type: 'button', title: 'Enlarge', 'aria-label': 'Enlarge this figure', text: '⤢', onclick: e => { e.stopPropagation(); enlarge(w); } }));
     w.append(el('button', { class: 'sk-copy', type: 'button', title: 'Copy to sketch pad', 'aria-label': 'Copy to sketch pad', text: '✎ Sketch', onclick: e => { e.stopPropagation(); addSvg(w.querySelector('svg'), w.closest('.card')?.querySelector('h2')?.textContent); } }));
+  }
+  for (const w of $$('main .chart-wrap')) { // mechanisms: a Run button swaps the labelled still drawing for the moving one
+    const has = !!w.querySelector('svg .mo-run'), b = w.querySelector(':scope > .sk-run');
+    if (has && !b) w.append(el('button', { class: 'sk-run', type: 'button', title: 'Run the mechanism', 'aria-pressed': 'false', text: '▶ Run', onclick: e => { e.stopPropagation(); const on = w.classList.toggle('running'); e.currentTarget.textContent = on ? '❚❚ Stop' : '▶ Run'; e.currentTarget.setAttribute('aria-pressed', String(on)); } }));
+    else if (!has && b) { b.remove(); w.classList.remove('running'); }
   }
   for (const w of $$('main .chart-wrap')) { // a hint under diagrams that carry ⓘ markers
     const has = !!w.querySelector('.ifo'), tip = w.nextElementSibling?.classList.contains('ifo-tip') ? w.nextElementSibling : null;

@@ -7,6 +7,22 @@
 const { el, sv, fmt, store } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox, chips } = U;
 const $ = s => document.querySelector(s);
+const MO = window.CMS.mo;
+// a part that moves through a list of poses: attrs(f) gives its attributes for pose f; attributes that change are animated
+function mover(tag, frames, attrs, dur, fixed = {}) {
+  const A = frames.map(attrs), node = sv(tag, { ...fixed, ...A[0] });
+  for (const key of Object.keys(A[0])) { const vals = A.map(a => typeof a[key] === 'number' ? +a[key].toFixed(1) : a[key]); if (vals.some(v => v !== vals[0])) MO.anim(node, key, vals, dur.toFixed(2), { mode: 'linear' }); }
+  return node;
+}
+// crank angles to step through: a full turn when the input can rotate, otherwise back and forth across the range it can reach
+function sweepAngles(okTh, th0, full, n = 72) {
+  if (full) return Array.from({ length: n + 1 }, (_, i) => th0 + 360 * i / n);
+  const runs = []; for (const t of okTh) { const r = runs[runs.length - 1]; if (r && t - r[r.length - 1] < 0.6) r.push(t); else runs.push([t]); }
+  if (runs.length > 1 && runs[0][0] === 0 && runs[runs.length - 1].slice(-1)[0] === 360) { runs[0] = runs.pop().concat(runs[0].map(t => t + 360)); }
+  const w = ((th0 % 360) + 360) % 360, run = runs.find(r => r.some(t => Math.abs(t - w) < 0.6 || Math.abs(t - w - 360) < 0.6)) || runs[0] || [th0];
+  const a = run[0] + 0.5, b = run[run.length - 1] - 0.5, m = Math.max(8, Math.round(n * (b - a) / 360)), fwd = Array.from({ length: m + 1 }, (_, i) => a + (b - a) * i / m);
+  return fwd.concat(fwd.slice(0, -1).reverse());
+}
 
 const DIM = 'var(--text-secondary)', INK = 'var(--text-primary)', STEEL = '#aab6c6', GREEN = '#5fd38d', AMBER = '#fbb315', RED = '#ff6b6b', BLUE = '#6cb4ff';
 const ii = (...a) => U.ii(...a);
@@ -115,11 +131,22 @@ function fbSvg(st, c) {
   const gx = (X([0, 0]) + X([st.a, 0])) / 2, gy = Y([0, 0]);
   if (n) {
     const [Ax, Ay] = P(n.A), [Bx, By] = P(n.B), [Px, Py] = P(n.P), [Ox, Oy] = P([0, 0]), [Qx, Qy] = P([st.a, 0]);
-    k.push(sv('polygon', { points: `${Ax},${Ay} ${Bx},${By} ${Px},${Py}`, fill: STEEL, 'fill-opacity': 0.18, stroke: 'none' }));
-    k.push(ln(Ox, Oy, Ax, Ay, { c: AMBER, w: 5 }), ln(Ax, Ay, Bx, By, { c: STEEL, w: 5 }), ln(Qx, Qy, Bx, By, { c: GREEN, w: 5 }));
-    for (const [x, y] of [[Ox, Oy], [Qx, Qy], [Ax, Ay], [Bx, By]]) { k.push(sv('circle', { cx: x, cy: y, r: 4.5, fill: 'var(--surface-1)', stroke: INK, 'stroke-width': 1.5 })); taken.push([x - 6, y - 6, x + 6, y + 6]); }
-    k.push(sv('circle', { cx: Px, cy: Py, r: 4, fill: BLUE }));
-    const r = 22, t2 = st.th2 * D2R; k.push(sv('path', { d: `M${Ox + r},${Oy} A${r},${r} 0 ${wrap(st.th2) > 180 ? 1 : 0} 0 ${Ox + r * Math.cos(t2)},${Oy - r * Math.sin(t2)}`, fill: 'none', stroke: AMBER }));
+    const r = 22, t2 = st.th2 * D2R, still = [];
+    still.push(sv('polygon', { points: `${Ax},${Ay} ${Bx},${By} ${Px},${Py}`, fill: STEEL, 'fill-opacity': 0.18, stroke: 'none' }));
+    still.push(ln(Ox, Oy, Ax, Ay, { c: AMBER, w: 5 }), ln(Ax, Ay, Bx, By, { c: STEEL, w: 5 }), ln(Qx, Qy, Bx, By, { c: GREEN, w: 5 }));
+    for (const [x, y] of [[Ax, Ay], [Bx, By]]) { still.push(sv('circle', { cx: x, cy: y, r: 4.5, fill: 'var(--surface-1)', stroke: INK, 'stroke-width': 1.5 })); taken.push([x - 6, y - 6, x + 6, y + 6]); }
+    still.push(sv('circle', { cx: Px, cy: Py, r: 4, fill: BLUE }));
+    still.push(sv('path', { d: `M${Ox + r},${Oy} A${r},${r} 0 ${wrap(st.th2) > 180 ? 1 : 0} 0 ${Ox + r * Math.cos(t2)},${Oy - r * Math.sin(t2)}`, fill: 'none', stroke: AMBER }));
+    // Run: the linkage moves through its cycle (crank turning, or rocking across its range)
+    const br = st.branch === 'crossed' ? -1 : 1, full = c.ok.length === 721, ths = sweepAngles(c.ok.map(s => s.th), full ? st.th2 : st.th2, full);
+    const fr = ths.map(t => fbPos(st, t, br) || n).map(p => ({ A: P(p.A), B: P(p.B), Q: P(p.P) })), dur = full ? 4 : MO.lim(ths.length / 72 * 4, 2, 6);
+    const run = MO.still() ? [] : [mover('polygon', fr, f => ({ points: `${f.A.join(',')} ${f.B.join(',')} ${f.Q.join(',')}` }), dur, { fill: STEEL, 'fill-opacity': 0.18 }),
+      mover('line', fr, f => ({ x1: Ox, y1: Oy, x2: f.A[0], y2: f.A[1] }), dur, { stroke: AMBER, 'stroke-width': 5 }), mover('line', fr, f => ({ x1: f.A[0], y1: f.A[1], x2: f.B[0], y2: f.B[1] }), dur, { stroke: STEEL, 'stroke-width': 5 }),
+      mover('line', fr, f => ({ x1: Qx, y1: Qy, x2: f.B[0], y2: f.B[1] }), dur, { stroke: GREEN, 'stroke-width': 5 }),
+      ...['A', 'B'].map(j => mover('circle', fr, f => ({ cx: f[j][0], cy: f[j][1] }), dur, { r: 4.5, fill: 'var(--surface-1)', stroke: INK, 'stroke-width': 1.5 })),
+      mover('circle', fr, f => ({ cx: f.Q[0], cy: f.Q[1] }), dur, { r: 4.5, fill: BLUE })];
+    k.push(MO.stillLayer(still), run.length ? MO.runLayer(run) : null);
+    for (const [x, y] of [[Ox, Oy], [Qx, Qy]]) { k.push(sv('circle', { cx: x, cy: y, r: 4.5, fill: 'var(--surface-1)', stroke: INK, 'stroke-width': 1.5 })); taken.push([x - 6, y - 6, x + 6, y + 6]); }
     const cx = (Ox + Qx) / 2, cy = Math.min(Oy, Ay, By) + 40;
     const side = (x1, y1, x2, y2, d) => { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, L = Math.hypot(x2 - x1, y2 - y1) || 1; let nx = -(y2 - y1) / L, ny = (x2 - x1) / L; if ((mx - cx) * nx + (my - cy) * ny < 0) { nx = -nx; ny = -ny; }
       const out = []; for (const f of [0.5, 0.3, 0.7]) for (const s of [1, -1]) { const x = x1 + (x2 - x1) * f + s * nx * d, y = y1 + (y2 - y1) * f + s * ny * d + 4; out.push([x, y, Math.abs(nx) < 0.35 ? 'middle' : s * nx > 0 ? 'start' : 'end']); } return out; };
@@ -183,9 +210,15 @@ function scSvg(st, c) {
   k.push(title(16, 20, 'Slider-crank'));
   k.push(sv('circle', { cx: X(0), cy: Y(0), r: st.r * sc, fill: 'none', stroke: '#3a3f47', 'stroke-dasharray': '2 4' }));
   k.push(ln(X(c.xB) - 30, Y(By) + 16, X(c.xT) + 40, Y(By) + 16, { c: DIM, w: 1.5 }), ln(X(c.xB) - 30, Y(By) - 16, X(c.xT) + 40, Y(By) - 16, { c: DIM, w: 1.5 }));
-  k.push(sv('rect', { x: X(Bx) - 22, y: Y(By) - 14, width: 44, height: 28, rx: 3, fill: '#2a3340', stroke: STEEL }));
-  k.push(ln(X(0), Y(0), X(A[0]), Y(A[1]), { c: AMBER, w: 5 }), ln(X(A[0]), Y(A[1]), X(Bx), Y(By), { c: STEEL, w: 5 }));
-  for (const [x, y] of [[0, 0], A, [Bx, By]]) k.push(sv('circle', { cx: X(x), cy: Y(y), r: 4.5, fill: 'var(--surface-1)', stroke: INK, 'stroke-width': 1.5 }));
+  const still = [sv('rect', { x: X(Bx) - 22, y: Y(By) - 14, width: 44, height: 28, rx: 3, fill: '#2a3340', stroke: STEEL })];
+  still.push(ln(X(0), Y(0), X(A[0]), Y(A[1]), { c: AMBER, w: 5 }), ln(X(A[0]), Y(A[1]), X(Bx), Y(By), { c: STEEL, w: 5 }));
+  for (const [x, y] of [A, [Bx, By]]) still.push(sv('circle', { cx: X(x), cy: Y(y), r: 4.5, fill: 'var(--surface-1)', stroke: INK, 'stroke-width': 1.5 }));
+  // Run: one crank turn; the slider lingers at each dead centre and rushes through mid-stroke
+  const fr = Array.from({ length: 73 }, (_, i) => { const th = st.th + 5 * i, tt = th * D2R; return { Ax: X(st.r * Math.cos(tt)), Ay: Y(st.r * Math.sin(tt)), Bx: X(scPos(st, th).x) }; });
+  const run = MO.still() ? [] : [mover('rect', fr, f => ({ x: f.Bx - 22 }), 3, { y: Y(By) - 14, width: 44, height: 28, rx: 3, fill: '#2a3340', stroke: STEEL }),
+    mover('line', fr, f => ({ x1: X(0), y1: Y(0), x2: f.Ax, y2: f.Ay }), 3, { stroke: AMBER, 'stroke-width': 5 }), mover('line', fr, f => ({ x1: f.Ax, y1: f.Ay, x2: f.Bx, y2: Y(By) }), 3, { stroke: STEEL, 'stroke-width': 5 }),
+    mover('circle', fr, f => ({ cx: f.Ax, cy: f.Ay }), 3, { r: 4.5, fill: 'var(--surface-1)', stroke: INK, 'stroke-width': 1.5 }), mover('circle', fr, f => ({ cx: f.Bx, cy: Y(By) }), 3, { r: 4.5, fill: 'var(--surface-1)', stroke: INK, 'stroke-width': 1.5 })];
+  k.push(MO.stillLayer(still), run.length ? MO.runLayer(run) : null, sv('circle', { cx: X(0), cy: Y(0), r: 4.5, fill: 'var(--surface-1)', stroke: INK, 'stroke-width': 1.5 }));
   k.push(...dimL(X(c.xB), 252, X(c.xT), 252, `stroke ${fmt(c.stroke, 1)} mm`, { ly: 246 }), ln(X(c.xB), Y(By) + 18, X(c.xB), 258, { c: DIM, d: '3 3' }), ln(X(c.xT), Y(By) + 18, X(c.xT), 258, { c: DIM, d: '3 3' }));
   k.push(T(X(c.xB) - 4, 270, 'BDC', { s: 10 }), T(X(c.xT) + 4, 270, 'TDC', { s: 10 }));
   k.push(T(X(Bx), Y(By) - 24, 'slider', { s: 10.5, c: INK, h: 1 }), ii(X(Bx) + 34, Y(By) - 28, 'lkslider'), ii((X(A[0]) + X(Bx)) / 2, (Y(A[1]) + Y(By)) / 2 + 16, 'lkrod'), ii(X(c.xT) + 30, 252, 'lkstroke'));
@@ -264,12 +297,15 @@ function camSvg(st, c) {
   const k = [], rmax = c.R0 + st.h + st.Rr, sc = 112 / rmax, cx = 150, cy = 166, t0 = st.th * D2R;
   const rot = p => { const a = Math.atan2(p[1], p[0]) - t0, r = Math.hypot(p[0], p[1]); return [cx + r * Math.cos(a) * sc, cy - r * Math.sin(a) * sc]; };
   k.push(title(16, 20, `${c.law[0]} cam, ${fmt(st.h, 1)} mm lift`));
-  k.push(sv('polygon', { points: c.prof.map(p => rot(p).join(',')).join(' '), fill: '#2a3340', stroke: STEEL, 'stroke-width': 1.5 }));
+  const now = camLift(st, st.th), ry = cy - (c.R0 + now.s) * sc, prof = { points: c.prof.map(p => rot(p).join(',')).join(' '), fill: '#2a3340', stroke: STEEL, 'stroke-width': 1.5 };
+  // Run: the cam turns clockwise once every 4 s and the follower rises, dwells and returns with it
+  const fr = Array.from({ length: 91 }, (_, i) => { const l = camLift(st, st.th + 4 * i); return { y: cy - (c.R0 + l.s) * sc, s: l.s, th: wrap(st.th + 4 * i) }; });
+  const runK = MO.still() ? [] : [MO.spin(sv('g', {}, sv('polygon', prof), sv('circle', { cx: cx + st.Rb * sc * 0.45, cy, r: 2.5, fill: STEEL })), cx, cy, 4, 1),
+    mover('line', fr, f => ({ y1: f.y - st.Rr * sc }), 4, { x1: cx, x2: cx, y2: 34, stroke: STEEL, 'stroke-width': 6 }), mover('circle', fr, f => ({ cy: f.y }), 4, { cx, r: Math.max(2, st.Rr * sc), fill: '#3b4655', stroke: INK, 'stroke-width': 1.5 })];
+  k.push(MO.stillLayer(sv('polygon', prof), ln(cx, ry - st.Rr * sc, cx, 34, { c: STEEL, w: 6 }), sv('circle', { cx, cy: ry, r: Math.max(2, st.Rr * sc), fill: '#3b4655', stroke: INK, 'stroke-width': 1.5 })), runK.length ? MO.runLayer(runK) : null);
   k.push(sv('circle', { cx, cy, r: st.Rb * sc, fill: 'none', stroke: DIM, 'stroke-dasharray': '4 3' }), sv('circle', { cx, cy, r: 5, fill: INK }));
-  const now = camLift(st, st.th), ry = cy - (c.R0 + now.s) * sc;
-  k.push(ln(cx, ry - st.Rr * sc, cx, 34, { c: STEEL, w: 6 }), ln(cx - 16, 52, cx - 16, 92, { c: DIM, w: 2 }), ln(cx + 16, 52, cx + 16, 92, { c: DIM, w: 2 }));
-  k.push(sv('circle', { cx, cy: ry, r: Math.max(2, st.Rr * sc), fill: '#3b4655', stroke: INK, 'stroke-width': 1.5 }));
-  const ph = Math.atan2(now.s1, c.R0 + now.s); k.push(ln(cx, ry, cx - Math.sin(ph) * 48, ry + Math.cos(ph) * 48, { c: AMBER, d: '4 3' }), ln(cx, ry, cx, ry + 48, { c: DIM, d: '2 3' }));
+  k.push(ln(cx - 16, 52, cx - 16, 92, { c: DIM, w: 2 }), ln(cx + 16, 52, cx + 16, 92, { c: DIM, w: 2 }));
+  const ph = Math.atan2(now.s1, c.R0 + now.s); k.push(MO.stillLayer(ln(cx, ry, cx - Math.sin(ph) * 48, ry + Math.cos(ph) * 48, { c: AMBER, d: '4 3' }), ln(cx, ry, cx, ry + 48, { c: DIM, d: '2 3' })));
   k.push(T(cx + 26, ry + 40, `φ ${fmt(ph * R2D, 0)}°`, { a: 'start', c: AMBER, s: 10.5, h: 1 }));
   k.push(ii(cx - Math.SQRT1_2 * st.Rb * sc - 8, cy + Math.SQRT1_2 * st.Rb * sc + 8, 'cmbase'), ii(cx + st.Rr * sc + 16, ry - 4, 'cmroller'), ii(cx + 74, ry + 36, 'cmpress'));
   k.push(T(cx, cy + rmax * sc + 2 > 290 ? 290 : cy + rmax * sc + 2, `base circle Rb ${fmt(st.Rb, 0)}`, { s: 10, h: 1 }));
@@ -279,7 +315,15 @@ function camSvg(st, c) {
   k.push(sv('polyline', { points: c.pts.filter((p, i) => i % 4 === 0).map(p => `${Xg(p.th)},${Yg(p.s)}`).join(' '), fill: 'none', stroke: BLUE, 'stroke-width': 2 }));
   const segs = [[0, st.b1, 'rise'], [st.b1, st.b1 + st.b2, 'dwell'], [st.b1 + st.b2, st.b1 + st.b2 + st.b3, 'return'], [st.b1 + st.b2 + st.b3, 360, 'dwell']];
   segs.forEach(([a, b, t]) => { if (b - a < 30) return; k.push(T((Xg(a) + Xg(b)) / 2, gy + gh + 16, t, { s: 10 })); k.push(ln(Xg(b), gy + gh - 4, Xg(b), gy + gh + 4, { c: DIM })); });
-  k.push(ln(Xg(wrap(st.th)), gy, Xg(wrap(st.th)), gy + gh, { c: AMBER, d: '4 3' }), sv('circle', { cx: Xg(wrap(st.th)), cy: Yg(now.s), r: 4, fill: AMBER }));
+  k.push(MO.stillLayer(ln(Xg(wrap(st.th)), gy, Xg(wrap(st.th)), gy + gh, { c: AMBER, d: '4 3' }), sv('circle', { cx: Xg(wrap(st.th)), cy: Yg(now.s), r: 4, fill: AMBER })));
+  if (!MO.still()) { const kt = [], cxs = [], cys = []; fr.forEach((f, i) => { kt.push(i / 90); cxs.push(+Xg(f.th).toFixed(1)); cys.push(+Yg(f.s).toFixed(1)); });
+    // the marker jumps back to the start at 360°: discrete step there so it does not slide backwards across the chart
+    const mk1 = sv('circle', { cx: cxs[0], cy: cys[0], r: 4, fill: AMBER }), ln1 = sv('line', { x1: cxs[0], x2: cxs[0], y1: gy, y2: gy + gh, stroke: AMBER, 'stroke-dasharray': '4 3' });
+    const wrapI = fr.findIndex((f, i) => i && f.th < fr[i - 1].th);
+    const vals = a => wrapI > 0 ? a.slice(0, wrapI).concat([a[wrapI]], a.slice(wrapI)) : a, kts = wrapI > 0 ? kt.slice(0, wrapI).concat([kt[wrapI] - 1e-4], kt.slice(wrapI)) : kt;
+    const ktS = kts.map(v => v.toFixed(4)).join(';'), cx2 = wrapI > 0 ? cxs.slice(0, wrapI).concat([Xg(360)], cxs.slice(wrapI)) : cxs, cy2 = vals(cys);
+    MO.anim(mk1, 'cx', cx2, 4, { kt: ktS, mode: 'linear' }); MO.anim(mk1, 'cy', cy2, 4, { kt: ktS, mode: 'linear' }); MO.anim(ln1, 'x1', cx2, 4, { kt: ktS, mode: 'linear' }); MO.anim(ln1, 'x2', cx2, 4, { kt: ktS, mode: 'linear' });
+    k.push(MO.runLayer(ln1, mk1)); }
   k.push(...dimL(gx + gw + 8, Yg(st.h), gx + gw + 8, gy + gh, '', {}), T(gx + gw + 4, Yg(st.h) - 6, `h ${fmt(st.h, 1)}`, { a: 'end', s: 10, c: INK }), ii(gx + gw - 46, Yg(st.h) - 10, 'cmlift'));
   k.push(T(gx, gy + gh + 34, 'Amber: where the follower is now', { a: 'start', s: 10 }));
   return mk(600, 300, 'Cam and roller follower', k);

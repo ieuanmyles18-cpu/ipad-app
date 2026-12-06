@@ -8,6 +8,7 @@
 const { el, sv, fmt, store } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox, chips } = U;
 const $ = s => document.querySelector(s);
+const MO = window.CMS.mo;
 
 const DIM = 'var(--text-secondary)', INK = 'var(--text-primary)', STEEL = '#aab6c6', GREEN = '#5fd38d', AMBER = '#fbb315', RED = '#ff6b6b', BLUE = '#6cb4ff';
 const ii = (...a) => U.ii(...a);
@@ -96,10 +97,12 @@ function shellSvg(st, c) {
   const x1 = cx - Lp / 2, x2 = cx + Lp / 2, hd = sph ? R : R / 2;
   const outline = (r, h) => `M${x1},${cy - r} L${x2},${cy - r} A${h},${r} 0 0 1 ${x2},${cy + r} L${x1},${cy + r} A${h},${r} 0 0 1 ${x1},${cy - r} Z`;
   k.push(sv('path', { d: outline(R + tw, hd + tw), fill: '#3a4656', stroke: STEEL, 'stroke-width': 1.5 }), sv('path', { d: outline(R, hd), fill: '#16202b', stroke: STEEL }));
+  // gas inside: molecules jiggling (faster at higher pressure) push on the wall; the stress arrows breathe with them
+  k.push(...MO.jiggle(x1 - hd * 0.6, cy - R * 0.75, Lp + hd * 1.2, R * 1.5, sph ? 10 : 16, MO.lim(6 / Math.sqrt(Math.max(0.1, st.p / 10)), 1.5, 6), '#9fc6ff'));
   if (!sph) k.push(ln(x1 + 10, cy - R - tw / 2, x2 - 10, cy - R - tw / 2, { c: AMBER, d: '6 4', w: 1.2 }));
   k.push(...arrow(cx - 20, cy, cx - 20, cy - R + 8, BLUE, 1.6), ...arrow(cx - 20, cy, cx - 20, cy + R - 8, BLUE, 1.6), T(cx - 10, cy + 4, `p ${fmt(st.p, 1)} bar`, { a: 'start', s: 10.5, c: BLUE, h: 1 }));
   k.push(...dimL(x1 - hd - tw - 18, cy - R, x1 - hd - tw - 18, cy + R, '', {}), T(x1 - hd - tw - 24, cy + 4, `Di ${fmt(st.Di, 0)}`, { a: 'end', s: 10.5, c: INK }));
-  const ex = sph ? cx + 30 : x2 - 40; k.push(...arrow(ex - 30, cy - R - tw - 18, ex + 30, cy - R - tw - 18, RED, 1.6), ...arrow(ex + 30, cy - R - tw - 18, ex - 30, cy - R - tw - 18, RED, 1.6), T(ex, cy - R - tw - 26, `hoop ${fmt(c.sh, 0)} MPa`, { s: 10.5, c: RED, h: 1 }));
+  const ex = sph ? cx + 30 : x2 - 40; k.push(MO.pulse(sv('g', {}, ...arrow(ex - 30, cy - R - tw - 18, ex + 30, cy - R - tw - 18, RED, 1.6), ...arrow(ex + 30, cy - R - tw - 18, ex - 30, cy - R - tw - 18, RED, 1.6)), 2), T(ex, cy - R - tw - 26, `hoop ${fmt(c.sh, 0)} MPa`, { s: 10.5, c: RED, h: 1 }));
   if (!sph) k.push(...arrow(x2 + hd + tw + 4, cy, x2 + hd + tw + 44, cy, AMBER, 1.8), T(x2 + hd + tw + 8, cy - 10, `axial ${fmt(c.sa, 0)} MPa`, { a: 'start', s: 10.5, c: AMBER, h: 1 }));
   k.push(T(cx, cy + R + tw + 20, `wall ${fmt(st.t, 1)} mm (${fmt(c.e, 1)} after allowance), needs ${fmt(c.eEN, 1)}`, { s: 10.5, c: c.ok ? INK : RED, h: 1 }));
   k.push(ii(ex + 74, cy - R - tw - 30, 'pvhoop'), sph ? null : ii(x2 + hd + tw + 26, cy + 16, 'pvaxial'), ii(cx + 170, cy + R + tw + 16, 'pvwall'), sph ? null : ii(x1 - hd / 2 - 6, cy - R / 2, 'pvhead'), sph ? null : ii(x1 + 26, cy - R - tw - 14, 'pvweld'));
@@ -149,6 +152,8 @@ function pipeSvg(st, c) {
   const k = [], cx = 150, cy = 150, R = 105, ri = R * (c.ID / c.D), re = R - (R - ri) * (c.treq / c.t);
   k.push(title(16, 20, `NPS ${st.nps} schedule ${st.sch}`));
   k.push(sv('circle', { cx, cy, r: R, fill: '#3a4656', stroke: STEEL, 'stroke-width': 1.5 }), sv('circle', { cx, cy, r: ri, fill: '#16202b', stroke: STEEL }));
+  // fluid in the bore pressing outward: pressure waves leave the centre and fade at the wall
+  if (!MO.still()) for (let j = 0; j < 3; j++) { const ring = sv('circle', { cx, cy, r: 4, fill: 'none', stroke: '#6cb4ff', 'stroke-width': 1.4, opacity: 0 }); MO.anim(ring, 'r', [4, ri - 3], 2.4, { begin: `${-j * 0.8}s` }); MO.anim(ring, 'opacity', [0.7, 0], 2.4, { begin: `${-j * 0.8}s` }); k.push(ring); }
   k.push(sv('circle', { cx, cy, r: Math.max(ri, Math.min(R, ri + (R - ri) * c.treq / c.t)), fill: 'none', stroke: c.ok ? GREEN : RED, 'stroke-dasharray': '5 3', 'stroke-width': 1.5 }));
   k.push(...dimL(cx - R, cy + R + 16, cx + R, cy + R + 16, `OD ${fmt(c.D, 1)} mm`, { ly: cy + R + 32 }), ...dimL(cx - ri, cy, cx + ri, cy, `bore ${fmt(c.ID, 1)}`, { ly: cy - 6 }));
   const rx = 320; [['Wall', `${fmt(c.t, 2)} mm`], ['Needed for pressure', `${fmt(c.treq, 2)} mm`], ['After mill tolerance', `${fmt(c.t * (1 - st.mill / 100), 2)} mm`], ['Allowed pressure', `${fmt(c.mawp, 0)} bar`]].forEach(([a, b], i) => k.push(T(rx, 80 + i * 26, a, { a: 'start', s: 11 }), T(590, 80 + i * 26, b, { a: 'end', s: 11, c: INK, w: 600 })));
