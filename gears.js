@@ -89,7 +89,6 @@ function gearPath(z, mt, at, cx, cy, sc, rot, o = {}) {
 const GPRE = {
   heli: { name: 'Helical gearbox stage', m: 2.5, z1: 23, z2: 71, alpha: 20, beta: 15, b: 32, n1: 2900, P: 11, q: 'ground' },
   robot: { name: 'Small robot joint', m: 0.8, z1: 16, z2: 80, alpha: 20, beta: 0, b: 8, n1: 3000, P: 0.1, q: 'ground' },
-  plast: { name: 'Plastic gear train', m: 0.5, z1: 12, z2: 40, alpha: 20, beta: 0, b: 4, n1: 5000, P: 0.005, q: 'moulded' },
 };
 const PST = state('mech.gear', Object.assign({ preset: 'heli', mat: 'qt', sFP: 260, sHP: 720, E: 206000, cte: 11.5 }, GPRE.heli));
 let blRedraw = () => {};
@@ -245,7 +244,6 @@ function trainCalc(s) {
 }
 const TPRE = {
   two: { name: 'Two-stage reducer', n: 2, za1: 17, zb1: 59, t1: 'ext', za2: 19, zb2: 64, t2: 'ext', za3: 20, zb3: 60, t3: 'ext', za4: 20, zb4: 60, t4: 'ext', nin: 1450, Tin: 20 },
-  clock: { name: 'Clock train', n: 2, za1: 8, zb1: 64, t1: 'ext', za2: 8, zb2: 60, t2: 'ext', za3: 8, zb3: 60, t3: 'ext', za4: 20, zb4: 60, t4: 'ext', nin: 60, Tin: 0.01 },
   ring: { name: 'Pinion into an internal ring', n: 1, za1: 18, zb1: 90, t1: 'int', za2: 20, zb2: 60, t2: 'ext', za3: 20, zb3: 60, t3: 'ext', za4: 20, zb4: 60, t4: 'ext', nin: 1000, Tin: 5 },
 };
 function trainCard() {
@@ -368,7 +366,6 @@ function wormCalc(s) {
 }
 const WPRE = {
   lift: { name: 'Lifting table (self-locking)', z1: 1, z2: 40, m: 2.5, d1: 28, an: 20, mu: 0.06, n1: 1400, T1: 4 },
-  index: { name: 'Indexing table', z1: 1, z2: 90, m: 1.5, d1: 20, an: 20, mu: 0.05, n1: 300, T1: 1 },
   fast: { name: 'Multi-start, efficient', z1: 4, z2: 41, m: 3, d1: 36, an: 20, mu: 0.03, n1: 1450, T1: 20 },
 };
 function wormCard() {

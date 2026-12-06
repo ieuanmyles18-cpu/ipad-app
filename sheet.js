@@ -43,7 +43,6 @@ const vDie = t => t <= 3 ? 8 * t : t <= 10 ? 10 * t : 12 * t; // V opening rule 
 // =====================================================================
 const BPRE = {
   bracket: { name: 'Steel bracket', mat: 'mild', t: 2, R: 2, A: 90, L1: 40, L2: 30, kmode: 'din', K: 0.44 },
-  box: { name: 'Stainless enclosure', mat: 'ss304', t: 1.2, R: 1.2, A: 90, L1: 25, L2: 15, kmode: 'din', K: 0.42 },
   t6: { name: '6082-T6 bracket', mat: 'al6082', t: 3, R: 4, A: 90, L1: 40, L2: 40, kmode: 'din', K: 0.45 },
 };
 function bendCalc(s) {
@@ -121,7 +120,6 @@ function bendCard() {
 // =====================================================================
 const PPRE = {
   bracket: { name: 'Steel bracket', mat: 'mild', t: 3, L: 150, vmode: 'auto', V: 24, how: 'air' },
-  plate: { name: 'Heavy plate', mat: 'hsla', t: 10, L: 1000, vmode: 'auto', V: 100, how: 'air' },
   sharp: { name: 'Sharp bend by bottoming', mat: 'mild', t: 1.5, L: 500, vmode: 'auto', V: 12, how: 'bottom' },
 };
 const HOW = { air: ['Air bending', 1], bottom: ['Bottoming', 4], coin: ['Coining', 8] };

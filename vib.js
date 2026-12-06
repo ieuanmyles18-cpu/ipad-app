@@ -46,7 +46,6 @@ function sdofCalc(s) {
 const SPRE = {
   pump: { name: 'Pump on rubber mounts', m: 150, k: 600, z: 0.06, f: 24.2, exc: 'force', F0: 60, Y: 0.1 },
   box: { name: 'Electronics box on a vehicle', m: 5, k: 40, z: 0.08, f: 20, exc: 'base', F0: 10, Y: 0.5 },
-  near: { name: 'Machine running near resonance', m: 500, k: 5000, z: 0.05, f: 15, exc: 'force', F0: 800, Y: 0.1 },
 };
 function sdofCard() {
   const st = state('mech.vib', Object.assign({ preset: 'pump' }, SPRE.pump));
@@ -142,7 +141,6 @@ function modeShape(sup, n, x) { // x in 0..1
 }
 const BPRE = {
   shelf: { name: 'Shelf or bracket arm', sup: 'cant', sec: 'rect', b: 40, h: 6, D: 30, t: 2, L: 400, mat: 'steel', E: 206, rho: 7850, M: 2, fx: 25 },
-  boom: { name: 'Carbon camera boom', sup: 'cant', sec: 'tube', b: 20, h: 20, D: 30, t: 1.5, L: 1500, mat: 'cud', E: 130, rho: 1580, M: 1.2, fx: 0 },
   arm: { name: 'Drone arm with motor', sup: 'cant', sec: 'tube', b: 20, h: 20, D: 20, t: 1, L: 250, mat: 'cud', E: 130, rho: 1580, M: 0.15, fx: 100 },
 };
 function beamCard() {

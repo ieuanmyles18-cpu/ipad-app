@@ -229,7 +229,6 @@ function fatRefCard() {
 // ---------- shafts ----------
 const SPRE = {
   gear: { name: 'Gearbox shaft', mat: '42crmo4', fam: 'steel', su: 1000, sy: 750, E: 210, surf: 'machined', rel: 90, d: 35, M: 250, T: 400, Ta: 0, kf: 1.7, kfs: 1.5, n: 2 },
-  pulley: { name: 'Belt pulley shaft', mat: 'c45', fam: 'steel', su: 620, sy: 340, E: 210, surf: 'machined', rel: 90, d: 30, M: 180, T: 150, Ta: 0, kf: 2.14, kfs: 3, n: 2 },
   drive: { name: 'Drive shaft, reversing', mat: '34crnimo6', fam: 'steel', su: 1100, sy: 900, E: 210, surf: 'ground', rel: 99, d: 25, M: 40, T: 300, Ta: 150, kf: 1.5, kfs: 1.4, n: 2 },
 };
 const SST = state('mech.shaft', Object.assign({ preset: 'gear', span: 150 }, SPRE.gear));

@@ -43,7 +43,6 @@ const QUENCH = { water: 'Water or brine', oil: 'Oil', air: 'Still air or gas' };
 const SPRE = {
   shaft: { name: 'Toughened shaft', steel: 'c4140', q: 'oil', sec: 40, temp: 550 },
   die: { name: 'Blanking die', steel: 'd2', q: 'air', sec: 60, temp: 525 },
-  thick: { name: 'Heavy section', steel: 'c45', q: 'oil', sec: 60, temp: 550 },
 };
 // hardness: HRC to HV (ASTM E140, rounded), and an estimate of tensile strength from HV
 const HRC_HV = [[20, 238], [25, 266], [30, 302], [35, 345], [40, 392], [45, 446], [50, 513], [55, 595], [60, 697], [65, 832]];
@@ -111,7 +110,7 @@ const ALUS = {
   a7075: ['7075', 480, 120, 24, [228, 103], [324, 214], [572, 503], ['T73', 505, 435, 'two-step: 107 °C 7 h then 163 °C 24 h; resists stress corrosion']],
   a2024: ['2024', 495, 190, 12, [186, 76], [469, 324], [483, 448], ['T3', 483, 345, 'stretched and aged at room temperature; the usual sheet temper']],
 };
-const APRE = { a6061: { name: '6061 bracket to T6', alloy: 'a6061', at: 160, ah: 18 }, a6082: { name: '6082 extrusion to T6', alloy: 'a6082', at: 170, ah: 9 }, a7075: { name: '7075 to T6', alloy: 'a7075', at: 120, ah: 24 }, over: { name: 'Over-aged 6082', alloy: 'a6082', at: 200, ah: 24 }, under: { name: 'Under-aged 7075', alloy: 'a7075', at: 120, ah: 4 } };
+const APRE = { a6082: { name: '6082 extrusion to T6', alloy: 'a6082', at: 170, ah: 9 }, over: { name: 'Over-aged 6082', alloy: 'a6082', at: 200, ah: 24 }, under: { name: 'Under-aged 7075', alloy: 'a7075', at: 120, ah: 4 } };
 function ageCalc(s) {
   const A = ALUS[s.alloy] || ALUS.a6082, Tr = A[2] + 273.15, Tk = s.at + 273.15, Q = 120000, R = 8.314;
   const tp = A[3] * Math.exp(Q / R * (1 / Tk - 1 / Tr)), peak = A[6][1] - 0.8 * Math.max(0, s.at - A[2]);

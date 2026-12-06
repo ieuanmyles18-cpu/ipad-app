@@ -321,9 +321,7 @@ function fuelCellCard() {
 const BUDGETS = {
   drone: { name: 'Quadcopter (camera)', v: 22.2, hours: 0.4, rows: [['Motors + ESCs (hover)', 380, 100, 1, true], ['Flight controller', 2, 100, 1], ['GPS + compass', 0.6, 100, 1], ['Receiver', 0.5, 100, 1], ['Video transmitter', 4, 100, 1], ['Camera', 3, 100, 1], ['Gimbal', 4, 100, 1], ['LEDs', 1, 100, 1]] },
   fw: { name: 'Fixed-wing UAV', v: 22.2, hours: 1.5, rows: [['Propulsion (cruise)', 260, 100, 1, true], ['Autopilot', 3, 100, 1], ['Servos', 0.8, 60, 5], ['Telemetry radio', 2, 100, 1], ['Mapping camera', 6, 100, 1], ['Payload computer', 10, 100, 1], ['Nav lights', 2, 100, 1]] },
-  ga: { name: 'Light aircraft avionics (14 V)', v: 14, hours: 3, rows: [['Comm radio', 6, 100, 1], ['Comm radio (transmit)', 40, 5, 1], ['Transponder', 15, 100, 1], ['EFIS display', 30, 100, 1], ['Autopilot', 15, 100, 1], ['Fuel pump', 40, 100, 1], ['Nav lights', 25, 100, 1], ['Strobes', 40, 100, 1], ['Landing light', 60, 10, 1], ['Pitot heat', 100, 20, 1]] },
   car: { name: 'Car 12 V system', v: 13.8, hours: 1, rows: [['Engine ECU + sensors', 60, 100, 1], ['Fuel pump', 80, 100, 1], ['Headlights (LED)', 50, 50, 1], ['Cooling fan', 250, 30, 1], ['HVAC blower', 150, 60, 1], ['Infotainment', 40, 100, 1], ['Wipers', 60, 20, 1], ['Heated rear screen', 200, 15, 1]] },
-  ugv: { name: 'UGV (electric)', v: 48, hours: 2, rows: [['Drive motors (average)', 600, 100, 1, true], ['Main computer', 30, 100, 1], ['Lidar', 12, 100, 1], ['Cameras', 4, 100, 4], ['Radio link', 8, 100, 1], ['Motor controllers (idle)', 5, 100, 2], ['Lights', 15, 50, 1]] }
 };
 const budgetRows = p => BUDGETS[p].rows.map(([n, w, d, q, pr]) => ({ n, w, d, q, pr: !!pr }));
 function budgetCalc(st) {
@@ -402,9 +400,7 @@ const GCOL = { struct: '#8a93a0', prop: '#7fb2ff', energy: '#5fd38d', sys: '#c08
 const MPRESETS = {
   quad: { name: 'Quadcopter', kind: 'air', mle: 0, mac: 0, fwd: -15, aft: 15, xf: 0, xr: 0, rows: [['Frame', 'struct', 0.32, 0], ['Motors ×4', 'prop', 0.24, 0], ['ESC + PDB', 'prop', 0.06, 0], ['Props ×4', 'prop', 0.04, 0], ['Battery 6S 5000', 'energy', 0.72, -10], ['Flight controller', 'sys', 0.02, 5], ['GPS mast', 'sys', 0.03, -60], ['Camera + gimbal', 'pay', 0.25, 70]] },
   fw: { name: 'Fixed-wing UAV', kind: 'air', mle: 300, mac: 260, fwd: 20, aft: 32, rows: [['Fuselage', 'struct', 0.9, 450], ['Wing', 'struct', 1.1, 380], ['Tail', 'struct', 0.25, 1150], ['Motor + prop', 'prop', 0.35, 60], ['ESC', 'prop', 0.08, 150], ['Battery', 'energy', 1.4, 260], ['Autopilot + GPS', 'sys', 0.15, 330], ['Servos + wiring', 'sys', 0.25, 600], ['Camera', 'pay', 0.4, 330]] },
-  ga: { name: 'Two-seat light aircraft (generic)', kind: 'air', mle: 2000, mac: 1450, fwd: 18, aft: 32, rows: [['Empty aircraft', 'struct', 480, 2380], ['Pilot', 'pay', 86, 2300], ['Passenger', 'pay', 86, 2300], ['Baggage', 'pay', 15, 3300], ['Fuel 100 L', 'cons', 72, 2400, true]] },
   car: { name: 'Small car', kind: 'ground', xf: 0, xr: 2500, rows: [['Body in white + trim', 'struct', 520, 1300], ['Engine + gearbox', 'prop', 190, 150], ['Suspension + wheels', 'struct', 180, 1250], ['Fuel 40 L', 'cons', 30, 2300, true], ['Battery 12 V', 'energy', 15, 100], ['Driver', 'pay', 75, 1400], ['Luggage', 'pay', 30, 3100]] },
-  ugv: { name: 'UGV 4×4 (electric)', kind: 'ground', xf: 0, xr: 700, rows: [['Chassis', 'struct', 18, 350], ['Drive motors ×4', 'prop', 8, 350], ['Battery 48 V 40 Ah', 'energy', 12, 300], ['Computer + radios', 'sys', 2.5, 500], ['Lidar mast', 'pay', 3, 150], ['Payload', 'pay', 10, 450]] }
 };
 const mRows = p => MPRESETS[p].rows.map(([n, g, m, x, c]) => ({ n, g, m, x, c: !!c }));
 function massCalc(rows, withCons = true) {

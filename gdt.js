@@ -29,7 +29,6 @@ const f3 = v => fmt(v, 3);
 const TPRE = {
   hole: { name: 'Clearance hole, at MMC', feat: 'hole', lo: 8.4, hi: 8.6, act: 8.52, tol: 0.2, mod: 'M', dx: 0.09, dy: -0.12 },
   bore: { name: 'Bearing bore, RFS', feat: 'hole', lo: 35.0, hi: 35.025, act: 35.012, tol: 0.03, mod: 'S', dx: 0.012, dy: 0.009 },
-  fail: { name: 'Hole out of position', feat: 'hole', lo: 6.6, hi: 6.8, act: 6.62, tol: 0.15, mod: 'M', dx: 0.07, dy: 0.08 },
   edge: { name: 'Hole near an edge, at LMC', feat: 'hole', lo: 10, hi: 10.2, act: 10.05, tol: 0.2, mod: 'L', dx: -0.1, dy: 0.06 },
 };
 function posCheck(s) {

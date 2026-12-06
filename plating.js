@@ -49,8 +49,6 @@ const METALS = {
 const PPRE = {
   fast: { name: 'Zinc on steel fasteners', metal: 'zinc', th: 8, J: 2, eff: 70, A: 5 },
   rod: { name: 'Hard chrome on a hydraulic rod', metal: 'hardcr', th: 25, J: 40, eff: 18, A: 3 },
-  conn: { name: 'Gold on connector contacts', metal: 'gold', th: 1.27, J: 0.5, eff: 50, A: 0.5 },
-  sold: { name: 'Tin for soldering', metal: 'tin', th: 8, J: 2, eff: 95, A: 2 },
 };
 // substrate: name, note, bake needed
 const SUBS = {
@@ -224,7 +222,6 @@ const STRUCTS = { steel: ['Carbon steel', -0.8, -1.1, -0.65], hss: ['High-streng
 const CPRE = {
   hull: { name: 'Painted steel boat hull, seawater', env: 'sea', A: 40, fc: 10, life: 1, L: 250, d: 70 },
   pipe: { name: 'Buried coated pipeline', env: 'wet', A: 2000, fc: 5, life: 30, L: 1000, d: 100 },
-  tank: { name: 'Water heater tank (glass-lined)', env: 'fresh', A: 1.5, fc: 10, life: 8, L: 800, d: 22 },
 };
 function cpCalc(s) {
   const E = ENVS[s.env] || ENVS.sea, An = ANODES[s.an] || ANODES.zn, S = STRUCTS[s.str] || STRUCTS.steel;
@@ -302,7 +299,6 @@ const GENV = [['0.15', 'Harsh: outdoors, salt spray, marine'], ['0.25', 'Normal:
 const GPRE = {
   ss: { name: 'Stainless screws in an aluminium panel', a: 6, b: 12, ra: 0.05 },
   cf: { name: 'Carbon fibre bolted to aluminium', a: 1, b: 12, ra: 3 },
-  cu: { name: 'Copper pipe into a galvanised tank', a: 4, b: 15, ra: 0.5 },
 };
 function galvCalc(s) {
   const A = GALV[s.a] || GALV[0], B = GALV[s.b] || GALV[0], lim = +s.env, d = Math.abs(A[1] - B[1]), aIsAnode = A[1] >= B[1];

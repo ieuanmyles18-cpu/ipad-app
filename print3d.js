@@ -177,7 +177,6 @@ function costCalc(s) {
 }
 const CPRE = {
   jig: { name: 'Drill jig, 0.4 mm nozzle', mat: 'petg', V: 60, A: 180, H: 25, walls: 4, noz: 0.4, lh: 0.2, inf: 30, v: 60, sup: 5, rate: 3 },
-  big: { name: 'Large assembly fixture, 0.6 mm', mat: 'asa', V: 450, A: 900, H: 80, walls: 3, noz: 0.6, lh: 0.3, inf: 20, v: 70, sup: 10, rate: 3 },
   fine: { name: 'Small gauge, resin', mat: 'tough', V: 12, A: 60, H: 30, walls: 3, noz: 0.4, lh: 0.05, inf: 100, v: 60, sup: 15, rate: 5 },
 };
 function costSvg(s, c) {

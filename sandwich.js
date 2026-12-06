@@ -54,7 +54,6 @@ function swCalc(s) {
 const WPRE = {
   floor: { name: 'Floor panel strip', sup: 'ss3', L: 500, b: 100, c: 12, tf: 0.5, P: 1500, pad: 50 },
   step: { name: 'Cantilever step', sup: 'cant', L: 300, b: 250, c: 20, tf: 1, P: 1200, pad: 80 },
-  test: { name: 'Three-point bend test (ASTM C393)', sup: 'ss3', L: 150, b: 75, c: 12.7, tf: 0.75, P: 1000, pad: 25 },
 };
 function swCard() {
   const st = state('cmp.sw', Object.assign({ preset: 'floor', skin: 'cfab', Ef: 60000, sf: 450, rf: 1550, core: 'nomex48', Gc: 40, tc: 1.2, Ec: 140, sc: 2.2, rc: 48, lim: 200 }, WPRE.floor));

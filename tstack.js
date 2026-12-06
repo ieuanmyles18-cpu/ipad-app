@@ -54,7 +54,6 @@ function monteCarlo(rows, o, N = 20000) {
 }
 const TPRE = {
   float: { name: 'Bearing end float in a housing', gmin: 0.1, gmax: 0.9, rows: [['Housing bore depth', 41, 0.1, 0, 1], ['Bearing width', 12, 0, -0.12, -1], ['Spacer', 15, 0.05, -0.05, -1], ['Bearing width', 12, 0, -0.12, -1], ['Circlip thickness', 1.5, 0, -0.06, -1]] },
-  board: { name: 'Circuit board in an enclosure', gmin: 0.5, gmax: 3.5, rows: [['Enclosure inside length', 100, 0.3, -0.3, 1], ['Locating rib', 2, 0.1, -0.1, -1], ['Board length', 96, 0.2, -0.2, -1]] },
   tool: { name: 'Part edge to tool stop (composite)', gmin: 0.2, gmax: 1.5, rows: [['Tool stop position', 250, 0.05, -0.05, 1], ['Trimmed part length', 249, 0.5, -0.5, -1], ['Locating pin to edge', 0.2, 0.05, -0.05, -1]] },
 };
 const rowObj = r => ({ n: r[0], nom: r[1], up: r[2], lo: r[3], dir: r[4] });

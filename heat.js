@@ -786,8 +786,8 @@ function theta(shape, Bi, Fo, xs, ls) {
   return Math.max(-0.2, Math.min(1.2, s));
 }
 const HPICK = [[10, 'Still air'], [25, 'Fan oven'], [60, 'Air jet'], [300, 'Oil bath'], [1000, 'Water quench'], [3000, 'Agitated water']];
-const TPRE = { tool: { name: 'Tool warm-up', mat: 'alu', shape: 'plate', dim: 30, T0: 20, Tinf: 180, h: 25, qs: 0, Tt: 175, tmin: 30 }, cfrp: { name: 'Part cool to handle', mat: 'cfrp', shape: 'plate', dim: 5, T0: 180, Tinf: 20, h: 10, qs: 0, Tt: 40, tmin: 10 },
-  billet: { name: 'Steel bar quench', mat: 'steel', shape: 'cyl', dim: 50, T0: 850, Tinf: 20, h: 1000, qs: 0, Tt: 100, tmin: 5 }, cell: { name: 'Battery cell warm-up', mat: 'cell', shape: 'cyl', dim: 21, T0: -10, Tinf: 25, h: 15, qs: 0, Tt: 15, tmin: 30 }, blanket: { name: 'Heater blanket on a tool', mat: 'steel', shape: 'plate', dim: 12, T0: 20, Tinf: 20, h: 10, qs: 3000, Tt: 120, tmin: 30 } };
+const TPRE = { tool: { name: 'Tool warm-up', mat: 'alu', shape: 'plate', dim: 30, T0: 20, Tinf: 180, h: 25, qs: 0, Tt: 175, tmin: 30 },
+  billet: { name: 'Steel bar quench', mat: 'steel', shape: 'cyl', dim: 50, T0: 850, Tinf: 20, h: 1000, qs: 0, Tt: 100, tmin: 5 }, blanket: { name: 'Heater blanket on a tool', mat: 'steel', shape: 'plate', dim: 12, T0: 20, Tinf: 20, h: 10, qs: 3000, Tt: 120, tmin: 30 } };
 function transCalc(s) {
   const [, k, rho, cp] = MATS[s.mat], a = k / (rho * cp), L = s.shape === 'plate' ? s.dim / 2000 : s.dim / 2000, Bi = s.h * L / k, Tinf = s.Tinf + s.qs / s.h, ls = roots(s.shape, Bi), Lc = s.shape === 'plate' ? L : s.shape === 'cyl' ? L / 2 : L / 3, tau = rho * cp * Lc / s.h;
   const at = (t, x) => { const Fo = Math.max(1e-5, a * t / (L * L)); return Tinf + (s.T0 - Tinf) * (t <= 0 ? 1 : theta(s.shape, Bi, Fo, x, ls)); };

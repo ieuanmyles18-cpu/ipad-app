@@ -59,7 +59,6 @@ function shellCalc(s) {
 }
 const VPRE = {
   air: { name: 'Compressed-air receiver', shape: 'cyl', Di: 600, L: 1500, t: 6, c: 1, p: 11, z: 0.85, mat: 'p265', Rp: 265, Rm: 410, E: 210, grp: 'gas2' },
-  auto: { name: 'Composite cure autoclave', shape: 'cyl', Di: 2000, L: 4000, t: 16, c: 1, p: 10, z: 1, mat: 'p355', Rp: 355, Rm: 510, E: 210, grp: 'gas2' },
   lpg: { name: 'LPG storage sphere', shape: 'sphere', Di: 12000, L: 0, t: 36, c: 1.5, p: 17.5, z: 1, mat: 'p355', Rp: 355, Rm: 510, E: 210, grp: 'gas1' },
 };
 function shellCard() {
@@ -122,7 +121,6 @@ function pipeCalc(s) {
 }
 const PPRE = {
   air: { name: 'Compressed-air main', nps: '2', sch: '40', p: 10, mat: 'a106', Rp: 240, Rm: 415, E: 1, c: 1.0, mill: 12.5 },
-  steam: { name: 'Steam line 16 bar', nps: '4', sch: '40', p: 16, mat: 'a106', Rp: 240, Rm: 415, E: 1, c: 1.5, mill: 12.5 },
   hyd: { name: 'Hydraulic hard pipe', nps: '1', sch: '160', p: 250, mat: 'a106', Rp: 240, Rm: 415, E: 1, c: 0, mill: 12.5 },
 };
 function pipeCard() {

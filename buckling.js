@@ -237,7 +237,6 @@ function cylCalc(s) {
 const YPRE = {
   vac: { name: 'Tank under vacuum', load: 'pressure', D: 1000, t: 3, L: 1500, mat: 's275', E: 210, nu: 0.3, sy: 275, p: 101, F: 50 },
   tube: { name: 'Thin tube, end load', load: 'axial', D: 100, t: 1, L: 300, mat: 'custom', E: 70, nu: 0.33, sy: 240, p: 101, F: 20 },
-  silo: { name: 'Thin shell (silo), axial', load: 'axial', D: 2000, t: 5, L: 4000, mat: 'custom', E: 200, nu: 0.3, sy: 235, p: 101, F: 1500 },
 };
 function cylCard() {
   const st = state('mech.buckcyl', Object.assign({ preset: 'vac' }, YPRE.vac));
