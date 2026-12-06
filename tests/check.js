@@ -429,6 +429,23 @@ const ROOT = path.resolve(__dirname, '..');
     const v = 30 / 3600 / (Math.PI * 0.01 / 4);
     ok('Water hammer: Joukowsky ρ·a·v (bar)', r.fl.dpJ, 998 * r.fl.a * v / 1e5, 1e-12); ok('Water hammer: steel pipe wave speed 1000–1450 m/s', +(r.fl.a > 1000 && r.fl.a < 1450), 1, 0);
     ok('Pressure vessel ⓘ markers explained', r.miss.length, 0, 0); }
+  // Plating & finishes: Faraday plating rate, anodise time and build-up, sacrificial anode mass, galvanic couple, thread allowance; under Materials & finishes
+  { await tab('plating'); await p.waitForTimeout(250);
+    const r = await p.evaluate(async () => { const P = window.CMS.plating, miss = new Set();
+      for (const b of document.querySelectorAll('#view-plating .chip:not(.link-chip)')) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+      document.querySelectorAll('#view-plating .ifo').forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
+      return { miss: [...miss], grp: document.querySelector('.tabs button[data-view=plating]').dataset.sub, mat: document.querySelector('.tabs button[data-view=materials]').dataset.sub,
+        pl: P.plateCalc({ metal: 'nickel', th: 10, J: 4, eff: 95, A: 1 }), an: P.anodCalc({ proc: 't2', th: 15, J: 1.5, A: 1, alloy: 'a6' }),
+        cp: P.cpCalc({ env: 'sea', A: 100, fc: 20, life: 10, L: 500, d: 100, an: 'zn', str: 'steel' }), g: P.galvCalc({ a: 6, b: 12, ra: 0.05, env: '0.25' }), gname: [P.GALV[6][0], P.GALV[12][0]],
+        th: P.threadAllow(1.25, 'g'), h: P.threadAllow(1.25, 'h').tmax, svgs: document.querySelectorAll('#view-plating .cnc-wrap svg').length }; });
+    ok('Plating & finishes sit under Mechanical › Materials & finishes, with Materials', +(r.grp === 'gmat' && r.mat === 'gmat'), 1, 0);
+    ok('Plating: nickel at 4 A/dm², 95% efficient deposits J·η·M/(nFρ) ≈ 0.78 µm/min', r.pl.rate, 400 * 0.95 * 0.05869 / (2 * 96485 * 8900) * 1e6 * 60, 1e-3);
+    ok('Plating: time = thickness ÷ rate (min)', r.pl.tmin, 10 / r.pl.rate, 1e-12);
+    ok('Anodise: Type II time = t ÷ (0.31·J·alloy factor) (min)', r.an.tmin, 15 / (0.31 * 1.5 * r.an.A[1]), 1e-12); ok('Anodise: about a third of a Type II film builds outward', r.an.build, 15 * 0.33, 1e-12); ok('Anodise: shaft Ø grows 2 × build, thread pitch Ø 4 × build', r.an.dPitch / r.an.dShaft, 2, 1e-12);
+    ok('Cathodic protection: anode mass = I × life × 8760 ÷ (u × capacity) (kg)', r.cp.M, r.cp.I * 10 * 8760 / (r.cp.An[2] * r.cp.An[1]), 1e-12); ok('Cathodic protection: 100 m² at 80 mA/m², 20% breakdown needs 1.6 A', r.cp.I, 1.6, 1e-9);
+    ok('Galvanic: stainless in aluminium is 0.4 V apart and too much for 0.25 V', +(Math.abs(r.g.d - 0.4) < 1e-9 && !r.g.ok && /Stainless/.test(r.gname[0]) && /Aluminium/.test(r.gname[1])), 1, 0);
+    ok('Thread: M8 6g allowance es = 15 + 11P = 28.75 µm, coating ≤ es/4', r.th.tmax, 28.75 / 4, 1e-12); ok('Thread: 6h leaves no room for a coating', r.h, 0, 0);
+    ok('Plating page draws five figures', r.svgs, 5, 0); ok('Plating ⓘ markers explained', r.miss.length, 0, 0); }
   // Thermal figures move: flow dots, heat-loss waves and spinning rotors on every heat tab; still drawings in sketches
   { await p.click('.modes [data-mode=heat]'); const cnt = {};
     for (const v of ['cond', 'conv', 'trans', 'hx', 'psy', 'thermo']) { await tab(v); await p.waitForTimeout(250);
@@ -438,7 +455,7 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Thermal: sketches drop the moving dots', still, 0, 0); }
   // App-wide motion: figures on these tabs move; mechanisms get a Run button that swaps the still drawing for the moving one
   { const SEL = ':is(.th-dot, .th-rise, .th-spin, .th-flow, .th-glow, .spin, .fan-spin, animate, animateMotion, animateTransform)', moving = [];
-    for (const [m, views] of [['mechanical', ['gears', 'belts', 'linkage', 'fluid', 'vib', 'pvessel', 'cnc']], ['electrical', ['diagrams']], ['radiation', ['light', 'infrared', 'gamma']], ['energy', ['wind', 'hydro', 'solar', 'nuclear', 'store']], ['systems', ['sdia']]]) {
+    for (const [m, views] of [['mechanical', ['gears', 'belts', 'linkage', 'fluid', 'vib', 'pvessel', 'plating', 'cnc']], ['electrical', ['diagrams']], ['radiation', ['light', 'infrared', 'gamma']], ['energy', ['wind', 'hydro', 'solar', 'nuclear', 'store']], ['systems', ['sdia']]]) {
       await p.click(`.modes [data-mode=${m}]`);
       for (const v of views) { await tab(v); await p.waitForTimeout(250); moving.push([v, await p.evaluate(([v, S]) => document.querySelectorAll(`#view-${v} svg ${S}`).length, [v, SEL])]); } }
     ok('Motion: every animated tab has moving parts in its figures', moving.filter(([, n]) => !n).map(([v]) => v).length, 0, 0);
