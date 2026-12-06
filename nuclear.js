@@ -12,7 +12,10 @@ const DIM = 'var(--text-secondary)', INK = 'var(--text-primary)', STEEL = '#aab6
 const ii = (...a) => U.ii(...a);
 const T = (x, y, text, o = {}) => sv('text', { x, y, class: o.h ? 'halo' : null, 'text-anchor': o.a || 'middle', fill: o.c || DIM, 'font-size': o.s || 11.5, 'font-weight': o.w || null, text });
 const ln = (x1, y1, x2, y2, o = {}) => sv('line', { x1, y1, x2, y2, stroke: o.c || DIM, 'stroke-width': o.w || 1, 'stroke-dasharray': o.d || null });
-const pl = (pts, c, w = 3, d) => sv('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-dasharray': d || null });
+const MO = window.CMS.mo;
+// a pipe run; thick runs carry a moving dash so the loops visibly circulate
+const pl = (pts, c, w = 3, d) => [sv('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-dasharray': d || null }),
+  ...(w >= 2.5 && !d ? MO.dash(`M${pts.map(p => p.join(' ')).join(' L')}`, { speed: 26, w: Math.max(1, w * 0.4), op: 0.55 }) : [])];
 const head = (x1, y1, x2, y2, c, s = 7) => { const a = Math.atan2(y2 - y1, x2 - x1), p = t => `${x2 - s * Math.cos(a + t)},${y2 - s * Math.sin(a + t)}`; return sv('polygon', { points: `${x2},${y2} ${p(0.45)} ${p(-0.45)}`, fill: c }); };
 const mk = (W, Hh, label, ...kids) => { const s = sv('svg', { viewBox: `0 0 ${W} ${Hh}`, class: 'cnc-fig', role: 'img', 'aria-label': label }); s.append(...kids.flat(9).filter(Boolean)); return s; };
 const figBox = () => el('div', { class: 'chart-wrap cnc-wrap' });
@@ -87,6 +90,7 @@ function plantSvg(s, c) {
   // vessel and core
   const vx = 52, vy = 132, vw = 62, vh = 118;
   k.push(sv('rect', { x: vx, y: vy, width: vw, height: vh, rx: 26, fill: '#232a35', stroke: STEEL, 'stroke-width': 2 }));
+  k.push(...MO.glow('rect', { x: vx + 8, y: vy + 50, width: 46, height: 54, rx: 6 }, '#6fb6ff', { blur: 6, op: 0.45 }));
   for (let i = 0; i < 6; i++) k.push(sv('rect', { x: vx + 10 + i * 7.5, y: vy + 52, width: 5, height: 50, fill: s.type === 'phwr' ? '#c4a35a' : '#d9a441' }));
   for (let i = 0; i < 3; i++) k.push(ln(vx + 18 + i * 13, vy - 22, vx + 18 + i * 13, vy + 62, { c: '#9aa4b5', w: 2.5 }));
   k.push(T(vx + vw / 2, vy + vh + 16, `core ${fmt(s.Pt, 0)} MWt`, { s: 10.5, c: AMBER, w: 600, h: 1 }));
@@ -94,7 +98,7 @@ function plantSvg(s, c) {
   if (bwr) {
     // steam straight from the vessel; feedwater back
     k.push(pl([[vx + vw - 10, vy + 10], [vx + vw - 10, 70], [292, 70]], STEAM, 4), head(280, 70, 292, 70, STEAM, 8));
-    k.push(pl([[320, 178], [320, 228], [vx + vw, 228]], COLD, 3), head(vx + vw + 14, 228, vx + vw, 228, COLD, 7), sv('circle', { cx: 250, cy: 228, r: 8, fill: '#2a3140', stroke: COLD, 'stroke-width': 2 }));
+    k.push(pl([[320, 178], [320, 228], [vx + vw, 228]], COLD, 3), head(vx + vw + 14, 228, vx + vw, 228, COLD, 7), sv('circle', { cx: 250, cy: 228, r: 8, fill: '#2a3140', stroke: COLD, 'stroke-width': 2 }), MO.rotor(250, 228, 6, COLD, { blades: 4, dur: 0.9 }));
     k.push(T(160, 60, `steam ${fmt(s.tSteam, 0)} °C, ${fmt(s.pPrim, 0)} bar`, { s: 10, c: INK, h: 1 }));
   } else {
     // primary loop to the steam generator (or gas circulator)
@@ -102,10 +106,10 @@ function plantSvg(s, c) {
     k.push(sv('rect', { x: gx, y: gy, width: gw, height: gh, rx: 18, fill: '#232a35', stroke: STEEL, 'stroke-width': 2 }));
     for (let y = gy + 40; y < gy + gh - 20; y += 12) k.push(sv('path', { d: `M${gx + 8} ${y} q11 -8 22 0`, fill: 'none', stroke: cool, 'stroke-width': 1.5 }));
     k.push(pl([[vx + vw, vy + 40], [gx, vy + 40]], cool, 4), pl([[gx, gy + gh - 18], [140, gy + gh - 18], [140, vy + 92], [vx + vw, vy + 92]], gas ? '#a8955a' : COLD, 4));
-    k.push(sv('circle', { cx: 140, cy: gy + gh - 18, r: 8, fill: '#2a3140', stroke: COLD, 'stroke-width': 2 }));
+    k.push(sv('circle', { cx: 140, cy: gy + gh - 18, r: 8, fill: '#2a3140', stroke: COLD, 'stroke-width': 2 }), MO.rotor(140, gy + gh - 18, 6, COLD, { blades: 4, dur: 0.9 }));
     if (pwr) k.push(sv('rect', { x: 122, y: 92, width: 22, height: 40, rx: 10, fill: '#232a35', stroke: STEEL, 'stroke-width': 1.5 }), ln(133, 132, 133, vy + 40, { c: cool, w: 2 }));
     k.push(pl([[gx + gw / 2, gy], [gx + gw / 2, 70], [292, 70]], STEAM, 4), head(280, 70, 292, 70, STEAM, 8));
-    k.push(pl([[320, 178], [320, 210], [gx + gw, 210]], COLD, 3), head(gx + gw + 14, 210, gx + gw, 210, COLD, 7), sv('circle', { cx: 250, cy: 210, r: 8, fill: '#2a3140', stroke: COLD, 'stroke-width': 2 }));
+    k.push(pl([[320, 178], [320, 210], [gx + gw, 210]], COLD, 3), head(gx + gw + 14, 210, gx + gw, 210, COLD, 7), sv('circle', { cx: 250, cy: 210, r: 8, fill: '#2a3140', stroke: COLD, 'stroke-width': 2 }), MO.rotor(250, 210, 6, COLD, { blades: 4, dur: 0.9 }));
     k.push(T(95, 286, `${gas ? 'helium' : s.type === 'phwr' ? 'heavy water' : 'water'} ${fmt(s.tHot, 0)} °C, ${fmt(s.pPrim, 0)} bar`, { s: 10, c: cool, h: 1, a: 'start' }), T(256, 60, `steam ${fmt(s.tSteam, 0)} °C`, { s: 10, c: INK, h: 1 }));
   }
   // turbine, generator, condenser
@@ -115,7 +119,8 @@ function plantSvg(s, c) {
   k.push(ln(327, 90, 327, 138, { c: STEAM, w: 3 }), sv('rect', { x: 296, y: 138, width: 62, height: 40, rx: 4, fill: '#2a3140', stroke: STEEL }), T(292, 172, 'condenser', { s: 10, a: 'end', h: 1 }));
   // cooling tower and its loop
   k.push(sv('path', { d: 'M472 268 C482 220 486 196 478 150 L548 150 C540 196 544 220 554 268 Z', fill: '#2f3a4a', stroke: STEEL }));
-  for (let i = 0; i < 3; i++) k.push(sv('path', { d: `M${496 + i * 12} 144 q-8 -14 2 -26 q8 -12 -2 -24`, fill: 'none', stroke: STEAM, 'stroke-width': 1.4, opacity: 0.6 }));
+  for (let i = 0; i < 3; i++) k.push(sv('g', { transform: `rotate(-90 ${496 + i * 12} 144)` }, sv('g', MO.still() ? {} : { class: 'th-rise', style: `animation-duration:3s;animation-delay:${-i}s` }, sv('g', { transform: `rotate(90 ${496 + i * 12} 144)` }, sv('path', { d: `M${496 + i * 12} 144 q-8 -14 2 -26 q8 -12 -2 -24`, fill: 'none', stroke: STEAM, 'stroke-width': 1.4, opacity: 0.6 })))));
+  k.push(MO.rotor(327, 71, 10, '#aab6c6', { blades: 6, dur: 0.8 }));
   k.push(pl([[358, 150], [470, 150], [470, 170]], HOT, 2.5), pl([[477, 252], [410, 252], [410, 168], [358, 168]], COLD, 2.5));
   k.push(T(513, 286, `${fmt(c.waste, 0)} MW waste heat`, { s: 10, c: INK, h: 1 }));
   // markers

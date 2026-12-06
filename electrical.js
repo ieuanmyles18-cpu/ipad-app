@@ -179,7 +179,11 @@ const FIL_D = 7; // µm, typical carbon filament
 const FUSES = [1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125];
 const INK = 'var(--text-primary)', DIM = 'var(--text-secondary)';
 const W = { L: '#a5642a', N: '#3d7fe0', E: '#2f9e44', Ey: '#e3c21f', P: '#d23c3c', M: '#9a9a9a', S: 'var(--text-secondary)' };
-const wl = (pts, c, o = {}) => sv('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: c, 'stroke-width': o.w || 2.2, 'stroke-dasharray': o.dash || null, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+// a wire; coloured conductors that carry current (not earth, not control or dashed links) show it moving along them
+const NOFLOW = new Set([INK, DIM, W.E, W.Ey, W.S]);
+const wl = (pts, c, o = {}) => { const line = sv('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: c, 'stroke-width': o.w || 2.2, 'stroke-dasharray': o.dash || null, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+  if (o.dash || NOFLOW.has(c) || (o.w || 2.2) < 2 || o.still) return line;
+  return [line, ...window.CMS.mo.dash(`M${pts.map(p => p.join(' ')).join(' L')}`, { speed: 22, w: 1.1, op: 0.55, c: '#fff6d8', da: '3 15' })]; };
 // labels with a halo are drawn after the wires, so a wire passing behind one breaks neatly instead of crossing the text
 const onTop = k => { const f = k.flat(9).filter(Boolean), up = e => e.matches?.('text.halo') || e.classList?.contains('ifo'); return [...f.filter(e => !up(e)), ...f.filter(up)]; };
 const wt = (x, y, t, o = {}) => sv('text', { x, y, class: 'halo', 'text-anchor': o.a || 'middle', fill: o.c || INK, 'font-size': o.fs || 12, 'font-weight': o.fw || null, text: t });
@@ -246,7 +250,7 @@ function wiringDiagram(o) {
   if (ac) k.push(ii(70, 310, 'earth'));
   // cable note
   k.push(wt(90, yB + 22, `cable ≥ ${o.cable}`, { a: 'start', fs: 11, c: DIM }));
-  svg.append(...k.filter(Boolean));
+  svg.append(...k.flat(9).filter(Boolean));
   return svg;
 }
 

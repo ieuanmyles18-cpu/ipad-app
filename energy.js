@@ -81,6 +81,7 @@ function windCalc(st) {
   const net = aep * (1 - st.loss / 100) * st.n, cf = net / (st.rated * st.n * 8760), dens = 0.5 * rho * c ** 3 * gamma(1 + 3 / k), rpm = st.tsr * vr / (st.D / 2) * 60 / (2 * Math.PI);
   return { vh, rho, A, vr, P, c, bins, net, cf, dens, rpm, tip: st.tsr * vr };
 }
+const MO = window.CMS.mo;
 function windSvg(st, r) {
   const k = [], gy = 226, top = 34, Htot = st.hub + st.D / 2, sc = (gy - top) / Math.max(Htot, 14), x = 200, hy = gy - st.hub * sc, R = st.D / 2 * sc;
   k.push(title(16, 18, `Turbine to scale: hub ${fmt(st.hub, 0)} m, rotor Ø${fmt(st.D, 1)} m`));
@@ -98,6 +99,9 @@ function windSvg(st, r) {
   // wind shear profile
   const px = 30, z0 = +st.z0, vAt = h => st.v * Math.log(Math.max(h, z0 * 1.5) / z0) / Math.log(st.zref / z0), vmax = vAt(Htot) || 1, ws = 70 / vmax, pts = [];
   for (let i = 1; i <= 24; i++) { const h = Htot * i / 24; pts.push(`${px + vAt(h) * ws},${gy - h * sc}`); }
+  // wind streaks: faster higher up, as the shear profile says
+  for (let j = 1; j <= 5; j++) { const h = Htot * (j - 0.4) / 5, yy = gy - h * sc, v = vAt(h) / vmax; if (yy < top + 4) continue;
+    k.push(...MO.dots(`M${px + 84} ${yy.toFixed(1)} L318 ${yy.toFixed(1)}`, { n: 3, dur: MO.lim(2.6 / Math.max(0.2, v), 2, 10), r: 1.5, c: '#cfe3ff', op: 0.55, fade: '0;1;1;0', off: j * 0.7 })); }
   k.push(sv('polyline', { points: `${px},${gy} ${pts.join(' ')}`, fill: 'none', stroke: GREEN, 'stroke-width': 1.5 }), ln(px, gy, px, top, { c: '#5b6676' }));
   for (const h of [st.zref, st.hub]) if (h <= Htot) k.push(arrow(px, gy - h * sc, px + vAt(h) * ws, gy - h * sc, GREEN, 1.4));
   k.push(T(px + vAt(st.hub) * ws + 6, hy + 4, `${fmt(r.vh, 1)} m/s at hub`, { a: 'start', c: GREEN, s: 11 }), T(px + vAt(st.zref) * ws + 6, gy - st.zref * sc + 4, `${fmt(st.v, 1)} m/s at ${st.zref} m`, { a: 'start', c: GREEN, s: 10.5 }));
@@ -176,8 +180,11 @@ function hydroSvg(st, r) {
   k.push(sv('rect', { x: x0 + 30, y: y0 - 20, width: 26, height: 26, fill: '#56657c', stroke: STEEL }), sv('rect', { x: x0 + 32, y: y0 - 10, width: 22, height: 14, fill: WATER, 'fill-opacity': 0.8 }), T(x0 + 43, y0 - 26, 'intake', { s: 10.5 }));
   // penstock
   k.push(ln(x0 + 56, y0, x1 - 30, y1 - 8, { c: '#c9d2de', w: 6 }), ln(x0 + 56, y0, x1 - 30, y1 - 8, { c: WATER, w: 2.5 }));
+  // water moving: stream into the intake, fast down the penstock, out along the tailrace
+  k.push(...MO.dash(`M4 ${y0 - 1} L${x0 + 32} ${y0 - 1}`, { speed: 14, w: 1.2, op: 0.5, c: '#cfe3ff' }), ...MO.dots(`M${x0 + 56} ${y0} L${x1 - 30} ${y1 - 8}`, { n: 5, dur: MO.lim(3 / Math.max(0.3, r.v), 0.8, 4), r: 1.8, c: '#e6f2ff', op: 0.9 }),
+    ...MO.dash(`M${x1 + 28} ${y1 + 5} L598 ${y1 + 11}`, { speed: 18, w: 1.2, op: 0.5, c: '#cfe3ff' }));
   // powerhouse
-  k.push(sv('path', { d: `M${x1 - 34} ${y1 + 6} L${x1 - 34} ${y1 - 24} L${x1 - 4} ${y1 - 40} L${x1 + 26} ${y1 - 24} L${x1 + 26} ${y1 + 6} Z`, fill: '#56657c', stroke: STEEL }), sv('circle', { cx: x1 - 4, cy: y1 - 8, r: 9, fill: '#2a3a52', stroke: AMBER, 'stroke-width': 2 }), T(x1 - 4, y1 - 46, r.t.name, { s: 10.5, c: AMBER }));
+  k.push(sv('path', { d: `M${x1 - 34} ${y1 + 6} L${x1 - 34} ${y1 - 24} L${x1 - 4} ${y1 - 40} L${x1 + 26} ${y1 - 24} L${x1 + 26} ${y1 + 6} Z`, fill: '#56657c', stroke: STEEL }), sv('circle', { cx: x1 - 4, cy: y1 - 8, r: 9, fill: '#2a3a52', stroke: AMBER, 'stroke-width': 2 }), MO.rotor(x1 - 4, y1 - 8, 7, AMBER, { blades: 5, dur: 1 }), T(x1 - 4, y1 - 46, r.t.name, { s: 10.5, c: AMBER }));
   // tailrace
   k.push(sv('path', { d: `M${x1 + 26} ${y1 + 2} L600 ${y1 + 8} L600 ${y1 + 14} L${x1 + 26} ${y1 + 8} Z`, fill: WATER, 'fill-opacity': 0.7 }), T(560, y1 + 26, 'tailrace', { a: 'end', s: 10.5, c: '#9cc6ff' }));
   // heads
@@ -295,6 +302,7 @@ function pvSvg(st, r) {
   // noon sun at midsummer and midwinter, shining onto the middle of the panel
   const ox = lx - L * c / 2, oy = ly - L * s / 2;
   for (const [e, lab, col] of [[r.elevS, 'midsummer', '#ffd166'], [r.elevW, 'midwinter', '#ff9e6b']]) { if (e <= 0) continue; const er = e * Math.PI / 180, R = Math.min(230, (oy - 40) / Math.sin(er), (430 - ox) / Math.cos(er)), sx = ox + R * Math.cos(er), sy = oy - R * Math.sin(er);
+    k.push(...MO.glow('circle', { cx: sx, cy: sy, r: 13 }, col, { blur: 5, op: 0.5 }), ...MO.dots(`M${sx} ${sy} L${ox} ${oy}`, { n: 4, dur: 2.2, r: 2, c: col, op: 0.95, fade: '0;1;1;0.2' }));
     k.push(ln(sx, sy, ox, oy, { c: col, d: '5 4', w: 1.5 }), sv('circle', { cx: sx, cy: sy, r: 9, fill: col }), T(sx + 12, sy + 24, `${lab} ${fmt(e, 0)}°`, { a: 'start', c: col, s: 10.5, h: 1 })); }
   // compass
   const cx = 540, cy = 146, cr = 20, a = (st.az + (st.lat >= 0 ? 180 : 0)) * Math.PI / 180;
@@ -357,7 +365,8 @@ function stringSvg(st, vocC) {
   for (let i = 0; i < n; i++) { const x = 20 + i * 40; k.push(sv('rect', { x, y: y - 26, width: 32, height: 52, rx: 2, fill: '#1f4f9e', stroke: '#6fa1ee' }), ln(x + 16, y - 26, x + 16, y + 26, { c: '#6fa1ee' }), ln(x, y, x + 32, y, { c: '#6fa1ee' })); if (i) k.push(ln(x - 8, y + 30, x, y + 30, { c: AMBER, w: 2 })); }
   if (st.ns > 6) k.push(T(20 + 6 * 40 + 4, y + 4, `… ${st.ns}`, { a: 'start', c: INK }));
   k.push(T(20, y + 48, `${st.ns} in series × ${st.np} string${st.np > 1 ? 's' : ''} · cold Voc ${fmt(vocC, 0)} V`, { a: 'start', s: 10.5, c: INK }));
-  const ix = 340; k.push(arrow(300, y, ix - 8, y, AMBER, 2), T(318, y - 8, 'DC', { c: AMBER, s: 10.5 }), sv('rect', { x: ix, y: y - 26, width: 74, height: 52, rx: 6, fill: '#465161', stroke: STEEL }), T(ix + 37, y + 4, 'inverter', { c: INK, s: 11 }),
+  const ix = 340; k.push(...MO.dots(`M300 ${y} L${ix - 8} ${y}`, { n: 2, dur: 1, r: 2.2, c: AMBER }), ...MO.dots(`M${ix + 74} ${y} L${ix + 118} ${y}`, { n: 2, dur: 0.8, r: 2.2, c: GREEN }), ...MO.dots(`M${ix + 166} ${y} L${ix + 210} ${y}`, { n: 2, dur: 0.8, r: 2.2, c: GREEN }));
+  k.push(arrow(300, y, ix - 8, y, AMBER, 2), T(318, y - 8, 'DC', { c: AMBER, s: 10.5 }), sv('rect', { x: ix, y: y - 26, width: 74, height: 52, rx: 6, fill: '#465161', stroke: STEEL }), T(ix + 37, y + 4, 'inverter', { c: INK, s: 11 }),
     arrow(ix + 74, y, ix + 118, y, GREEN, 2), T(ix + 96, y - 8, 'AC', { c: GREEN, s: 10.5 }), sv('rect', { x: ix + 120, y: y - 18, width: 46, height: 36, rx: 4, fill: '#56657c', stroke: STEEL }), T(ix + 143, y + 4, 'meter', { s: 10.5, c: INK }),
     arrow(ix + 166, y, ix + 210, y, GREEN, 2), T(ix + 236, y + 4, 'grid', { c: INK }));
   k.push(ii(36, y - 40, 'pvpanel'), ii(260, y + 30, 'pvstring'), ii(ix + 37, y - 40, 'inverter'), ii(ix + 143, y - 32, 'meter'), ii(ix + 240, y - 18, 'grid'));
@@ -405,7 +414,9 @@ function systemSvg(src, gen, year) {
   const k = [title(16, 18, 'How the parts connect')], y = 110, has = s => src.includes(s);
   const box = (x, yy, w, h, t, c = '#465161') => [sv('rect', { x, y: yy, width: w, height: h, rx: 8, fill: c, stroke: STEEL }), T(x + w / 2, yy + h / 2 + 4, t, { c: INK, s: 11 })];
   const srcs = [['pv', 'Solar', 44], ['wind', 'Wind', 104], ['hydro', 'Hydro', 164]];
-  for (const [s, t, yy] of srcs) { k.push(box(20, yy - 18, 90, 36, t, has(s) ? '#2a4a70' : '#2c323b'), arrow(110, yy, 196, y, has(s) ? AMBER : '#4a515c', 1.6)); }
+  for (const [s, t, yy] of srcs) { k.push(box(20, yy - 18, 90, 36, t, has(s) ? '#2a4a70' : '#2c323b'), arrow(110, yy, 196, y, has(s) ? AMBER : '#4a515c', 1.6)); if (has(s)) k.push(...MO.dots(`M110 ${yy} L196 ${y}`, { n: 2, dur: 1.4, r: 2.2, c: AMBER })); }
+  // energy flowing: to the loads always; to or from the grid by the balance; the battery charges and discharges in turn
+  k.push(...MO.dots(`M310 ${y} L380 ${y}`, { n: 2, dur: 1.1, r: 2.2, c: GREEN }), ...MO.dots(gen > year ? `M310 ${y - 14} L380 50` : `M380 50 L310 ${y - 14}`, { n: 2, dur: 1.4, r: 2.2, c: BLUE }), ...MO.dots(`M249 ${y + 30} L249 ${y + 58} M261 ${y + 58} L261 ${y + 30}`, { n: 2, dur: 2.4, r: 2, c: GREEN }));
   k.push(box(200, y - 28, 110, 56, 'hybrid inverter'), box(220, y + 62, 70, 40, 'battery', '#3d5a3d'), arrow(255, y + 28, 255, y + 60, GREEN, 1.6), arrow(255, y + 60, 255, y + 28, GREEN, 1.6));
   k.push(arrow(310, y, 380, y, GREEN, 2), box(384, y - 22, 80, 44, 'loads'), arrow(310, y - 14, 380, 50, BLUE, 1.6), box(384, 30, 80, 40, 'grid / meter'), T(486, 54, gen > year ? 'export the surplus' : 'import the shortfall', { a: 'start', s: 10.5 }), T(486, y + 4, `${etxt(year)} a year`, { a: 'start', s: 10.5, c: INK }));
   k.push(ii(196, y - 40, 'hybridinv'), ii(306, y + 70, 'battbank'), ii(470, 22, 'grid'), ii(470, y - 28, 'loads'));

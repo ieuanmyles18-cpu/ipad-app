@@ -20,6 +20,7 @@ function dimL(x1, y1, x2, y2, label, o = {}) {
   return [ln(x1, y1, x2, y2, { c }), head(x2, y2, x1, y1, c, 5), head(x1, y1, x2, y2, c, 5), T(o.lx ?? (vert ? mx + 7 : mx), o.ly ?? (vert ? my + 4 : my - 6), label, { a: o.a || (vert ? 'start' : 'middle'), c: o.tc || INK, s: o.s })];
 }
 let gid = 0;
+const MO = window.CMS.mo;
 const mk = (W, Hh, label, ...kids) => { const s = sv('svg', { viewBox: `0 0 ${W} ${Hh}`, class: 'cnc-fig', role: 'img', 'aria-label': label }); s.append(...kids.flat(9).filter(Boolean)); return s; };
 const figBox = () => el('div', { class: 'chart-wrap cnc-wrap' });
 const title = (x, y, t) => T(x, y, t, { a: 'start', c: INK, w: 600, s: 12 });
@@ -142,6 +143,8 @@ function beamCard() {
     k.push(sv('rect', { x: 0, y: fy, width: 600, height: 40, fill: GROUND }), ln(0, fy, 600, fy, { c: GROUNDS }));
     k.push(sv('polygon', { points: `${lx - 10},${ly + 6} ${lx + 10},${ly + 6} ${lx + half},${fy} ${lx - half},${fy}`, fill: `url(#${gi})`, stroke: '#ffe28a', 'stroke-dasharray': '4 4' }));
     for (const f of [-0.6, -0.3, 0.3, 0.6]) k.push(ln(lx + f * 8, ly + 8, lx + f * half, fy - 2, { c: '#ffe28a', w: 0.8, d: '1 5' }));
+    // light travelling down the beam
+    for (const [j, f] of [-0.8, -0.45, 0, 0.45, 0.8].entries()) k.push(...MO.dots(`M${lx + f * 8} ${ly + 8} L${lx + f * half} ${fy - 2}`, { n: 2, dur: 1.6, r: 1.8, c: '#fff2b3', op: 0.9, fade: '0;1;1;0.3', off: j * 0.3 }));
     // brightness strip across the spot: cos³ fall-off towards the edge
     const sw = Math.max(2 * half, 60), nseg = 24; for (let i = 0; i < nseg; i++) { const u = (i + 0.5) / nseg * 2 - 1, a = Math.atan(Math.abs(u) * Math.tan(th / 2) * sw / Math.max(2 * half, 1)), rel = Math.abs(u) * sw / 2 <= half ? (1 - 0.5 * (Math.abs(u) * sw / 2 / Math.max(half, 1)) ** 2) * Math.cos(a) ** 3 : 0; k.push(sv('rect', { x: lx - sw / 2 + i * sw / nseg, y: fy + 1, width: sw / nseg + 0.3, height: 7, fill: '#ffe28a', 'fill-opacity': Math.max(0.03, rel * 0.9) })); }
     k.push(sv('rect', { x: lx - 18, y: ly - 10, width: 36, height: 16, rx: 4, fill: '#56657c', stroke: STEEL }), sv('ellipse', { cx: lx, cy: ly + 7, rx: 10, ry: 3, fill: '#fff2b3' }));
@@ -220,6 +223,9 @@ function refractCard() {
     if (crit != null) { const c = crit * Math.PI / 180; k.push(sv('path', { d: `M${cx} ${cy} L${cx - R * Math.sin(c)} ${cy - R * Math.cos(c)} A${R} ${R} 0 0 1 ${cx + R * Math.sin(c)} ${cy - R * Math.cos(c)} Z`, fill: GREEN, 'fill-opacity': 0.07, stroke: GREEN, 'stroke-opacity': 0.5, 'stroke-dasharray': '3 3' }), T(cx + R * Math.sin(c) + 4, cy - R * Math.cos(c) + 12, `θc ${fmt(crit, 1)}°`, { a: 'start', s: 10, c: GREEN })); }
     const ix = cx - R * Math.sin(a), iy = cy - R * Math.cos(a);
     k.push(arrow(ix, iy, cx, cy, '#ffe28a', 2.4), arrow(cx, cy, cx + R * Math.sin(a), cy - R * Math.cos(a), '#ffe28a', tir ? 2.4 : 1 + R0 * 6));
+    // photons: slower in the denser medium (speed c ÷ n), so they bunch up there; a few reflect
+    { const L1 = R * n1, L2 = R * (tir ? n1 : n2), kt = `0;${(L1 / (L1 + L2)).toFixed(3)};1`, ex2 = tir ? cx + R * Math.sin(a) : cx + R * Math.sin(b), ey2 = tir ? cy - R * Math.cos(a) : cy + R * Math.cos(b);
+      k.push(...MO.dots(`M${ix} ${iy} L${cx} ${cy} L${ex2} ${ey2}`, { n: 5, dur: 3.2 * (n1 + (tir ? n1 : n2)) / 2.5, r: 2.4, c: '#fff2b3', op: 0.95, kt, kp: '0;0.5;1', fade: '0;1;1;1;0' })); }
     if (!tir) k.push(arrow(cx, cy, cx + R * Math.sin(b), cy + R * Math.cos(b), '#ffe28a', 2.4), T(cx + 8, cy + 78, `${fmt(b * 180 / Math.PI, 1)}°`, { a: 'start', c: AMBER }));
     k.push(T(cx - 8, cy - 70, `${st.a}°`, { a: 'end', c: AMBER }), T(cx + 4, 22, 'normal', { a: 'start', s: 10 }));
     k.push(ii(cx - 14, 18, 'normalline'), ii(cx + R * Math.sin(a) + 14, cy - R * Math.cos(a), tir ? 'tir' : 'reflection'), ii(470, cy - 12, 'refindex'));
@@ -233,7 +239,7 @@ function refractCard() {
     const a1 = Math.min(acc, 0.7) * 0.85, b1 = Math.asin(Math.sin(a1) / n1), sx = ex - 50, sy = ey - 50 * Math.tan(a1);
     let px = ex, py = ey, dir = -1, pts = `${sx},${sy} ${px},${py}`, bounces = [];
     while (px < 578) { const ty = dir < 0 ? top : bot, dx = Math.abs(ty - py) / Math.tan(Math.max(b1, 0.02)); if (px + dx > 578) { pts += ` 578,${py + dir * (578 - px) * Math.tan(b1)}`; break; } px += dx; py = ty; pts += ` ${px},${py}`; bounces.push([px, py]); dir = -dir; }
-    f.push(sv('polyline', { points: pts, fill: 'none', stroke: '#ffe28a', 'stroke-width': 2 }));
+    f.push(sv('polyline', { points: pts, fill: 'none', stroke: '#ffe28a', 'stroke-width': 2 }), ...MO.dots(`M${pts.split(' ').join(' L')}`, { n: 4, dur: 4, r: 2.4, c: '#fff8d0', op: 0.95 }));
     // rejected ray: steeper, leaks into the cladding
     const a2 = Math.min(acc + 0.35, 1.3), b2 = Math.asin(Math.min(0.999, Math.sin(a2) / n1)), qx = ex + (ey - top) / Math.tan(b2), inc = Math.PI / 2 - b2, so = n1 / n2 * Math.sin(inc);
     if (so < 1) { const out_ = Math.asin(so), ox = qx + (top - 62) * Math.tan(out_); f.push(sv('polyline', { points: `${ex - 50},${ey + 50 * Math.tan(a2)} ${ex},${ey} ${qx},${top} ${Math.min(ox, 575)},62`, fill: 'none', stroke: RED, 'stroke-width': 1.4, 'stroke-dasharray': '5 3' }), T(Math.min(ox, 520) + 6, 56, 'too steep: leaks out', { a: 'start', s: 10, c: RED })); }
@@ -263,8 +269,9 @@ function thermalCard() {
       TK > 800 ? note('Above about 525 °C a surface starts to glow dull red as part of its radiation reaches the visible band.') : null);
     const k = [title(16, 18, 'Heat radiated from a surface')], y = 150;
     k.push(sv('rect', { x: 120, y, width: 260, height: 24, rx: 3, fill: kRGB(Math.max(1000, Math.min(TK, 6000))), 'fill-opacity': TK > 800 ? 0.9 : 0.25, stroke: '#ff8a65' }), T(250, y + 40, `surface ${st.T} °C, ε = ${st.e}`, { c: INK }));
-    for (let i = 0; i < 7; i++) { const x = 140 + i * 37, len_ = 40 + 60 * Math.min(1, Math.log10(1 + Pe / st.A / 100) / 2); k.push(sv('path', { d: `M${x} ${y - 4} q6 ${-len_ / 4} 0 ${-len_ / 2} q-6 ${-len_ / 4} 0 ${-len_ / 2}`, fill: 'none', stroke: RED, 'stroke-width': 1.6 }), head(x, y - len_ + 6, x, y - len_ - 4, RED, 7)); }
-    for (let i = 0; i < 3; i++) { const x = 430 + i * 40; k.push(sv('path', { d: `M${x} 40 q-6 18 0 36 q6 18 0 36`, fill: 'none', stroke: BLUE, 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }), head(x, 100, x, 112, BLUE, 6)); }
+    for (let i = 0; i < 7; i++) { const x = 140 + i * 37, len_ = 40 + 60 * Math.min(1, Math.log10(1 + Pe / st.A / 100) / 2); k.push(sv('path', { d: `M${x} ${y - 4} q6 ${-len_ / 4} 0 ${-len_ / 2} q-6 ${-len_ / 4} 0 ${-len_ / 2}`, fill: 'none', stroke: RED, 'stroke-width': 1.6 }), head(x, y - len_ + 6, x, y - len_ - 4, RED, 7));
+      k.push(...MO.dots(`M${x} ${y - 4} q6 ${-len_ / 4} 0 ${-len_ / 2} q-6 ${-len_ / 4} 0 ${-len_ / 2}`, { n: 1, dur: MO.lim(2.4 - TK / 1500, 0.8, 2.4), r: 2.2, c: '#ffb199', op: 0.95, fade: '0;1;1;0', off: i * 0.37 })); }
+    for (let i = 0; i < 3; i++) { const x = 430 + i * 40; k.push(sv('path', { d: `M${x} 40 q-6 18 0 36 q6 18 0 36`, fill: 'none', stroke: BLUE, 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }), head(x, 100, x, 112, BLUE, 6)); k.push(...MO.dots(`M${x} 40 q-6 18 0 36 q6 18 0 36`, { n: 1, dur: 2.6, r: 1.8, c: '#9cc6ff', op: 0.9, fade: '0;1;1;0', off: i * 0.8 })); }
     k.push(T(460, 132, `back from the room at ${st.Ts} °C`, { s: 10.5, c: BLUE }), T(250, 34, `${fmt(Pe / st.A, 0)} W/m² · peak ${fmt(lp, 1)} µm`, { c: '#ff8a65', w: 600 }));
     k.push(ii(395, y + 12, 'emiss'), ii(130, 50, 'wienpeak'), ii(540, 50, 'netrad'));
     fig.replaceChildren(mk(600, 200, 'Thermal radiation from a surface', k));
@@ -414,7 +421,10 @@ function shieldCard() {
     const k = [title(16, 18, `${s.name} source, shield and person`)], sx = 70, sy = 100, shx = 200, bw = st.mat === 'none' ? 0 : Math.max(8, Math.min(90, nh * 14)), px = 470;
     k.push(...trefoil(sx, sy, 15), T(sx, sy + 34, `${st.A} GBq`, { c: INK, s: 10.5 }));
     const thick = Math.min(9, 2 + Math.log10(1 + R_.u)), after = Math.max(0.5, thick * Math.sqrt(R_.T));
-    for (const dy of [-24, 0, 24]) { k.push(ln(sx + 20, sy + dy * 0.4, shx, sy + dy, { c: VIOLET, w: thick, d: null }), ln(shx + bw, sy + dy, px - 24, sy + dy * 0.6, { c: VIOLET, w: after })); k.push(head(px - 34, sy + dy * 0.6, px - 22, sy + dy * 0.6, VIOLET, 6 + after)); }
+    for (const dy of [-24, 0, 24]) { k.push(ln(sx + 20, sy + dy * 0.4, shx, sy + dy, { c: VIOLET, w: thick, d: null }), ln(shx + bw, sy + dy, px - 24, sy + dy * 0.6, { c: VIOLET, w: after }));
+      // photons: many reach the shield, only the transmitted share carries on (count by the fraction that gets through)
+      k.push(...MO.dots(`M${sx + 20} ${sy + dy * 0.4} L${shx} ${sy + dy}`, { n: 3, dur: 1, r: 2, c: '#e3d2ff', op: 0.95, off: (dy + 24) / 60 }));
+      const nT = Math.round(3 * Math.sqrt(R_.T)); if (nT > 0) k.push(...MO.dots(`M${shx + bw} ${sy + dy} L${px - 24} ${sy + dy * 0.6}`, { n: nT, dur: 1.6, r: 2, c: '#e3d2ff', op: 0.95, off: (dy + 24) / 50 })); k.push(head(px - 34, sy + dy * 0.6, px - 22, sy + dy * 0.6, VIOLET, 6 + after)); }
     if (bw) { k.push(sv('rect', { x: shx, y: sy - 50, width: bw, height: 100, fill: { lead: '#7c8794', tungsten: '#9aa2ad', steel: '#6d7f95', concrete: '#a69d8a', water: '#4d8fd9' }[st.mat], stroke: STEEL }));
       for (let i = 1; i < Math.min(nh, 40); i++) k.push(ln(shx + i / nh * bw, sy - 50, shx + i / nh * bw, sy + 50, { c: '#0d0f12', w: 0.6, d: '2 2' }));
       k.push(T(shx + bw / 2, sy - 58, `${st.t} mm ${st.mat}`, { c: INK, s: 10.5 }), T(shx + bw / 2, sy + 64, `${fmt(nh, 1)} × HVL ${s.hvl[st.mat]} mm`, { s: 10 }), ii(shx + bw + 12, sy - 44, 'hvl')); }
