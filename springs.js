@@ -57,10 +57,8 @@ function compCalc(s) {
   return { C, K, k, nt, Ls, rm, Ssy, Ssu, x1, x2, F1, F2, Fs, t1, t2, ts, ta, tm, Sse, nf, ns: Ssy / ts, n2: Ssy / t2, slender, stable, nu, m, f, clash, Do: D + d, Di: D - d, pitch: (s.L0 - (e[2] + e[1]) * d) / na };
 }
 const CPRE = {
-  valve: { name: 'Engine valve spring', d: 4.2, D: 28, na: 5.5, L0: 52, L1: 42, L2: 32, ends: 'cg', seat: 'ff', peen: 'yes', fr: 50 },
-  push: { name: 'Push-button return', d: 0.6, D: 6, na: 8, L0: 18, L1: 15, L2: 11, ends: 'cg', seat: 'ff', peen: 'no', fr: 0 },
   clamp: { name: 'Fixture clamp', d: 2.5, D: 18, na: 9, L0: 60, L1: 50, L2: 40, ends: 'cg', seat: 'ff', peen: 'no', fr: 0 },
-  die: { name: 'Heavy press return', d: 6, D: 38, na: 7, L0: 110, L1: 95, L2: 80, ends: 'cg', seat: 'ff', peen: 'yes', fr: 5 },
+  valve: { name: 'Engine valve spring', d: 4.2, D: 28, na: 5.5, L0: 52, L1: 42, L2: 32, ends: 'cg', seat: 'ff', peen: 'yes', fr: 50 },
   long: { name: 'Long spring on a rod', d: 1.5, D: 12, na: 30, L0: 90, L1: 70, L2: 55, ends: 'c', seat: 'pp', peen: 'no', fr: 0 },
 };
 function compCard() {

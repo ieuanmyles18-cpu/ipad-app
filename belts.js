@@ -51,9 +51,7 @@ function beltCalc(s) {
 }
 const BPRE = {
   fan: { name: 'Fan drive', sec: 'spa', d1: 125, d2: 250, C: 450, P: 5.5, n1: 1450, mu: 0.25, sf: 1 },
-  comp: { name: 'Compressor drive', sec: 'spb', d1: 160, d2: 560, C: 700, P: 15, n1: 1460, mu: 0.25, sf: 1.4 },
   tool: { name: 'Machine-tool spindle', sec: 'pj', d1: 90, d2: 90, C: 300, P: 2.2, n1: 2900, mu: 0.25, sf: 1.2 },
-  conv: { name: 'Conveyor head drive', sec: 'spz', d1: 100, d2: 315, C: 500, P: 3, n1: 1450, mu: 0.25, sf: 1.2 },
   axis: { name: 'Linear axis or 3D printer', sec: 'htd5', d1: 30, d2: 30, C: 600, P: 0.1, n1: 600, mu: 0.25, sf: 1.2 },
   flat: { name: 'Flat belt line shaft', sec: 'flat', d1: 200, d2: 400, C: 1500, P: 7.5, n1: 960, mu: 0.4, sf: 1.2 },
 };
@@ -96,10 +94,8 @@ function chainCalc(s) {
 }
 const KPRE = {
   conv: { name: 'Conveyor drive', ch: '16B', strands: 1, z1: 17, z2: 51, n1: 120, P: 4, C: 800, sf: 1.2 },
-  agri: { name: 'Farm machine', ch: '12B', strands: 1, z1: 15, z2: 45, n1: 300, P: 5.5, C: 600, sf: 1.4 },
   moto: { name: 'Motorcycle final drive', ch: '10B', strands: 1, z1: 15, z2: 42, n1: 3000, P: 25, C: 560, sf: 1.4 },
   lift: { name: 'Hoist, duplex chain', ch: '16B', strands: 2, z1: 19, z2: 57, n1: 60, P: 7.5, C: 700, sf: 1.4 },
-  small: { name: 'Small robot drive', ch: '06B', strands: 1, z1: 13, z2: 26, n1: 200, P: 0.2, C: 200, sf: 1.2 },
 };
 function chainCard() {
   const st = state('mech.chain', Object.assign({ preset: 'conv' }, KPRE.conv));

@@ -42,9 +42,6 @@ const STEELS = {
 const QUENCH = { water: 'Water or brine', oil: 'Oil', air: 'Still air or gas' };
 const SPRE = {
   shaft: { name: 'Toughened shaft', steel: 'c4140', q: 'oil', sec: 40, temp: 550 },
-  pin: { name: 'Hard wearing pin', steel: 'c45', q: 'water', sec: 12, temp: 200 },
-  spring: { name: 'Spring clip', steel: 'spring', q: 'oil', sec: 4, temp: 430 },
-  punch: { name: 'Punch', steel: 'o1', q: 'oil', sec: 20, temp: 200 },
   die: { name: 'Blanking die', steel: 'd2', q: 'air', sec: 60, temp: 525 },
   thick: { name: 'Heavy section', steel: 'c45', q: 'oil', sec: 60, temp: 550 },
 };

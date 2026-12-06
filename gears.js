@@ -87,14 +87,11 @@ function gearPath(z, mt, at, cx, cy, sc, rot, o = {}) {
 
 // ---------- gear pair ----------
 const GPRE = {
-  conv: { name: 'Conveyor reducer stage', m: 3, z1: 19, z2: 62, alpha: 20, beta: 0, b: 30, n1: 1450, P: 4, q: 'hobbed' },
   heli: { name: 'Helical gearbox stage', m: 2.5, z1: 23, z2: 71, alpha: 20, beta: 15, b: 32, n1: 2900, P: 11, q: 'ground' },
-  tool: { name: 'Machine-tool spindle drive', m: 2, z1: 31, z2: 47, alpha: 20, beta: 20, b: 20, n1: 3000, P: 7.5, q: 'ground' },
   robot: { name: 'Small robot joint', m: 0.8, z1: 16, z2: 80, alpha: 20, beta: 0, b: 8, n1: 3000, P: 0.1, q: 'ground' },
-  winch: { name: 'Hand winch', m: 2, z1: 13, z2: 65, alpha: 20, beta: 0, b: 16, n1: 30, P: 0.08, q: 'cut' },
   plast: { name: 'Plastic gear train', m: 0.5, z1: 12, z2: 40, alpha: 20, beta: 0, b: 4, n1: 5000, P: 0.005, q: 'moulded' },
 };
-const PST = state('mech.gear', Object.assign({ preset: 'conv', mat: 'qt', sFP: 260, sHP: 720, E: 206000, cte: 11.5 }, GPRE.conv));
+const PST = state('mech.gear', Object.assign({ preset: 'heli', mat: 'qt', sFP: 260, sHP: 720, E: 206000, cte: 11.5 }, GPRE.heli));
 let blRedraw = () => {};
 function pairCard() {
   const st = PST;
@@ -248,7 +245,6 @@ function trainCalc(s) {
 }
 const TPRE = {
   two: { name: 'Two-stage reducer', n: 2, za1: 17, zb1: 59, t1: 'ext', za2: 19, zb2: 64, t2: 'ext', za3: 20, zb3: 60, t3: 'ext', za4: 20, zb4: 60, t4: 'ext', nin: 1450, Tin: 20 },
-  three: { name: 'Three-stage winch', n: 3, za1: 15, zb1: 61, t1: 'ext', za2: 17, zb2: 67, t2: 'ext', za3: 18, zb3: 72, t3: 'ext', za4: 20, zb4: 60, t4: 'ext', nin: 3000, Tin: 2 },
   clock: { name: 'Clock train', n: 2, za1: 8, zb1: 64, t1: 'ext', za2: 8, zb2: 60, t2: 'ext', za3: 8, zb3: 60, t3: 'ext', za4: 20, zb4: 60, t4: 'ext', nin: 60, Tin: 0.01 },
   ring: { name: 'Pinion into an internal ring', n: 1, za1: 18, zb1: 90, t1: 'int', za2: 20, zb2: 60, t2: 'ext', za3: 20, zb3: 60, t3: 'ext', za4: 20, zb4: 60, t4: 'ext', nin: 1000, Tin: 5 },
 };
@@ -309,7 +305,6 @@ function planCalc(s) {
 }
 const PPRE = {
   servo: { name: 'Servo gearhead', zs: 24, zr: 72, np: 3, fix: 'ring', nin: 3000, Tin: 2, m: 0.8 },
-  hub: { name: 'Wheel hub drive', zs: 18, zr: 81, np: 3, fix: 'ring', nin: 4000, Tin: 15, m: 1.5 },
   rev: { name: 'Reversing stage, carrier held', zs: 30, zr: 78, np: 4, fix: 'carrier', nin: 1500, Tin: 10, m: 1 },
   od: { name: 'Overdrive, sun held', zs: 30, zr: 90, np: 4, fix: 'sun', nin: 1500, Tin: 50, m: 2 },
 };
@@ -373,7 +368,6 @@ function wormCalc(s) {
 }
 const WPRE = {
   lift: { name: 'Lifting table (self-locking)', z1: 1, z2: 40, m: 2.5, d1: 28, an: 20, mu: 0.06, n1: 1400, T1: 4 },
-  conv: { name: 'Conveyor drive', z1: 2, z2: 30, m: 4, d1: 40, an: 20, mu: 0.04, n1: 1450, T1: 30 },
   index: { name: 'Indexing table', z1: 1, z2: 90, m: 1.5, d1: 20, an: 20, mu: 0.05, n1: 300, T1: 1 },
   fast: { name: 'Multi-start, efficient', z1: 4, z2: 41, m: 3, d1: 36, an: 20, mu: 0.03, n1: 1450, T1: 20 },
 };

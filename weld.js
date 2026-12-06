@@ -108,7 +108,6 @@ const WPRE = {
   bracket: { name: 'Bracket tee', grade: 'S355', size: 'leg', z: 6, a: 4.2, L: 120, n: 2, dir: 'trans', ends: 'no', F: 150 },
   lap: { name: 'Side welds on a lap', grade: 'S275', size: 'leg', z: 5, a: 3.5, L: 100, n: 2, dir: 'long', ends: 'no', F: 120 },
   lug: { name: 'Lifting lug, all round', grade: 'S355', size: 'throat', z: 5.7, a: 4, L: 80, n: 2, dir: 'trans', ends: 'yes', F: 100 },
-  stiff: { name: 'Stiffener, single side', grade: 'S235', size: 'leg', z: 4, a: 2.8, L: 200, n: 1, dir: 'long', ends: 'no', F: 60 },
 };
 const WST = state('mech.weld', Object.assign({ preset: 'bracket' }, WPRE.bracket));
 const subs = [];
@@ -139,7 +138,6 @@ const GPRE = {
   bracket: { name: 'Bracket on a column, two welds', shape: 'two', b: 150, d: 200, P: 60, e: 200 },
   c: { name: 'Three-sided (C)', shape: 'c', b: 100, d: 200, P: 80, e: 250 },
   box: { name: 'Box all round', shape: 'box', b: 120, d: 120, P: 40, e: 150 },
-  top: { name: 'Top and bottom', shape: 'top', b: 150, d: 100, P: 30, e: 120 },
 };
 function groupCard() {
   const st = state('mech.wgroup', Object.assign({ preset: 'bracket' }, GPRE.bracket));

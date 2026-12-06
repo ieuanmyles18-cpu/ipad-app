@@ -57,7 +57,6 @@ function strengthCalc(s) {
 }
 const SPRE = {
   clamp: { name: 'Clamp jaw, PETG', mat: 'petg', b: 20, h: 12, walls: 4, noz: 0.4, inf: 40, dir: 'xy', Tw: 25, sf: 3 },
-  drill: { name: 'Drill jig, PA-CF', mat: 'pacf', b: 30, h: 10, walls: 5, noz: 0.4, inf: 60, dir: 'xy', Tw: 40, sf: 3 },
   oven: { name: 'Bonding fixture in a 60 °C oven', mat: 'pla', b: 25, h: 15, walls: 3, noz: 0.4, inf: 30, dir: 'xy', Tw: 60, sf: 3 },
   standoff: { name: 'Standoff loaded across layers', mat: 'asa', b: 15, h: 15, walls: 3, noz: 0.4, inf: 25, dir: 'z', Tw: 25, sf: 4 },
 };
@@ -125,7 +124,6 @@ function fitCalc(s) {
 }
 const FPRE = {
   dowel: { name: 'Steel dowel pressed into a jig', mat: 'petg', D: 6, fit: 'press', axis: 'v', L: 120 },
-  bearing: { name: 'Bearing seat, nylon', mat: 'pa12', D: 22, fit: 'press', axis: 'v', L: 80 },
   pivot: { name: 'Pivot pin, resin', mat: 'tough', D: 8, fit: 'slide', axis: 'v', L: 50 },
   side: { name: 'Bolt hole printed on its side', mat: 'asa', D: 6.6, fit: 'loose', axis: 'h', L: 150 },
 };

@@ -197,9 +197,7 @@ const LPRE = {
   tens: { name: 'Panel in tension', Nx: 400, Ny: 0, Nxy: 0, Mx: 0, My: 0, Mxy: 0 },
   tank: { name: 'Pressure tank wall (hoop 2 : axial 1)', Nx: 200, Ny: 400, Nxy: 0, Mx: 0, My: 0, Mxy: 0 },
   web: { name: 'Shear web', Nx: 0, Ny: 0, Nxy: 150, Mx: 0, My: 0, Mxy: 0 },
-  comp: { name: 'Skin in compression with shear', Nx: -300, Ny: 0, Nxy: 80, Mx: 0, My: 0, Mxy: 0 },
   bend: { name: 'Plate in bending', Nx: 0, Ny: 0, Nxy: 0, Mx: 60, My: 0, Mxy: 0 },
-  combo: { name: 'Tension, shear and bending', Nx: 250, Ny: 50, Nxy: 60, Mx: 20, My: 0, Mxy: 0 },
 };
 function matFields(st, I) {
   return [field('Ply material', I.mat), field('E1 (GPa)', I.E1, 'along the fibre'), field('E2 (GPa)', I.E2, 'across'), field('G12 (GPa)', I.G12), field('Poisson ν12', I.v12),

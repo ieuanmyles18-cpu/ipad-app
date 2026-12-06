@@ -49,8 +49,6 @@ const SPRE = {
   pallet: { name: 'Crate with a 2-leg chain', W: 1200, n: 2, beta: 30, hitch: 'straight' },
   mould: { name: 'Mould tool, 4-leg', W: 3500, n: 4, beta: 40, hitch: 'straight' },
   pipe: { name: 'Pipe bundle, choked', W: 800, n: 2, beta: 25, hitch: 'choke' },
-  motor: { name: 'Motor on one leg', W: 450, n: 1, beta: 0, hitch: 'straight' },
-  wide: { name: 'Wide frame, flat legs', W: 2000, n: 2, beta: 55, hitch: 'straight' },
   basket: { name: 'Drum in a basket', W: 600, n: 1, beta: 20, hitch: 'basket' },
 };
 function slingCalc(s) {

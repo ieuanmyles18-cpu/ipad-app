@@ -92,7 +92,6 @@ const subs = [];
 const JPRE = {
   bracket: { name: 'Bracket', ft: 'b88', d: 12, planes: 1, thr: 'no', n: 2, t1: 8, t2: 10, mat: 's275', fu: 410, e1: 30, p1: 40, w: 60, F: 40 },
   splice: { name: 'Double-cover splice', ft: 'b109', d: 20, planes: 2, thr: 'no', n: 3, t1: 10, t2: 16, mat: 's355', fu: 470, e1: 40, p1: 70, w: 100, F: 450 },
-  clevis: { name: 'Clevis pin', ft: 'pclevis', d: 16, planes: 2, thr: 'no', n: 1, t1: 8, t2: 12, mat: 's355', fu: 470, e1: 30, p1: 50, w: 50, F: 40 },
   rivet: { name: 'Riveted lap', ft: 'r2117', d: 4, planes: 1, thr: 'no', n: 4, t1: 1, t2: 1.2, mat: '2024-t3', fu: 485, e1: 8, p1: 16, w: 20, F: 2.5 },
   alu: { name: 'Thin plates, thread in shear', ft: 'a270', d: 8, planes: 1, thr: 'yes', n: 2, t1: 5, t2: 5, mat: '6082-t6', fu: 310, e1: 16, p1: 24, w: 30, F: 8 },
 };
@@ -204,7 +203,6 @@ function jointCard() {
 
 const GPRE = {
   bracket: { name: 'Bracket on a column', rows: 2, cols: 2, px: 80, py: 80, P: 30, e: 200 },
-  plate: { name: 'Gusset plate', rows: 3, cols: 2, px: 70, py: 70, P: 60, e: 250 },
   line: { name: 'Single line', rows: 4, cols: 1, px: 60, py: 60, P: 20, e: 150 },
   central: { name: 'Load through the centre', rows: 2, cols: 3, px: 60, py: 80, P: 60, e: 0 },
 };

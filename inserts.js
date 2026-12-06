@@ -245,7 +245,6 @@ function sizeCard() {
 }
 const SPRE = {
   al6: { name: 'Cover screw', size: 6, parent: 'al6', cls: '8.8', Le: 9, De: 0 },
-  mg: { name: 'Casting mount', size: 8, parent: 'mg', cls: '10.9', Le: 12, De: 0 },
   pa: { name: 'Plastic housing', size: 5, parent: 'pa', cls: '8.8', Le: 10, De: 0 },
   ti: { name: 'Highly loaded fitting', size: 10, parent: 'ti', cls: '12.9', Le: 12, De: 0 },
 };

@@ -55,8 +55,6 @@ function monteCarlo(rows, o, N = 20000) {
 const TPRE = {
   float: { name: 'Bearing end float in a housing', gmin: 0.1, gmax: 0.9, rows: [['Housing bore depth', 41, 0.1, 0, 1], ['Bearing width', 12, 0, -0.12, -1], ['Spacer', 15, 0.05, -0.05, -1], ['Bearing width', 12, 0, -0.12, -1], ['Circlip thickness', 1.5, 0, -0.06, -1]] },
   board: { name: 'Circuit board in an enclosure', gmin: 0.5, gmax: 3.5, rows: [['Enclosure inside length', 100, 0.3, -0.3, 1], ['Locating rib', 2, 0.1, -0.1, -1], ['Board length', 96, 0.2, -0.2, -1]] },
-  hinge: { name: 'Hinge knuckle side clearance', gmin: 0.05, gmax: 0.5, rows: [['Slot between the leaf knuckles', 20, 0.1, 0, 1], ['Centre knuckle width', 19.6, 0, -0.1, -1], ['Thrust washer', 0.2, 0.02, -0.02, -1]] },
-  bolt: { name: 'Bolt sticking out through a stack', gmin: 2, gmax: 8, rows: [['Bolt length under head', 30, 0.4, -0.4, 1], ['Washer', 1.6, 0.2, -0.2, -1], ['Plate', 6, 0.15, -0.15, -1], ['Composite laminate', 4.2, 0.3, -0.3, -1], ['Bracket', 8, 0.1, -0.1, -1], ['Nut height', 6.5, 0, -0.36, -1]] },
   tool: { name: 'Part edge to tool stop (composite)', gmin: 0.2, gmax: 1.5, rows: [['Tool stop position', 250, 0.05, -0.05, 1], ['Trimmed part length', 249, 0.5, -0.5, -1], ['Locating pin to edge', 0.2, 0.05, -0.05, -1]] },
 };
 const rowObj = r => ({ n: r[0], nom: r[1], up: r[2], lo: r[3], dir: r[4] });

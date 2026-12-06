@@ -53,8 +53,6 @@ function swCalc(s) {
 }
 const WPRE = {
   floor: { name: 'Floor panel strip', sup: 'ss3', L: 500, b: 100, c: 12, tf: 0.5, P: 1500, pad: 50 },
-  wall: { name: 'Interior lining panel', sup: 'ssu', L: 800, b: 300, c: 10, tf: 0.3, P: 300, pad: 50 },
-  deck: { name: 'Boat deck', sup: 'ssu', L: 600, b: 300, c: 25, tf: 1.2, P: 2500, pad: 100 },
   step: { name: 'Cantilever step', sup: 'cant', L: 300, b: 250, c: 20, tf: 1, P: 1200, pad: 80 },
   test: { name: 'Three-point bend test (ASTM C393)', sup: 'ss3', L: 150, b: 75, c: 12.7, tf: 0.75, P: 1000, pad: 25 },
 };

@@ -42,13 +42,11 @@ function cylCalc(s) {
 }
 const HPRE = {
   boom: { name: 'Excavator boom', D: 140, d: 100, p: 300, Q: 200, stroke: 1300, L: 3100, mount: 'pp', eta: 0.95, E: 206 },
-  split: { name: 'Log splitter', D: 100, d: 50, p: 200, Q: 40, stroke: 600, L: 1500, mount: 'fp', eta: 0.95, E: 206 },
   press: { name: 'Workshop press', D: 200, d: 140, p: 250, Q: 100, stroke: 400, L: 1100, mount: 'ff', eta: 0.95, E: 206 },
-  tip: { name: 'Tipper trailer ram', D: 120, d: 80, p: 180, Q: 60, stroke: 1500, L: 3600, mount: 'pp', eta: 0.95, E: 206 },
   clamp: { name: 'Fixture clamp', D: 40, d: 22, p: 100, Q: 8, stroke: 50, L: 260, mount: 'ff', eta: 0.9, E: 206 },
 };
 function cylCard() {
-  const st = state('mech.hcyl', Object.assign({ preset: 'split' }, HPRE.split));
+  const st = state('mech.hcyl', Object.assign({ preset: 'boom' }, HPRE.boom));
   const I = { D: num(st.D, { min: 1 }), d: num(st.d, { min: 0.5 }), p: num(st.p, { min: 0 }), Q: num(st.Q, { min: 0.001 }), stroke: num(st.stroke, { min: 1 }), L: num(st.L, { min: 1 }), mount: sel(st.mount, Object.entries(MOUNTS).map(([k, v]) => [k, v[0]])), eta: num(st.eta, { min: 0.5, max: 1 }), E: num(st.E, { min: 1 }) };
   const ctl = el('div'), out = el('div'), fig = figBox();
   function render() {
@@ -114,8 +112,6 @@ function pumpCalc(s) {
 }
 const PPRE = {
   mobile: { name: 'Mobile machine drive', Vp: 45, n: 2200, p: 250, etv: 0.93, etm: 0.9, Vm: 160, mtv: 0.95, mtm: 0.92, ID: 19, Lm: 6, vg: 46, T: 50, line: 'pressure' },
-  ind: { name: 'Industrial power unit', Vp: 28, n: 1450, p: 160, etv: 0.92, etm: 0.9, Vm: 80, mtv: 0.95, mtm: 0.9, ID: 16, Lm: 4, vg: 46, T: 45, line: 'pressure' },
-  winch: { name: 'Winch drive', Vp: 63, n: 1800, p: 210, etv: 0.93, etm: 0.9, Vm: 400, mtv: 0.95, mtm: 0.92, ID: 25, Lm: 10, vg: 68, T: 55, line: 'pressure' },
   cold: { name: 'Cold start (suction line)', Vp: 45, n: 1500, p: 50, etv: 0.95, etm: 0.9, Vm: 160, mtv: 0.95, mtm: 0.9, ID: 32, Lm: 1, vg: 46, T: -5, line: 'suction' },
   small: { name: 'Small power pack', Vp: 4, n: 2800, p: 120, etv: 0.9, etm: 0.85, Vm: 20, mtv: 0.92, mtm: 0.88, ID: 8, Lm: 2, vg: 32, T: 40, line: 'pressure' },
 };
@@ -206,8 +202,6 @@ function pneuCalc(s) {
 }
 const NPRE = {
   grip: { name: 'Gripper', D: 25, d: 10, p: 6, stroke: 50, cpm: 30, load: 150, t: 0.3, act: 'double', tube: 4, tl: 1.5, hours: 4000, price: 0.25 },
-  press: { name: 'Press-in station', D: 80, d: 25, p: 6, stroke: 100, cpm: 10, load: 2000, t: 1, act: 'double', tube: 8, tl: 2, hours: 4000, price: 0.25 },
-  gate: { name: 'Gate or flap', D: 50, d: 20, p: 6, stroke: 300, cpm: 4, load: 400, t: 2, act: 'double', tube: 6, tl: 3, hours: 2000, price: 0.25 },
   pick: { name: 'Fast pick-and-place', D: 32, d: 12, p: 6, stroke: 100, cpm: 60, load: 100, t: 0.25, act: 'double', tube: 4, tl: 1, hours: 6000, price: 0.25 },
   clamp: { name: 'Single-acting clamp', D: 63, d: 20, p: 6, stroke: 25, cpm: 5, load: 1200, t: 0.5, act: 'single', tube: 6, tl: 2, hours: 2000, price: 0.25 },
 };

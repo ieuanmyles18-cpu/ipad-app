@@ -50,9 +50,7 @@ const RPRE = {
   pwr: { name: 'Large pressurised water reactor', type: 'pwr', Pt: 3400, eta: 33, cf: 92, bu: 50, enr: 4.5, tails: 0.25, tHot: 325, pPrim: 155, tSteam: 285 },
   bwr: { name: 'Boiling water reactor', type: 'bwr', Pt: 3900, eta: 34, cf: 90, bu: 45, enr: 4.2, tails: 0.25, tHot: 286, pPrim: 70, tSteam: 286 },
   phwr: { name: 'Heavy water reactor, natural uranium', type: 'phwr', Pt: 2060, eta: 32, cf: 88, bu: 7.5, enr: 0.711, tails: 0.25, tHot: 310, pPrim: 100, tSteam: 260 },
-  smr: { name: 'Small modular reactor', type: 'pwr', Pt: 250, eta: 31, cf: 95, bu: 35, enr: 4.95, tails: 0.25, tHot: 320, pPrim: 140, tSteam: 290 },
   htgr: { name: 'High-temperature gas reactor', type: 'htgr', Pt: 250, eta: 40, cf: 90, bu: 90, enr: 15.5, tails: 0.25, tHot: 750, pPrim: 70, tSteam: 540 },
-  micro: { name: 'Microreactor, remote site', type: 'htgr', Pt: 15, eta: 30, cf: 95, bu: 60, enr: 19.75, tails: 0.25, tHot: 640, pPrim: 50, tSteam: 450 },
 };
 const TYPES = [['pwr', 'Pressurised water (PWR)'], ['bwr', 'Boiling water (BWR)'], ['phwr', 'Heavy water (PHWR, CANDU type)'], ['htgr', 'Gas-cooled, high temperature']];
 const PST = state('en.nuc', Object.assign({ preset: 'pwr' }, RPRE.pwr));

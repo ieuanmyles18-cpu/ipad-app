@@ -48,12 +48,9 @@ const METALS = {
 };
 const PPRE = {
   fast: { name: 'Zinc on steel fasteners', metal: 'zinc', th: 8, J: 2, eff: 70, A: 5 },
-  deco: { name: 'Bright nickel under chrome', metal: 'nickel', th: 15, J: 4, eff: 95, A: 2 },
   rod: { name: 'Hard chrome on a hydraulic rod', metal: 'hardcr', th: 25, J: 40, eff: 18, A: 3 },
   conn: { name: 'Gold on connector contacts', metal: 'gold', th: 1.27, J: 0.5, eff: 50, A: 0.5 },
-  bus: { name: 'Silver on a copper busbar', metal: 'silver', th: 8, J: 1, eff: 99, A: 4 },
   sold: { name: 'Tin for soldering', metal: 'tin', th: 8, J: 2, eff: 95, A: 2 },
-  pcb: { name: 'Copper building up a circuit board', metal: 'copper', th: 25, J: 2, eff: 98, A: 10 },
 };
 // substrate: name, note, bake needed
 const SUBS = {
@@ -153,9 +150,7 @@ const ALLOYS = {
 const APRE = {
   cos: { name: 'Dyed housing for looks', proc: 't2', th: 15, J: 1.5, A: 5 },
   wear: { name: 'Wear surface', proc: 't3', th: 50, J: 3, A: 3 },
-  fat: { name: 'Fatigue-critical aircraft part', proc: 't1', th: 3, J: 0.4, A: 5 },
   bond: { name: 'Before structural bonding', proc: 'paa', th: 0.4, J: 0.5, A: 2 },
-  ins: { name: 'Electrically insulated heatsink', proc: 't3', th: 25, J: 2.5, A: 4 },
 };
 function anodCalc(s) {
   const P = APROC[s.proc] || APROC.t2, A = ALLOYS[s.alloy] || ALLOYS.a6, paa = s.proc === 'paa';
@@ -228,11 +223,8 @@ const ANODES = {
 const STRUCTS = { steel: ['Carbon steel', -0.8, -1.1, -0.65], hss: ['High-strength steel (yield over 700 MPa)', -0.8, -0.95, -0.65], alu: ['Aluminium alloy (boat hull)', -0.9, -1.2, -0.75] };
 const CPRE = {
   hull: { name: 'Painted steel boat hull, seawater', env: 'sea', A: 40, fc: 10, life: 1, L: 250, d: 70 },
-  pile: { name: 'Bare harbour sheet piling', env: 'sea', A: 500, fc: 100, life: 20, L: 1500, d: 200 },
-  jacket: { name: 'Offshore jacket', env: 'sea', A: 5000, fc: 100, life: 25, L: 2500, d: 250 },
   pipe: { name: 'Buried coated pipeline', env: 'wet', A: 2000, fc: 5, life: 30, L: 1000, d: 100 },
   tank: { name: 'Water heater tank (glass-lined)', env: 'fresh', A: 1.5, fc: 10, life: 8, L: 800, d: 22 },
-  lake: { name: 'Outdrive leg in a lake', env: 'fresh', A: 1, fc: 50, life: 2, L: 150, d: 40 },
 };
 function cpCalc(s) {
   const E = ENVS[s.env] || ENVS.sea, An = ANODES[s.an] || ANODES.zn, S = STRUCTS[s.str] || STRUCTS.steel;
@@ -311,8 +303,6 @@ const GPRE = {
   ss: { name: 'Stainless screws in an aluminium panel', a: 6, b: 12, ra: 0.05 },
   cf: { name: 'Carbon fibre bolted to aluminium', a: 1, b: 12, ra: 3 },
   cu: { name: 'Copper pipe into a galvanised tank', a: 4, b: 15, ra: 0.5 },
-  zn: { name: 'Zinc-plated bolt in a stainless bracket', a: 16, b: 6, ra: 0.1 },
-  br: { name: 'Brass fitting on a steel pipe', a: 5, b: 11, ra: 0.3 },
 };
 function galvCalc(s) {
   const A = GALV[s.a] || GALV[0], B = GALV[s.b] || GALV[0], lim = +s.env, d = Math.abs(A[1] - B[1]), aIsAnode = A[1] >= B[1];

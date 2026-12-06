@@ -78,8 +78,6 @@ const CPRE = {
   strut: { name: 'Tube strut, pinned', shape: 'tube', d: 25, t: 1.5, b: 40, h: 40, tf: 8, tw: 5, L: 600, ends: 'pp', kb: 'design', mat: '6082-t6', E: 70, sy: 270, P: 5, e: 0.6 },
   jack: { name: 'Screw jack / pushrod', shape: 'round', d: 16, t: 2, b: 40, h: 40, tf: 8, tw: 5, L: 400, ends: 'fr', kb: 'design', mat: 'custom', E: 200, sy: 350, P: 3, e: 0.4 },
   column: { name: 'I column', shape: 'I', d: 100, t: 5, b: 150, h: 150, tf: 10, tw: 7, L: 4000, ends: 'pp', kb: 'design', mat: 'custom', E: 210, sy: 275, P: 300, e: 4 },
-  leg: { name: 'Box-section stand leg', shape: 'box', d: 40, t: 3, b: 40, h: 40, tf: 8, tw: 5, L: 900, ends: 'fr', kb: 'design', mat: 'custom', E: 200, sy: 235, P: 8, e: 0.9 },
-  boom: { name: 'Thin tube boom', shape: 'tube', d: 20, t: 1, b: 40, h: 40, tf: 8, tw: 5, L: 1000, ends: 'pp', kb: 'theory', mat: 'custom', E: 110, sy: 500, P: 1, e: 1 },
 };
 const SHAPES = [['round', 'Solid round'], ['tube', 'Round tube'], ['rect', 'Solid rectangle'], ['box', 'Box section (RHS / SHS)'], ['I', 'I or H section']];
 function sectionSvg(s, p, cx, cy, box) {
@@ -176,7 +174,6 @@ const PPRE = {
   skin: { name: 'Skin panel in compression', load: 'comp', edges: 'ss', a: 300, b: 150, t: 1, mat: '2024-t3', E: 73, nu: 0.33, sy: 345, sig: 40 },
   flange: { name: 'Outstand flange (one free edge)', load: 'comp', edges: 'free', a: 300, b: 25, t: 3, mat: 'custom', E: 200, nu: 0.3, sy: 275, sig: 150 },
   web: { name: 'Beam web in shear', load: 'shear', edges: 'ss', a: 1000, b: 500, t: 6, mat: 'custom', E: 200, nu: 0.3, sy: 275, sig: 60 },
-  cover: { name: 'Clamped cover plate', load: 'comp', edges: 'cl', a: 400, b: 200, t: 2, mat: 'custom', E: 200, nu: 0.3, sy: 235, sig: 80 },
 };
 function plateCard() {
   const st = state('mech.buckplate', Object.assign({ preset: 'skin' }, PPRE.skin));
@@ -239,7 +236,6 @@ function cylCalc(s) {
 }
 const YPRE = {
   vac: { name: 'Tank under vacuum', load: 'pressure', D: 1000, t: 3, L: 1500, mat: 's275', E: 210, nu: 0.3, sy: 275, p: 101, F: 50 },
-  chamber: { name: 'Small vacuum chamber', load: 'pressure', D: 600, t: 4, L: 800, mat: 'custom', E: 193, nu: 0.3, sy: 210, p: 101, F: 50 },
   tube: { name: 'Thin tube, end load', load: 'axial', D: 100, t: 1, L: 300, mat: 'custom', E: 70, nu: 0.33, sy: 240, p: 101, F: 20 },
   silo: { name: 'Thin shell (silo), axial', load: 'axial', D: 2000, t: 5, L: 4000, mat: 'custom', E: 200, nu: 0.3, sy: 235, p: 101, F: 1500 },
 };

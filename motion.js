@@ -1,7 +1,7 @@
 /* Shared motion for diagrams: moving flow (dots and dashes), heat leaving surfaces (waves), spinning rotors, soft glows,
    rotation and back-and-forth motion of parts, and replays. Animations are small and slow; with Reduce Motion switched on
-   only the still drawing is shown. Mechanism motion that would carry labels away sits in a .mo-run layer, shown by the
-   figure's Run button in place of the labelled .mo-still layer. Exposed as window.CMS.mo. */
+   only the still drawing is shown. Mechanism motion that would carry labels away sits in a .mo-run layer, shown from the
+   start in place of the labelled .mo-still layer; the figure's Stop button swaps them back. Exposed as window.CMS.mo. */
 (() => {
 'use strict';
 const { sv } = window.CMS;

@@ -131,7 +131,6 @@ function notchSvg(s, c) {
 const KPRE = {
   hole: { name: 'Hole in a flat bar', geo: 'hole', W: 40, hd: 10 },
   shaft: { name: 'Shaft shoulder, bending', geo: 'shaft', D: 36, d: 30, r: 1.5, load: 'bend' },
-  shaftT: { name: 'Shaft shoulder, torsion', geo: 'shaft', D: 50, d: 40, r: 2, load: 'torsion' },
   slot: { name: 'Slot across the load', geo: 'ellipse', ea: 10, eb: 2 },
 };
 const FST = state('mech.fat', { mat: '42crmo4', fam: 'steel', su: 1000, sy: 750, surf: 'machined', load: 'bend', size: 30, rel: 90, smax: 220, smin: -220, useKf: 'yes', preset: 'shaft', smax: 100, smin: -100 });
@@ -161,7 +160,6 @@ const FPRE = {
   shaft: { name: 'Rotating shaft, reversed bending', mat: '42crmo4', fam: 'steel', su: 1000, sy: 750, surf: 'machined', load: 'bend', size: 30, rel: 90, smax: 100, smin: -100, useKf: 'yes' },
   bracket: { name: 'Bracket, pulsating tension', mat: '6082-t6', fam: 'alu', su: 310, sy: 270, surf: 'machined', load: 'axial', size: 10, rel: 90, smax: 60, smin: 0, useKf: 'yes' },
   spring: { name: 'Torsion bar, ground', mat: '34crnimo6', fam: 'steel', su: 1100, sy: 900, surf: 'ground', load: 'torsion', size: 25, rel: 99, smax: 300, smin: 50, useKf: 'no' },
-  hot: { name: 'Link, as-rolled surface', mat: 's355', fam: 'steel', su: 470, sy: 355, surf: 'hot', load: 'axial', size: 20, rel: 90, smax: 120, smin: 20, useKf: 'yes' },
 };
 function fatigueCard() {
   const st = FST;

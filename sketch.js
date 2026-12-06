@@ -644,7 +644,9 @@ const decorate = () => {
   }
   for (const w of $$('main .chart-wrap')) { // mechanisms: a Run button swaps the labelled still drawing for the moving one
     const has = !!w.querySelector('svg .mo-run'), b = w.querySelector(':scope > .sk-run');
-    if (has && !b) w.append(el('button', { class: 'sk-run', type: 'button', title: 'Run the mechanism', 'aria-pressed': 'false', text: '▶ Run', onclick: e => { e.stopPropagation(); const on = w.classList.toggle('running'); e.currentTarget.textContent = on ? '❚❚ Stop' : '▶ Run'; e.currentTarget.setAttribute('aria-pressed', String(on)); } }));
+    // mechanisms start running (unless Reduce Motion is on); Stop shows the labelled still drawing
+    if (has && !b) { const on0 = !window.CMS.mo?.still?.(); w.classList.toggle('running', on0);
+      w.append(el('button', { class: 'sk-run', type: 'button', title: 'Run or stop the mechanism', 'aria-pressed': String(on0), text: on0 ? '❚❚ Stop' : '▶ Run', onclick: e => { e.stopPropagation(); const on = w.classList.toggle('running'); e.currentTarget.textContent = on ? '❚❚ Stop' : '▶ Run'; e.currentTarget.setAttribute('aria-pressed', String(on)); } })); }
     else if (!has && b) { b.remove(); w.classList.remove('running'); }
   }
   for (const w of $$('main .chart-wrap')) { // a hint under diagrams that carry ⓘ markers

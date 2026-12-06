@@ -81,10 +81,8 @@ function fbCalc(L) {
 }
 const FPRE = {
   wiper: { name: 'Windscreen wiper drive', a: 100, b: 25, c: 95, d: 60, px: 50, py: 20, th2: 60, rpm: 45, branch: 'open' },
-  pump: { name: 'Beam pump (nodding donkey)', a: 150, b: 45, c: 160, d: 110, px: 80, py: -40, th2: 120, rpm: 10, branch: 'open' },
   drag: { name: 'Drag link (double crank)', a: 30, b: 80, c: 90, d: 85, px: 45, py: 30, th2: 45, rpm: 60, branch: 'open' },
   hinge: { name: 'Folding hinge (double rocker)', a: 100, b: 70, c: 40, d: 80, px: 20, py: 25, th2: 80, rpm: 10, branch: 'open' },
-  para: { name: 'Parallel motion (parallelogram)', a: 100, b: 50, c: 100, d: 50, px: 50, py: 25, th2: 60, rpm: 30, branch: 'open' },
   tri: { name: 'Toggle clamp (non-Grashof)', a: 100, b: 60, c: 70, d: 80, px: 35, py: 0, th2: 75, rpm: 10, branch: 'open' },
 };
 function fourCard() {
@@ -177,10 +175,7 @@ function scCalc(s) {
 }
 const SPRE = {
   engine: { name: 'Car engine', r: 43, l: 145, e: 0, rpm: 6000, m: 0.45, th: 60 },
-  comp: { name: 'Air compressor', r: 30, l: 110, e: 0, rpm: 1450, m: 0.6, th: 60 },
-  pump: { name: 'Reciprocating pump', r: 20, l: 90, e: 0, rpm: 300, m: 1.5, th: 60 },
   shaper: { name: 'Offset quick-return', r: 60, l: 200, e: 50, rpm: 60, m: 8, th: 60 },
-  press: { name: 'Small crank press', r: 15, l: 120, e: 0, rpm: 120, m: 20, th: 150 },
 };
 function sliderCard() {
   const st = state('mech.sc', Object.assign({ preset: 'engine' }, SPRE.engine));
@@ -261,8 +256,6 @@ function camCalc(c) {
 const CPRE = {
   pack: { name: 'Packaging machine pusher', h: 25, b1: 120, b2: 60, b3: 120, law: 'cyc', rpm: 120, Rb: 40, Rr: 10, m: 0.8, th: 60 },
   valve: { name: 'Engine valve (high speed)', h: 9, b1: 70, b2: 0, b3: 70, law: 'p345', rpm: 3000, Rb: 18, Rr: 6, m: 0.12, th: 35 },
-  index: { name: 'Indexing feed (slow)', h: 40, b1: 90, b2: 90, b3: 90, law: 'shm', rpm: 30, Rb: 50, Rr: 12, m: 2, th: 45 },
-  lift: { name: 'Lift-and-dwell table', h: 15, b1: 100, b2: 80, b3: 100, law: 'para', rpm: 60, Rb: 45, Rr: 10, m: 3, th: 50 },
   tight: { name: 'Compact cam (check undercut)', h: 20, b1: 60, b2: 30, b3: 60, law: 'cyc', rpm: 200, Rb: 20, Rr: 12, m: 0.4, th: 30 },
 };
 function camCard() {
