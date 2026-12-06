@@ -798,3 +798,15 @@ input.bad { border-color: #d65a5a !important; box-shadow: 0 0 0 2px rgba(214,90,
 .ts-btn { border: 1px solid var(--border); border-radius: 999px; background: transparent; color: inherit; padding: 6px 12px; min-height: 38px; cursor: pointer; }
 .ts-row .ts-btn { padding: 6px 0; }
 .ts-rows > .ts-add { justify-self: start; }
+/* thermal figures: moving flow, heat leaving surfaces, spinning rotors, glowing hot parts, condensate drops */
+.th-flow { animation: th-flow 1s linear infinite; }
+@keyframes th-flow { to { stroke-dashoffset: -18; } }
+.th-rise { animation: th-rise 2.4s ease-in-out infinite; }
+@keyframes th-rise { 0% { transform: translateX(-5px); opacity: 0; } 25%, 70% { opacity: 1; } 100% { transform: translateX(8px); opacity: 0; } }
+.th-spin { animation: th-spin 1.2s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes th-spin { to { transform: rotate(360deg); } }
+.th-glow { animation: th-glow 2.8s ease-in-out infinite; }
+@keyframes th-glow { 50% { opacity: .25; } }
+.th-drip { animation: th-drip 1.8s ease-in infinite; }
+@keyframes th-drip { 0% { transform: translateY(-3px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(13px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .th-flow, .th-rise, .th-spin, .th-glow, .th-drip { animation: none; } }

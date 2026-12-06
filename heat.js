@@ -34,6 +34,87 @@ const tcol = t => { t = Math.max(0, Math.min(1, isFinite(t) ? t : 0)); const S =
 const kW = w => Math.abs(w) >= 1e6 ? [fmt(w / 1e6, 2), 'MW'] : Math.abs(w) >= 1000 ? [fmt(w / 1000, Math.abs(w) >= 1e5 ? 0 : 2), 'kW'] : [fmt(w, Math.abs(w) >= 100 ? 0 : 1), 'W'];
 const fT = t => `${fmt(t, Math.abs(t) >= 100 ? 0 : 1)} °C`;
 const fTime = s => !isFinite(s) ? 'never' : s < 120 ? `${fmt(s, 0)} s` : s < 7200 ? `${fmt(s / 60, s < 600 ? 1 : 0)} min` : s < 172800 ? `${fmt(s / 3600, 1)} h` : `${fmt(s / 86400, 1)} days`;
+
+// ---------- motion: flow, heat travelling, heat leaving, spinning parts ----------
+// Small slow animations; with "reduce motion" switched on only the still drawing is shown.
+const still = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const lim = (x, a, b) => Math.max(a, Math.min(b, isFinite(x) ? x : a));
+// linear gradient in drawing units: stops [[offset 0..1, colour, opacity?]]
+function lgrad(stops, x1, y1, x2, y2) {
+  const id = 'tg' + (++gid);
+  return [sv('defs', {}, sv('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1, y1, x2, y2 }, ...stops.map(([o, c, a]) => sv('stop', { offset: `${(o * 100).toFixed(1)}%`, 'stop-color': c, 'stop-opacity': a ?? 1 })))), `url(#${id})`];
+}
+// soft glow behind a hot (or cold) part: a blurred copy that breathes
+function glow(tag, attrs, c, o = {}) {
+  const id = 'tb' + (++gid);
+  return [sv('defs', {}, sv('filter', { id, x: '-60%', y: '-60%', width: '220%', height: '220%' }, sv('feGaussianBlur', { stdDeviation: o.blur ?? 6 }))), sv(tag, { ...attrs, fill: c, stroke: 'none', filter: `url(#${id})`, opacity: o.op ?? 0.55, class: still() ? null : 'th-glow' })];
+}
+// dots travelling along a path; kt/kp time them (slower where the path resists), fade/fill change them on the way
+function dots(d, o = {}) {
+  if (still()) return [];
+  const n = o.n ?? 4, dur = o.dur ?? 3, out = [];
+  for (let i = 0; i < n; i++) {
+    const begin = `${(-(i * dur / n) - (o.off || 0)).toFixed(2)}s`, am = { dur: `${dur}s`, repeatCount: 'indefinite', begin, path: d };
+    if (o.kt) Object.assign(am, { keyTimes: o.kt, keyPoints: o.kp, calcMode: 'linear' });
+    const kids = [sv('animateMotion', am)];
+    if (o.fade) kids.push(sv('animate', { attributeName: 'opacity', values: o.fade, dur: `${dur}s`, begin, repeatCount: 'indefinite' }));
+    if (o.fill) kids.push(sv('animate', { attributeName: 'fill', values: o.fill, dur: `${dur}s`, begin, repeatCount: 'indefinite' }));
+    out.push(sv('circle', { r: o.r ?? 2.4, fill: o.c ?? '#ffffff', 'fill-opacity': o.op ?? 0.85, class: 'th-dot' }, ...kids));
+  }
+  return out;
+}
+// a moving dash along a path: shows the direction and speed of a flow (speed in drawing units per second)
+const dash = (d, o = {}) => still() ? [] : [sv('path', { d, fill: 'none', stroke: o.c ?? '#ffffff', 'stroke-opacity': o.op ?? 0.5, 'stroke-width': o.w ?? 1.6, 'stroke-linecap': 'round', 'stroke-dasharray': '5 13', class: 'th-flow', style: `animation-duration:${(18 / lim(o.speed ?? 30, 4, 300)).toFixed(2)}s` })];
+// a pipe or stream: dark casing, coloured core and a moving dash inside
+function pipe(d, c, o = {}) {
+  const w = o.w ?? 5, base = { d, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+  return [sv('path', { ...base, stroke: '#0d0f12', 'stroke-opacity': 0.6, 'stroke-width': w + 3 }), sv('path', { ...base, stroke: c, 'stroke-width': w }), ...dash(d, { speed: o.speed, w: Math.max(1.2, w * 0.4), op: o.dop ?? 0.5 })];
+}
+// a wavy arrow for heat leaving or entering a surface; it drifts along its direction and fades
+function wave(x, y, ang = -90, o = {}) {
+  const L = o.len ?? 20, a = o.amp ?? 2.4, c = o.c ?? HOT, n = Math.max(2, Math.round(L / 6)), s = L / n;
+  let d = 'M0 0'; for (let i = 0; i < n; i++) d += ` Q${((i + 0.5) * s).toFixed(1)} ${i % 2 ? a * 2 : -a * 2} ${((i + 1) * s).toFixed(1)} 0`;
+  const g = sv('g', still() ? {} : { class: 'th-rise', style: `animation-duration:${o.dur ?? 2.4}s;animation-delay:${(-(o.delay ?? 0)).toFixed(2)}s` },
+    sv('path', { d, fill: 'none', stroke: c, 'stroke-width': o.w ?? 1.6, 'stroke-linecap': 'round' }), sv('path', { d: `M${L + 5} 0 L${L - 1} -3.4 L${L - 1} 3.4 Z`, fill: c }));
+  return sv('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang})`, opacity: o.op ?? 0.95 }, g);
+}
+// several waves spread along a line
+function waves(x1, y1, x2, y2, n, ang, o = {}) { const out = []; for (let i = 0; i < n; i++) { const f = n > 1 ? i / (n - 1) : 0.5; out.push(wave(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, ang, { ...o, delay: (o.dur ?? 2.4) * ((i * 0.38) % 1) })); } return out; }
+// a spinning rotor: fan or pump impeller of radius r
+function rotor(cx, cy, r, c, o = {}) {
+  const nb = o.blades ?? 4, bl = [];
+  for (let i = 0; i < nb; i++) { const a = i * 2 * Math.PI / nb, b = a + 0.9, p = (rr, t) => `${(cx + rr * Math.cos(t)).toFixed(1)} ${(cy + rr * Math.sin(t)).toFixed(1)}`; bl.push(sv('path', { d: `M${p(r * 0.18, a)} Q${p(r * 0.75, a - 0.15)} ${p(r, b - 0.35)} L${p(r * 0.62, b)} Q${p(r * 0.4, a + 0.6)} ${p(r * 0.18, a + 0.5)} Z`, fill: c, 'fill-opacity': 0.85 })); }
+  return sv('g', still() ? {} : { class: 'th-spin', style: `animation-duration:${(o.dur ?? 1.2).toFixed(2)}s` }, sv('circle', { cx, cy, r: r + 0.01, fill: 'none', stroke: 'none' }), ...bl, sv('circle', { cx, cy, r: r * 0.2, fill: '#2b2f36', stroke: c }));
+}
+// heat packets crossing resistances in series: the time spent in each part is its share of the resistance
+function packets(xs, Rs, y, o = {}) {
+  const tot = Rs.reduce((a, b) => a + b, 0); if (!(tot > 0)) return [];
+  let t = 0; const kt = [0], X = xs[xs.length - 1] - xs[0]; for (const r of Rs) { t += r / tot; kt.push(Math.min(1, t)); } kt[kt.length - 1] = 1;
+  const kp = xs.map(x => (x - xs[0]) / X); let ktS = kt, kpS = kp, d = `M${xs[0]} ${y} L${xs[xs.length - 1]} ${y}`;
+  if (o.rev) { ktS = kt.map(v => 1 - v).reverse(); kpS = kp.map(v => 1 - v).reverse(); d = `M${xs[xs.length - 1]} ${y} L${xs[0]} ${y}`; ktS = ktS.map(v => v); kpS = kpS.map(v => v); }
+  const fix = a => { for (let i = 1; i < a.length; i++) a[i] = Math.max(a[i], a[i - 1]); return a.map(v => v.toFixed(4)).join(';'); };
+  return dots(d, { n: o.n ?? 3, dur: o.dur ?? 6, r: o.r ?? 3, c: o.c ?? '#ffd27a', op: 0.9, kt: fix(ktS), kp: fix(kpS), off: o.off });
+}
+// molecules jiggling inside a box: faster when hotter
+function jiggle(x, y, w, h, n, dur, c = '#ffffff') {
+  if (still() || w < 8 || h < 8) return [];
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, out = [];
+  for (let i = 0; i < n; i++) { const pts = Array.from({ length: 6 }, () => `${(x + 3 + rnd() * (w - 6)).toFixed(1)} ${(y + 3 + rnd() * (h - 6)).toFixed(1)}`); out.push(...dots(`M${pts.join(' L')} Z`, { n: 1, dur: dur * (0.8 + rnd() * 0.4), r: 1.8, c, op: 0.75, off: rnd() * dur })); }
+  return out;
+}
+// a falling drop (condensate)
+const drip = (x, y, c = '#7fb6ff', delay = 0) => sv('path', { d: `M${x} ${y} q3 5 0 7 q-3 -2 0 -7 Z`, fill: c, class: still() ? null : 'th-drip', style: still() ? null : `animation-delay:${-delay}s` });
+// light texture so each material reads at a glance (brick courses, insulation fibres, concrete grit, wood grain, metal sheen)
+function texture(m, x, y, w, h) {
+  const g = sv('g', { opacity: 0.35 }), K = MATS[m]?.[1] ?? 1, line = (d, c = '#0d0f12', sw = 0.8) => g.append(sv('path', { d, fill: 'none', stroke: c, 'stroke-width': sw }));
+  let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  if (m === 'brick') { for (let yy = y + 14; yy < y + h; yy += 14) line(`M${x} ${yy} h${w}`, '#efe6d8'); for (let yy = y, r = 0; yy < y + h - 1; yy += 14, r++) for (let xx = x + (r % 2 ? 11 : 3); xx < x + w - 1; xx += 22) line(`M${xx} ${yy} v${Math.min(14, y + h - yy)}`, '#efe6d8'); }
+  else if (m === 'concrete' || m === 'plaster' || m === 'glass') { const nn = Math.round(w * h / (m === 'concrete' ? 90 : 260)); for (let i = 0; i < nn; i++) g.append(sv('circle', { cx: x + 1 + rnd() * (w - 2), cy: y + 1 + rnd() * (h - 2), r: 0.5 + rnd() * (m === 'concrete' ? 1.3 : 0.6), fill: '#0d0f12' })); }
+  else if (K < 0.12 && m !== 'air') { for (let yy = y + 6; yy < y + h - 3; yy += 9) { let d = `M${x} ${yy}`; for (let xx = x, i = 0; xx < x + w; xx += 5, i++) d += ` L${Math.min(x + w, xx + 5)} ${yy + (i % 2 ? -2 : 2) * (0.6 + rnd() * 0.6)}`; line(d, '#3b3020', 0.7); } }
+  else if (m === 'wood' || m === 'cork') { for (let xx = x + 4; xx < x + w - 2; xx += 7) line(`M${xx} ${y} q3 ${h / 4} 0 ${h / 2} q-3 ${h / 4} 0 ${h / 2}`, '#3b2a18'); }
+  else if (K >= 10) { line(`M${x + 2} ${y} v${h}`, '#ffffff', Math.min(2, w / 6)); if (w > 18) line(`M${x + w * 0.62} ${y} v${h}`, '#ffffff', 0.8); }
+  return g;
+}
 function bisect(f, a, b, n = 80) { let fa = f(a); for (let i = 0; i < n; i++) { const m = (a + b) / 2, fm = f(m); if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; }
 // buttons that jump to a related tab elsewhere in the app
 function related(...links) {
@@ -93,22 +174,34 @@ function wallCard() {
     out.replaceChildren(tiles(tile('Heat flow', ...kW(c.Q), pipe ? `${fmt(c.Q / st.A, 1)} W per metre` : `${fmt(flux, 1)} W/m²`), tile(pipe ? 'Loss per metre per K' : 'U-value', fmt(c.U, pipe ? 3 : 3), pipe ? 'W/(m·K)' : 'W/(m²·K)', `R total ${fmt(pipe ? c.Rt * st.A : c.Rt * st.A, 3)} ${pipe ? 'm·K/W' : 'm²·K/W'}`), tile('Outer surface', fT(Tsurf), '', `inner surface ${fT(ts[1])}`),
       tile('Energy per day', fmt(Math.abs(c.Q) * 24 / 1000, 2), 'kWh', 'if it runs all day')),
       Tsurf > 60 ? verdict(`Outer surface ${fT(Tsurf)}: a burn risk on contact. Add insulation or a guard.`, 'warn') : null, Tsurf < st.To - 1 && st.To > 15 ? note('The outer surface is colder than the air: check the dew point on the Air, steam & cooling tab for condensation.') : null);
-    // diagram: layers to scale (minimum width), temperature profile through films and layers
+    // diagram: layers to scale (minimum width) coloured by temperature, the profile, heat crossing (slow where the resistance is high) and leaving the far face
     const k = [title(16, 18, `Temperature through the ${pipe ? 'pipe wall and lagging' : 'wall'}`)], x0 = 70, x1 = 530, fw = 46, tot = c.L.reduce((a, [, t]) => a + t, 0) || 1;
     const avail = x1 - x0 - 2 * fw, ws = c.L.map(([, t]) => Math.max(16, t / tot * avail)), sc = avail / ws.reduce((a, b) => a + b, 0), xs = [x0, x0 + fw];
     ws.forEach(w => xs.push(xs[xs.length - 1] + w * sc)); xs.push(x1);
-    const tmin = Math.min(...ts), tmax = Math.max(...ts), Y = t => 186 - (t - tmin) / ((tmax - tmin) || 1) * 124;
-    k.push(sv('rect', { x: x0, y: 44, width: fw, height: 150, fill: tcol(st.Ti > st.To ? 1 : 0), 'fill-opacity': 0.12 }), sv('rect', { x: x1 - fw, y: 44, width: fw, height: 150, fill: tcol(st.Ti > st.To ? 0 : 1), 'fill-opacity': 0.12 }));
-    c.L.forEach(([m, t], i) => { const xa = xs[i + 1], xb = xs[i + 2]; k.push(sv('rect', { x: xa, y: 44, width: xb - xa, height: 150, fill: MATCOL(m), 'fill-opacity': 0.55, stroke: '#1d232c' }), T((xa + xb) / 2, 221, `${t} mm`, { s: 10 }));
+    const tmin = Math.min(...ts), tmax = Math.max(...ts), Y = t => 186 - (t - tmin) / ((tmax - tmin) || 1) * 124, tn = t => (t - tmin) / ((tmax - tmin) || 1), out_ = st.Ti > st.To, n = ts.length;
+    const [ga, fa] = lgrad([[0, tcol(tn(ts[0])), 0.06], [1, tcol(tn(ts[1])), 0.4]], x0, 0, x0 + fw, 0), [gb, fb] = lgrad([[0, tcol(tn(ts[n - 2])), 0.4], [1, tcol(tn(ts[n - 1])), 0.06]], x1 - fw, 0, x1, 0);
+    k.push(ga, gb, sv('rect', { x: x0, y: 44, width: fw, height: 150, fill: fa }), sv('rect', { x: x1 - fw, y: 44, width: fw, height: 150, fill: fb }));
+    c.L.forEach(([m, t], i) => { const xa = xs[i + 1], xb = xs[i + 2], [gd, g] = lgrad([[0, tcol(tn(ts[i + 1]))], [1, tcol(tn(ts[i + 2]))]], xa, 0, xb, 0);
+      k.push(gd, sv('rect', { x: xa, y: 44, width: xb - xa, height: 150, fill: MATCOL(m), 'fill-opacity': 0.8 }), sv('rect', { x: xa, y: 44, width: xb - xa, height: 150, fill: g, 'fill-opacity': 0.5 }), texture(m, xa, 44, xb - xa, 150), sv('rect', { x: xa, y: 44, width: xb - xa, height: 150, fill: 'none', stroke: '#1d232c' }), T((xa + xb) / 2, 221, `${t} mm`, { s: 10 }));
       if (xb - xa > 34) k.push(T((xa + xb) / 2, 208, MATS[m][0].split(' (')[0].split(' ')[0], { s: 10, c: INK })); });
+    // heat crossing: packets spend longer in the layers that resist most
+    const bx = [x0, ...xs.slice(1, -1), x1], Rs = c.R.map(r => r[1]);
+    for (const [yy, off] of [[54, 0], [120, 2], [184, 4]]) k.push(...packets(bx, Rs, yy, { rev: !out_, off, c: out_ ? '#ffcf7a' : '#ffcf7a' }));
+    // heat arriving at one face and leaving the other
+    const nw = lim(Math.round(2 + Math.log10(1 + Math.abs(flux)) * 1.2), 2, 5), wl = lim(12 + Math.log10(1 + Math.abs(flux)) * 6, 12, 30);
+    if (out_) k.push(...waves(x0 + 4, 70, x0 + 4, 170, nw, 0, { len: Math.min(wl, fw - 12), c: HOT }), ...waves(x1 - fw + 4, 70, x1 - fw + 4, 170, nw, 0, { len: Math.min(wl, fw - 12), c: HOT, op: 0.8 }));
+    else k.push(...waves(x1 - 6, 70, x1 - 6, 170, nw, 180, { len: Math.min(wl, fw - 12), c: HOT }), ...waves(x0 + fw - 6, 70, x0 + fw - 6, 170, nw, 180, { len: Math.min(wl, fw - 12), c: HOT, op: 0.8 }));
     const pts = ts.map((t, i) => [i === 0 ? x0 : i === ts.length - 1 ? x1 : xs[i], Y(t)]);
-    k.push(sv('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: '#ffe28a', 'stroke-width': 2.4 }));
-    pts.forEach(([x, y], i) => { k.push(sv('circle', { cx: x, cy: y, r: 3.2, fill: '#ffe28a' })); if (i === 0 || i === pts.length - 1 || i === 1 || i === pts.length - 2) k.push(T(x + (i === 0 ? 4 : i === pts.length - 1 ? -4 : i === 1 ? 6 : -6), y - 8, fT(ts[i]), { a: i === 0 || i === 1 ? 'start' : 'end', c: INK, s: 10.5, h: 1 })); });
+    k.push(sv('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: '#0d0f12', 'stroke-opacity': 0.5, 'stroke-width': 4.4 }), sv('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: '#ffe28a', 'stroke-width': 2.4 }));
+    pts.forEach(([x, y], i) => { k.push(sv('circle', { cx: x, cy: y, r: 3.4, fill: '#ffe28a', stroke: '#0d0f12' })); if (i === 0 || i === pts.length - 1 || i === 1 || i === pts.length - 2) k.push(T(x + (i === 0 ? 4 : i === pts.length - 1 ? -4 : i === 1 ? 6 : -6), y - 8, fT(ts[i]), { a: i === 0 || i === 1 ? 'start' : 'end', c: INK, s: 10.5, h: 1 })); });
     k.push(T(x0 + fw / 2, 208, pipe ? 'fluid' : 'inside', { s: 10 }), T(x1 - fw / 2, 208, pipe ? 'air' : 'outside', { s: 10 }));
-    k.push(...arrow(260, 30, 340, 30, st.Ti > st.To ? HOT : COLD, 2), T(350, 34, `${fmt(Math.abs(flux), 1)} ${pipe ? 'W/m' : 'W/m²'}`, { a: 'start', c: INK }));
-    if (pipe) { const rx = 32, ry = 120; k.push(sv('circle', { cx: rx, cy: ry, r: 22, fill: MATCOL(c.L[c.L.length - 1]?.[0]), 'fill-opacity': 0.5, stroke: STEEL }), sv('circle', { cx: rx, cy: ry, r: 11, fill: MATCOL(c.L[0]?.[0]), stroke: STEEL }), sv('circle', { cx: rx, cy: ry, r: 8, fill: tcol(1), 'fill-opacity': 0.6 }), T(rx, ry + 36, 'section', { s: 9.5 })); }
+    k.push(...arrow(260, 30, 340, 30, out_ ? HOT : COLD, 2), T(350, 34, `${fmt(Math.abs(flux), 1)} ${pipe ? 'W/m' : 'W/m²'}`, { a: 'start', c: INK }));
+    if (pipe) { const rx = 32, ry = 120, gi = 'tp' + (++gid), ro = 24, rin = 12;
+      k.push(sv('defs', {}, sv('radialGradient', { id: gi, cx: rx, cy: ry, r: ro, gradientUnits: 'userSpaceOnUse' }, sv('stop', { offset: `${rin / ro * 100}%`, 'stop-color': tcol(tn(ts[2])) }), sv('stop', { offset: '100%', 'stop-color': tcol(tn(ts[n - 2])) }))));
+      k.push(sv('circle', { cx: rx, cy: ry, r: ro, fill: `url(#${gi})`, 'fill-opacity': 0.8, stroke: STEEL }), sv('circle', { cx: rx, cy: ry, r: rin, fill: '#7f8b99', stroke: STEEL }), sv('circle', { cx: rx, cy: ry, r: rin - 3, fill: tcol(tn(ts[0])) }), T(rx, ry + 38, 'section', { s: 9.5 })); }
     const iy = Y(ts[1]) < 120 ? 150 : 74; k.push(ii(x0 + fw / 2, iy, 'filmcoef'), ii(xs[1] + 12, iy, 'conduction'), ii(x1 - fw / 2, 74, 'uvalue'));
-    fig.replaceChildren(mk(600, 230, 'Layers and temperature profile', k));
+    if (!still()) k.push(T(300, 238, 'dots carry the heat across: they slow down in the layers that resist it most', { s: 9.5 }));
+    fig.replaceChildren(mk(600, still() ? 230 : 244, 'Layers and temperature profile', k));
     // heat flow against thickness of the best insulating layer
     const li = c.L.length ? c.L.reduce((b, [m], i) => MATS[m][1] < MATS[c.L[b][0]][1] ? i : b, 0) : -1;
     if (li >= 0) { const key = 't' + ([1, 2, 3, 4].filter(i => st['m' + i] !== 'none' && +st['t' + i] > 0)[li]), t0 = +st[key], tm = Math.max(10, t0 * 3), xsx = Array.from({ length: 40 }, (_, i) => tm * i / 39);
@@ -128,13 +221,23 @@ function touchCard() {
     const ok = st.Ts > st.Ta && st.Ts < st.Th, t = ok ? bisect(x => surf(x, st).Ts - st.Ts, 0, 1000) : NaN, bare = surf(0, st), ins = ok ? surf(t, st) : bare, un = st.geo === 'flat' ? 'W/m²' : 'W/m';
     out.replaceChildren(tiles(tile('Insulation needed', ok ? fmt(t, t < 10 ? 1 : 0) : '—', 'mm', `${MATS[st.mat][0]} for ${st.Ts} °C outside`), tile('Bare surface loses', fmt(bare.q, 0), un, `at ${st.Th} °C`), tile('Insulated loses', fmt(ins.q, 0), un, ok ? `saves ${fmt((1 - ins.q / bare.q) * 100, 0)}%` : '')),
       !ok ? verdict('The target surface temperature must lie between the air and the hot surface.', 'warn') : t > 200 ? verdict('That needs a very thick layer: use a better insulant, a guard cage or a lower surface target.', 'warn') : null);
-    const k = [title(16, 18, st.geo === 'pipe' ? 'Lagged pipe, cross-section' : 'Insulated hot surface')], cx = 150, cy = 120, tt = ok ? t : 0;
-    if (st.geo === 'pipe') { const r1 = 26, r2 = r1 + Math.min(70, Math.max(6, tt / (st.D / 2) * r1)); const gi = 'tp' + (++gid);
-      k.push(sv('defs', {}, sv('radialGradient', { id: gi }, sv('stop', { offset: `${r1 / r2 * 100}%`, 'stop-color': tcol(1) }), sv('stop', { offset: '100%', 'stop-color': tcol((st.Ts - st.Ta) / (st.Th - st.Ta)) }))));
-      k.push(sv('circle', { cx, cy, r: r2, fill: `url(#${gi})`, 'fill-opacity': 0.75, stroke: STEEL }), sv('circle', { cx, cy, r: r1, fill: '#7f8b99', stroke: STEEL }), sv('circle', { cx, cy, r: r1 - 5, fill: tcol(1) }));
-      k.push(dimL(cx + r1, cy, cx + r2, cy, '', {}), T(cx + (r1 + r2) / 2, cy - 8, `${fmt(tt, 0)} mm`, { c: INK, s: 10.5 }), ii(cx - r2 - 12, cy - r2 + 8, 'insulation'));
-    } else { const bw = Math.min(110, Math.max(8, tt * 1.2)); k.push(sv('rect', { x: 60, y: 50, width: 30, height: 140, fill: '#7f8b99' }), sv('rect', { x: 90, y: 50, width: bw, height: 140, fill: MATCOL(st.mat), 'fill-opacity': 0.6, stroke: STEEL }), T(75, 205, 'hot', { s: 10 }), T(90 + bw / 2, 205, `${fmt(tt, 0)} mm`, { s: 10, c: INK }), ii(90 + bw + 12, 60, 'insulation')); }
-    k.push(T(330, 70, `hot side ${st.Th} °C`, { a: 'start', c: HOT, w: 600 }), T(330, 92, `outside surface ${st.Ts} °C`, { a: 'start', c: tcol((st.Ts - st.Ta) / (st.Th - st.Ta)), w: 600 }), T(330, 114, `air ${st.Ta} °C`, { a: 'start', c: COLD }), T(330, 146, `${fmt(ins.q, 0)} ${un} lost`, { a: 'start', c: INK }), T(330, 164, `bare: ${fmt(bare.q, 0)} ${un}`, { a: 'start', s: 10.5 }), ii(318, 88, 'touchtemp'));
+    const k = [title(16, 18, st.geo === 'pipe' ? 'Lagged pipe, cross-section' : 'Insulated hot surface')], cx = 140, cy = 122, tt = ok ? t : 0, f = (st.Ts - st.Ta) / ((st.Th - st.Ta) || 1), q = lim(ins.q / (bare.q || 1), 0, 1);
+    if (st.geo === 'pipe') { const r1 = 30, rf = 24, r2 = r1 + lim(tt / (st.D / 2) * r1, 6, 58), gi = 'tp' + (++gid);
+      k.push(sv('defs', {}, sv('radialGradient', { id: gi, cx, cy, r: r2, gradientUnits: 'userSpaceOnUse' }, sv('stop', { offset: `${r1 / r2 * 100}%`, 'stop-color': tcol(0.97) }), sv('stop', { offset: '100%', 'stop-color': tcol(f) }))));
+      k.push(...glow('circle', { cx, cy, r: r2 + 4 }, tcol(f), { blur: 7, op: 0.35 }), sv('circle', { cx, cy, r: r2, fill: `url(#${gi})`, 'fill-opacity': 0.85 }));
+      for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 + 0.2, p = rr => `${(cx + rr * Math.cos(a)).toFixed(1)} ${(cy + rr * Math.sin(a)).toFixed(1)}`, m = (r1 + r2) / 2; if (r2 - r1 > 12) k.push(sv('path', { d: `M${p(r1 + 3)} Q${(cx + m * Math.cos(a + 0.12)).toFixed(1)} ${(cy + m * Math.sin(a + 0.12)).toFixed(1)} ${p(r2 - 3)}`, fill: 'none', stroke: '#0d0f12', 'stroke-opacity': 0.18 })); }
+      k.push(sv('circle', { cx, cy, r: r2, fill: 'none', stroke: '#c9d2de', 'stroke-width': 1.6 }), sv('circle', { cx, cy, r: r1, fill: '#7f8b99', stroke: STEEL }), sv('circle', { cx, cy, r: rf, fill: tcol(1) }), ...glow('circle', { cx, cy, r: rf - 3 }, '#ffd08a', { blur: 4, op: 0.5 }));
+      k.push(...dots(`M${cx - 12} ${cy} A12 12 0 1 1 ${cx + 12} ${cy} A12 12 0 1 1 ${cx - 12} ${cy}`, { n: 3, dur: 2.4, r: 1.8, c: '#fff4d6' }));
+      const L = Math.min(10 + 22 * Math.sqrt(q), 104 - r2); for (let i = 0; i < 8; i++) { const a = i * 45 + 22.5, ar = a * Math.PI / 180; k.push(wave(cx + (r2 + 5) * Math.cos(ar), cy + (r2 + 5) * Math.sin(ar), a, { len: L, c: tcol(Math.max(0.55, f)), op: 0.4 + 0.6 * Math.sqrt(q), delay: i * 0.3 })); }
+      k.push(dimL(cx + r1, cy, cx + r2, cy, '', {}), T(cx + (r1 + r2) / 2, cy - 8, `${fmt(tt, 0)} mm`, { c: INK, s: 10.5, h: 1 }), ii(cx - r2 - 12, cy - r2 + 8, 'insulation'));
+    } else { const bw = lim(tt * 1.2, 8, 110), [gd, g] = lgrad([[0, tcol(0.97)], [1, tcol(f)]], 90, 0, 90 + bw, 0);
+      k.push(...glow('rect', { x: 52, y: 50, width: 30, height: 140 }, tcol(1), { blur: 6, op: 0.4 }), sv('rect', { x: 60, y: 50, width: 30, height: 140, fill: '#7f8b99' }), gd, sv('rect', { x: 90, y: 50, width: bw, height: 140, fill: MATCOL(st.mat), 'fill-opacity': 0.5 }), sv('rect', { x: 90, y: 50, width: bw, height: 140, fill: g, 'fill-opacity': 0.6, stroke: STEEL }), texture(st.mat, 90, 50, bw, 140));
+      k.push(...waves(90 + bw + 5, 66, 90 + bw + 5, 174, 4, 0, { len: 10 + 22 * Math.sqrt(q), c: tcol(Math.max(0.55, f)), op: 0.4 + 0.6 * Math.sqrt(q) }), T(75, 205, 'hot', { s: 10 }), T(90 + bw / 2, 205, `${fmt(tt, 0)} mm`, { s: 10, c: INK }), ii(90 + bw + 12, 44, 'insulation')); }
+    k.push(T(330, 64, `hot side ${st.Th} °C`, { a: 'start', c: HOT, w: 600 }), T(330, 86, `outside surface ${st.Ts} °C`, { a: 'start', c: tcol(f), w: 600 }), T(330, 108, `air ${st.Ta} °C`, { a: 'start', c: COLD }), ii(318, 82, 'touchtemp'));
+    // heat lost: insulated against bare, to scale
+    const bwid = 200;
+    k.push(T(330, 140, `insulated: ${fmt(ins.q, 0)} ${un}`, { a: 'start', c: INK, s: 10.5 }), sv('rect', { x: 330, y: 146, width: Math.max(2, bwid * q), height: 9, rx: 3, fill: AMBER, 'fill-opacity': 0.85 }),
+      T(330, 176, `bare: ${fmt(bare.q, 0)} ${un}`, { a: 'start', s: 10.5 }), sv('rect', { x: 330, y: 182, width: bwid, height: 9, rx: 3, fill: RED, 'fill-opacity': 0.6 }));
     fig.replaceChildren(mk(600, 216, 'Insulation for a touch-safe surface', k));
     const tm = Math.max(20, (ok ? t : 50) * 2.5), xs = Array.from({ length: 40 }, (_, i) => tm * i / 39);
     lineChart(ch.svg, [{ label: 'Surface temperature', pts: xs.map(x => [x, surf(x, st).Ts]) }], { xlab: 'Insulation thickness (mm)', ylab: 'Surface (°C)', unit: '°C', H: 180, hlines: [{ y: st.Ts, label: 'target', color: AMBER }], points: ok ? [{ x: t, y: st.Ts, label: 'needed' }] : [] });
@@ -164,29 +267,49 @@ function convH(geo, fl, Lm, V, Ts, Tf) {
 }
 function convSvg(geo, o, st) {
   const k = [title(16, 18, { vplate: 'Natural convection up a heated plate', hcyl: 'Plume rising from a hot pipe', fplate: 'Flow along a plate: the boundary layer', xcyl: 'Flow across a pipe', pipe: 'Flow inside a pipe' }[geo])], hot = st.Ts > st.Tf, sc = hot ? HOT : COLD;
-  if (geo === 'vplate') { const x = 250; k.push(sv('rect', { x: x - 6, y: 50, width: 12, height: 150, fill: tcol(hot ? 0.95 : 0.1) }));
-    for (const s of [1, -1]) { let d = `M${x + s * 6} 200`; for (let y = 200; y >= 50; y -= 10) d += ` L${x + s * (6 + 4 + 1.6 * Math.pow(200 - y, 0.25) * 6)} ${y}`; k.push(sv('path', { d, fill: 'none', stroke: sc, 'stroke-dasharray': '4 3' })); for (const y of [180, 130, 80]) k.push(...arrow(x + s * 16, hot ? y : y - 30, x + s * 16, hot ? y - 30 : y, sc, 1.4)); }
+  const sf = tcol(hot ? 0.95 : 0.08), nat = geo === 'vplate' || geo === 'hcyl', sp = nat ? lim(10 + 3 * Math.log10(Math.max(1, o.Ra)), 16, 46) : lim(22 + 20 * Math.log2(1 + st.V), 22, 120); // drawing units per second
+  if (geo === 'vplate') { const x = 250, y0 = 50, y1 = 200, dl = yy => 4 + 1.6 * Math.pow(hot ? y1 - yy : yy - y0, 0.25) * 6;
+    for (const s of [1, -1]) { let d = `M${x + s * 6} ${hot ? y1 : y0}`; const ys = []; for (let yy = y1; yy >= y0; yy -= 10) ys.push(yy); if (!hot) ys.reverse(); for (const yy of ys) d += ` L${x + s * (6 + dl(yy))} ${yy}`;
+      const [gd, g] = lgrad([[0, sf, 0.5], [1, sf, 0]], x + s * 6, 0, x + s * 46, 0); k.push(gd, sv('path', { d: d + ` L${x + s * 6} ${hot ? y0 : y1} Z`, fill: g }), sv('path', { d, fill: 'none', stroke: sc, 'stroke-dasharray': '4 3', 'stroke-opacity': 0.8 }));
+      for (const fr of [0.35, 0.7]) { let p = `M${x + s * 9} ${hot ? y1 : y0}`; for (const yy of ys) p += ` L${x + s * (6 + dl(yy) * fr)} ${yy}`; k.push(...dots(p, { n: 3, dur: 150 / (sp * (fr < 0.5 ? 1.15 : 0.8)), r: 2, c: hot ? '#ffd2b8' : '#cfe3ff', fade: '0.2;1;1;0.2' })); }
+      k.push(...dots(hot ? `M${x + s * 120} ${y1 + 6} Q${x + s * 40} ${y1} ${x + s * 14} ${y1 - 30}` : `M${x + s * 120} ${y0 - 6} Q${x + s * 40} ${y0} ${x + s * 14} ${y0 + 30}`, { n: 2, dur: 4, r: 1.8, c: hot ? '#9cc6ff' : '#ffc2a8', fade: '0;0.9;0.9;0' })); }
+    k.push(...glow('rect', { x: x - 8, y: y0, width: 16, height: y1 - y0 }, sf, { blur: 5, op: 0.6 }), sv('rect', { x: x - 6, y: y0, width: 12, height: y1 - y0, rx: 2, fill: sf }));
     k.push(T(x + 50, 60, 'boundary layer grows', { a: 'start', s: 10 }), ii(x + 48, 90, 'bndlayer'), ii(x - 50, 120, 'natconv'));
-  } else if (geo === 'hcyl') { const cx = 250, cy = 160; k.push(sv('circle', { cx, cy, r: 26, fill: tcol(hot ? 0.95 : 0.1), stroke: STEEL }));
-    for (const s of [-1, 1]) k.push(sv('path', { d: hot ? `M${cx + s * 30} ${cy + 10} Q${cx + s * 34} ${cy - 30} ${cx + s * 8} ${cy - 60} T${cx + s * 14} 50` : `M${cx + s * 30} ${cy - 10} Q${cx + s * 34} ${cy + 30} ${cx + s * 8} ${cy + 40}`, fill: 'none', stroke: sc, 'stroke-width': 1.6, 'stroke-dasharray': '5 3' }));
+  } else if (geo === 'hcyl') { const cx = 250, cy = 150, R = 26, s_ = hot ? -1 : 1, yE = hot ? 44 : 214;
+    const edge = s => `M${cx + s * R} ${cy} C${cx + s * R} ${cy + s_ * 26} ${cx + s * 12} ${cy + s_ * 44} ${cx + s * 13} ${cy + s_ * 62} S${cx + s * 34} ${yE - s_ * 18} ${cx + s * 36} ${yE}`;
+    const [gd, g] = lgrad([[0, sf, 0.55], [1, sf, 0]], 0, cy, 0, yE);
+    k.push(gd);
+    k.push(sv('path', { d: `M${cx - R} ${cy} C${cx - R} ${cy + s_ * 26} ${cx - 12} ${cy + s_ * 44} ${cx - 13} ${cy + s_ * 62} S${cx - 34} ${yE - s_ * 18} ${cx - 36} ${yE} L${cx + 36} ${yE} C${cx + 34} ${yE - s_ * 18} ${cx + 13} ${cy + s_ * 80} ${cx + 13} ${cy + s_ * 62} S${cx + R} ${cy + s_ * 26} ${cx + R} ${cy} Z`, fill: g }));
+    for (const s of [-1, 1]) { k.push(sv('path', { d: edge(s), fill: 'none', stroke: sc, 'stroke-width': 1.4, 'stroke-dasharray': '5 3', 'stroke-opacity': 0.8 }));
+      k.push(...dots(`M${cx + s * 14} ${cy + s_ * 26} C${cx + s * 8} ${cy + s_ * 50} ${cx + s * 6} ${cy + s_ * 70} ${cx + s * 18} ${yE}`, { n: 3, dur: 110 / sp, r: 2, c: hot ? '#ffd2b8' : '#cfe3ff', fade: '1;1;0.1' }), ...dots(`M${cx + s * 110} ${cy - s_ * 40} Q${cx + s * 60} ${cy - s_ * 30} ${cx + s * 30} ${cy - s_ * 8}`, { n: 2, dur: 4, r: 1.8, c: hot ? '#9cc6ff' : '#ffc2a8', fade: '0;0.9;0.9;0' })); }
+    k.push(...glow('circle', { cx, cy, r: R + 3 }, sf, { blur: 6, op: 0.6 }), sv('circle', { cx, cy, r: R, fill: sf, stroke: STEEL }), sv('circle', { cx, cy, r: R - 6, fill: 'none', stroke: '#0d0f12', 'stroke-opacity': 0.3 }));
     k.push(...arrow(cx, hot ? 80 : 210, cx, hot ? 52 : 228, sc, 1.6), T(cx + 40, 60, hot ? 'warm plume rises' : 'cool air sinks', { a: 'start', s: 10 }), ii(cx + 40, 90, 'natconv'));
-  } else if (geo === 'fplate') { const x0 = 120, x1 = 520, y = 180, xtr = o.Re > 5e5 ? x0 + (x1 - x0) * 5e5 / o.Re : null;
-    k.push(sv('rect', { x: x0, y, width: x1 - x0, height: 10, fill: tcol(hot ? 0.95 : 0.1) }));
-    let d = `M${x0} ${y}`; for (let x = x0; x <= x1; x += 8) { const f = (x - x0) / (x1 - x0), tur = xtr && x > xtr; d += ` L${x} ${y - (tur ? 22 + 50 * f ** 0.8 : 50 * Math.sqrt(f) * (xtr ? 0.5 : 1))}`; } k.push(sv('path', { d, fill: 'none', stroke: sc, 'stroke-dasharray': '4 3' }));
+  } else if (geo === 'fplate') { const x0 = 120, x1 = 520, y = 180, xtr = o.Re > 5e5 ? x0 + (x1 - x0) * 5e5 / o.Re : null, dB = x => { const f = (x - x0) / (x1 - x0), tur = xtr && x > xtr; return tur ? 22 + 50 * f ** 0.8 : 50 * Math.sqrt(f) * (xtr ? 0.5 : 1); };
+    let d = `M${x0} ${y}`; for (let x = x0; x <= x1; x += 8) d += ` L${x} ${y - dB(x)}`;
+    const [gd, g] = lgrad([[0, sf, 0.55], [1, sf, 0]], 0, y, 0, y - 75); k.push(gd, sv('path', { d: d + ` L${x1} ${y} Z`, fill: g }), sv('path', { d, fill: 'none', stroke: sc, 'stroke-dasharray': '4 3' }));
+    for (const [yy, f] of [[60, 1], [95, 1], [130, 0.8], [160, 0.45]]) k.push(sv('path', { d: `M110 ${yy} H560`, fill: 'none', stroke: '#5a6577', 'stroke-dasharray': '2 5' }), ...dots(`M110 ${yy} H560`, { n: 4, dur: 450 / (sp * f), r: 2.2, c: yy > 140 ? (hot ? '#ffb38f' : '#9cc6ff') : '#cfe3ff', fade: '0;1;1;1;0' }));
     for (const yy of [60, 95, 130, 160]) k.push(...arrow(30, yy, 100, yy, BLUE, 1.2));
-    // velocity profile at the inlet side
     for (let i = 0; i < 6; i++) { const yy = y - 6 - i * 8, l = 40 * Math.min(1, Math.sqrt((i + 0.5) / 4)); k.push(...arrow(330, yy, 330 + l, yy, '#9aa7b8', 1)); }
-    if (xtr) k.push(ln(xtr, y - 70, xtr, y, { c: AMBER, d: '3 3' }), T(xtr, y - 76, 'turbulent from here', { s: 10, c: AMBER }));
+    if (xtr) { k.push(ln(xtr, y - 70, xtr, y, { c: AMBER, d: '3 3' }), T(xtr, y - 76, 'turbulent from here', { s: 10, c: AMBER })); for (let x = xtr + 30; x < x1 - 10; x += 55) k.push(rotor(x, y - dB(x) / 2, Math.min(8, dB(x) / 3), sc, { blades: 2, dur: 1.6 })); }
+    k.push(...waves(380, y - 2, 500, y - 2, 3, hot ? -90 : 90, { len: 12, c: sc, op: 0.8 }).map((w_, i) => hot ? w_ : wave(380 + i * 60, y - 20, 90, { len: 12, c: sc, op: 0.8, delay: i * 0.7 })));
+    k.push(...glow('rect', { x: x0, y, width: x1 - x0, height: 10 }, sf, { blur: 4, op: 0.6 }), sv('rect', { x: x0, y, width: x1 - x0, height: 10, rx: 2, fill: sf }));
     k.push(T(60, 52, `${fmt(st.V, 1)} m/s`, { c: INK }), ii(x0 + 60, y - 50, 'bndlayer'), ii(64, 176, 'reynolds'));
-  } else if (geo === 'xcyl') { const cx = 260, cy = 125; k.push(sv('circle', { cx, cy, r: 32, fill: tcol(hot ? 0.95 : 0.1), stroke: STEEL }));
-    for (const dy of [-70, -48, 48, 70]) k.push(sv('path', { d: `M40 ${cy + dy} C${cx - 80} ${cy + dy} ${cx - 40} ${cy + dy * (Math.abs(dy) < 60 ? 0.75 : 0.9)} ${cx} ${cy + dy * (Math.abs(dy) < 60 ? 0.75 : 0.9)} S${cx + 80} ${cy + dy} 520 ${cy + dy}`, fill: 'none', stroke: BLUE, 'stroke-width': 1.2 }));
-    for (const s of [-1, 1]) k.push(sv('path', { d: `M${cx + 28} ${cy + s * 16} q30 ${s * 14} 50 0 q-20 ${-s * 14} -50 0`, fill: 'none', stroke: sc, 'stroke-dasharray': '3 2' }));
-    k.push(T(60, cy - 80, `${fmt(st.V, 1)} m/s`, { c: INK }), T(cx + 80, cy + 4, 'wake', { a: 'start', s: 10 }), ii(cx - 50, cy - 40, 'forcedconv'), ii(64, cy + 90, 'reynolds'));
-  } else { const y0 = 70, y1 = 170, cy = 120; k.push(sv('rect', { x: 80, y: y0 - 8, width: 440, height: 8, fill: tcol(hot ? 0.95 : 0.1) }), sv('rect', { x: 80, y: y1, width: 440, height: 8, fill: tcol(hot ? 0.95 : 0.1) }));
-    const lam = o.Re < 2300; for (let i = 0; i <= 8; i++) { const y = y0 + 4 + i * (y1 - y0 - 8) / 8, r = Math.abs(y - cy) / 50, l = lam ? 80 * (1 - r * r) : 80 * Math.max(0, 1 - r) ** (1 / 7); k.push(...arrow(260, y, 260 + Math.max(2, l), y, '#9aa7b8', 1)); }
+  } else if (geo === 'xcyl') { const cx = 260, cy = 125, R = 32;
+    const [gd, g] = lgrad([[0, sf, 0.5], [1, sf, 0]], cx + 20, 0, cx + 220, 0); k.push(gd, sv('path', { d: `M${cx + 18} ${cy - 30} Q${cx + 120} ${cy - 32} ${cx + 220} ${cy} Q${cx + 120} ${cy + 32} ${cx + 18} ${cy + 30} Z`, fill: g }));
+    for (const dy of [-70, -48, 48, 70]) { const p = `M40 ${cy + dy} C${cx - 80} ${cy + dy} ${cx - 40} ${cy + dy * (Math.abs(dy) < 60 ? 0.75 : 0.9)} ${cx} ${cy + dy * (Math.abs(dy) < 60 ? 0.75 : 0.9)} S${cx + 80} ${cy + dy} 520 ${cy + dy}`; k.push(sv('path', { d: p, fill: 'none', stroke: BLUE, 'stroke-width': 1.2, 'stroke-opacity': 0.7 }), ...dots(p, { n: 3, dur: 480 / sp * (Math.abs(dy) < 60 ? 0.85 : 1), r: 2.2, c: '#cfe3ff', fade: '0;1;1;1;0' })); }
+    for (const s of [-1, 1]) k.push(sv('g', { opacity: 0.9 }, rotor(cx + 58, cy + s * 15, 9, sc, { blades: 2, dur: s > 0 ? 1.4 : 1.5 })));
+    k.push(...dots(`M${cx + 30} ${cy} L${cx + 200} ${cy}`, { n: 3, dur: 3, r: 2, c: hot ? '#ffb38f' : '#9cc6ff', fade: '1;0.6;0' }));
+    k.push(...glow('circle', { cx, cy, r: R + 3 }, sf, { blur: 6, op: 0.6 }), sv('circle', { cx, cy, r: R, fill: sf, stroke: STEEL }), sv('circle', { cx, cy, r: R - 7, fill: 'none', stroke: '#0d0f12', 'stroke-opacity': 0.3 }));
+    k.push(T(60, cy - 80, `${fmt(st.V, 1)} m/s`, { c: INK }), T(cx + 150, cy + 4, 'wake', { a: 'start', s: 10, h: 1 }), ii(cx - 50, cy - 40, 'forcedconv'), ii(64, cy + 90, 'reynolds'));
+  } else { const y0 = 70, y1 = 170, cy = 120, fc = tcol(hot ? 0.25 : 0.75), lam = o.Re < 2300;
+    const [gd, g] = lgrad([[0, sf, 0.55], [0.3, fc, 0.18], [0.7, fc, 0.18], [1, sf, 0.55]], 0, y0, 0, y1); k.push(gd, sv('rect', { x: 80, y: y0, width: 440, height: y1 - y0, fill: g }));
+    for (let i = 0; i <= 8; i++) { const y = y0 + 4 + i * (y1 - y0 - 8) / 8, r = Math.abs(y - cy) / 50, u = lam ? 1 - r * r : Math.max(0, 1 - r) ** (1 / 7); k.push(...dots(`M80 ${y} H520`, { n: 2, dur: 440 / (sp * Math.max(0.08, u)), r: 1.8, c: Math.abs(y - cy) > 35 ? (hot ? '#ffb38f' : '#9cc6ff') : '#e6ecf4', fade: '0;1;1;1;0', off: i * 0.4 })); k.push(...arrow(260, y, 260 + Math.max(2, 80 * u), y, '#9aa7b8', 1)); }
+    if (!lam) for (let x = 140; x < 500; x += 90) for (const yy of [y0 + 12, y1 - 12]) k.push(rotor(x + (yy > cy ? 40 : 0), yy, 7, sc, { blades: 2, dur: 1.3 }));
+    k.push(...waves(110, y0 + 2, 470, y0 + 2, 5, hot ? 90 : -90, { len: 14, c: sc, op: 0.85 }).map((w_, i) => hot ? w_ : wave(110 + i * 90, y0 + 20, -90, { len: 14, c: sc, op: 0.85, delay: i * 0.5 })), ...waves(150, y1 - 2, 510, y1 - 2, 5, hot ? -90 : 90, { len: 14, c: sc, op: 0.85 }).map((w_, i) => hot ? w_ : wave(150 + i * 90, y1 - 20, 90, { len: 14, c: sc, op: 0.85, delay: i * 0.5 })));
+    for (const yy of [y0 - 8, y1]) k.push(...glow('rect', { x: 80, y: yy, width: 440, height: 8 }, sf, { blur: 4, op: 0.5 }), sv('rect', { x: 80, y: yy, width: 440, height: 8, fill: sf }));
     k.push(T(300, y1 + 32, lam ? 'laminar: smooth, parabolic profile, low h' : 'turbulent: flat profile, mixing, high h', { s: 10.5 }), ii(120, cy, 'reynolds'), ii(470, cy, 'nusselt'));
   }
-  k.push(T(560, 120, `h ${fmt(o.h, o.h < 10 ? 1 : 0)}`, { a: 'end', c: '#ffe28a', w: 700, s: 16 }), T(560, 138, 'W/(m²·K)', { a: 'end', s: 10 }), T(560, 158, o.Re != null ? `Re ${fmt(o.Re, 0)}` : `Ra ${o.Ra.toExponential(1)}`, { a: 'end', s: 10 }));
+  k.push(T(560, 120, `h ${fmt(o.h, o.h < 10 ? 1 : 0)}`, { a: 'end', c: '#ffe28a', w: 700, s: 16, h: 1 }), T(560, 138, 'W/(m²·K)', { a: 'end', s: 10, h: 1 }), T(560, 158, o.Re != null ? `Re ${fmt(o.Re, 0)}` : `Ra ${o.Ra.toExponential(1)}`, { a: 'end', s: 10, h: 1 }));
   return mk(600, 220, 'Convection diagram', k);
 }
 function convCard() {
@@ -241,7 +364,12 @@ function sinkCard() {
     for (let i = 0; i < nn; i++) { const fw = Math.max(1.5, st.tf * sc), x = nn > 1 ? bx + i * (bw - fw) / (nn - 1) : bx + bw / 2 - fw / 2, gi = 'fn' + (++gid);
       k.push(sv('defs', {}, sv('linearGradient', { id: gi, x1: 0, x2: 0, y1: 1, y2: 0 }, sv('stop', { offset: '0%', 'stop-color': tcol(tn(c.Ths)) }), sv('stop', { offset: '100%', 'stop-color': tcol(tn(st.Ta + (c.Ths - st.Ta) * Math.max(0.2, 2 * c.eta - 1))) }))), sv('rect', { x, y: by - tb - fh, width: fw, height: fh, fill: `url(#${gi})` })); }
     k.push(sv('rect', { x: bx + bw / 2 - 22, y: by, width: 44, height: 12, rx: 2, fill: '#2b2f36', stroke: STEEL }), T(bx + bw / 2, by + 26, 'component', { s: 10 }));
-    if (st.V > 0) for (const y of [by - tb - fh * 0.3, by - tb - fh * 0.7]) k.push(...arrow(bx - 30, y, bx - 4, y, BLUE, 1.4)); else for (const x of [bx + 30, bx + bw / 2, bx + bw - 30]) k.push(...arrow(x, by - tb - fh - 4, x, by - tb - fh - 26, HOT, 1.2));
+    // heat spreading from the component up the fins, and the air carrying it away
+    const cx_ = bx + bw / 2, picks = [0.08, 0.3, 0.5, 0.7, 0.92].map(f => bx + f * bw);
+    k.push(...glow('rect', { x: cx_ - 24, y: by - 2, width: 48, height: 16 }, tcol(1), { blur: 5, op: 0.55 }));
+    picks.forEach((x, i) => k.push(...dots(`M${cx_} ${by + 4} L${cx_} ${by - tb / 2} L${x} ${by - tb / 2} L${x} ${by - tb - fh * 0.9}`, { n: 2, dur: 3, r: 2, c: '#ffe6b0', fade: '1;1;0.15', off: i * 0.5 })));
+    if (st.V > 0) { k.push(rotor(bx - 20, by - tb - fh / 2, 11, BLUE, { dur: lim(1.2 / st.V, 0.25, 1.2) })); for (const y of [by - tb - fh * 0.25, by - tb - fh * 0.75]) k.push(...dots(`M${bx - 6} ${y} H${bx + bw + 4}`, { n: 3, dur: lim(6 / st.V, 0.6, 4), r: 1.8, c: '#9cc6ff', fill: `#9cc6ff;${tcol(0.7)}`, fade: '0.9;0.9;0' })); }
+    else k.push(...waves(bx + 24, by - tb - fh - 6, bx + bw - 24, by - tb - fh - 6, 4, -90, { len: 18, c: HOT, op: 0.85 }), ...dots(`M${bx - 30} ${by + 4} Q${bx - 6} ${by} ${bx + 4} ${by - tb - fh * 0.4}`, { n: 2, dur: 3.5, r: 1.8, c: '#9cc6ff', fade: '0;0.9;0' }));
     k.push(ii(bx + bw + 10, by - tb - fh / 2, 'heatsink'), ii(bx + bw / 2 + 32, by + 6, 'tim'), ii(bx + 8, by - tb - fh - 14, 'finneff'));
     // ladder
     const lx = 380, ly0 = 40, ly1 = 200, Y = t => ly1 - tn(t) * (ly1 - ly0), segs = [[st.Ta, c.Ths, 'heatsink → air', c.Rhs], [c.Ths, c.Tc, 'interface', c.Rint], [c.Tc, c.Tj, 'junction → case', st.Rjc]];
@@ -270,12 +398,16 @@ function finCard() {
     const k = MATS[st.mat][1], p = prof(k, st), tip = p.T(st.L / 1000);
     out.replaceChildren(tiles(tile('Fin efficiency', fmt(p.eta * 100, 0), '%', 'heat ÷ heat if all at base temperature'), tile('Tip temperature', fT(tip), '', `base ${st.Tb} °C`), tile('Heat per metre of fin width', fmt(p.q, 1), 'W/m'), tile('Useful length 1/m', fmt(1000 / p.m, 0), 'mm', 'much longer adds little')),
       p.eta < 0.6 ? verdict('Below 60% efficient: the tip barely helps. Use a thicker fin, a better conductor or shorter fins.', 'warn') : null);
-    const kk = [title(16, 18, `${MATS[st.mat][0]} fin, ${st.t} mm thick and ${st.L} mm long`)], x0 = 80, x1 = 520, y = 110, gi = 'fp' + (++gid), stops = [];
-    for (let i = 0; i <= 10; i++) stops.push(sv('stop', { offset: `${i * 10}%`, 'stop-color': tcol((p.T(i / 10 * st.L / 1000) - st.Ta) / ((st.Tb - st.Ta) || 1)) }));
-    kk.push(sv('defs', {}, sv('linearGradient', { id: gi, x1: 0, x2: 1, y1: 0, y2: 0 }, ...stops)), sv('rect', { x: 40, y: 40, width: 40, height: 140, fill: tcol(1), 'fill-opacity': 0.7, stroke: STEEL }), T(60, 196, `base ${st.Tb} °C`, { s: 10 }));
-    const th = Math.max(8, Math.min(40, st.t * 4)); kk.push(sv('rect', { x: x0, y: y - th / 2, width: x1 - x0, height: th, fill: `url(#${gi})`, stroke: STEEL }));
-    for (const f of [0.25, 0.5, 0.75, 1]) { const x = x0 + f * (x1 - x0); kk.push(T(x - (f === 1 ? 4 : 0), y - th / 2 - 8, fT(p.T(f * st.L / 1000)), { a: f === 1 ? 'end' : 'middle', s: 10, c: INK })); }
-    for (const x of [140, 260, 380, 500]) kk.push(...arrow(x, y + th / 2 + 6, x, y + th / 2 + 34, HOT, 1.2), ...arrow(x, y - th / 2 - 22, x, y - th / 2 - 44, HOT, 1.2));
+    const kk = [title(16, 18, `${MATS[st.mat][0]} fin, ${st.t} mm thick and ${st.L} mm long`)], x0 = 80, x1 = 520, y = 110, gi = 'fp' + (++gid), stops = [], ex = x => (p.T(x) - st.Ta) / ((st.Tb - st.Ta) || 1);
+    for (let i = 0; i <= 10; i++) stops.push(sv('stop', { offset: `${i * 10}%`, 'stop-color': tcol(ex(i / 10 * st.L / 1000)) }));
+    kk.push(sv('defs', {}, sv('linearGradient', { id: gi, x1: 0, x2: 1, y1: 0, y2: 0 }, ...stops)), ...glow('rect', { x: 36, y: 36, width: 48, height: 148 }, tcol(1), { blur: 6, op: 0.45 }), sv('rect', { x: 40, y: 40, width: 40, height: 140, fill: tcol(1), 'fill-opacity': 0.8, stroke: STEEL }), T(60, 196, `base ${st.Tb} °C`, { s: 10 }));
+    const th = Math.max(8, Math.min(40, st.t * 4)); kk.push(sv('rect', { x: x0, y: y - th / 2, width: x1 - x0, height: th, fill: `url(#${gi})`, stroke: STEEL }), sv('path', { d: `M${x0} ${y - th / 2 + 1.5} H${x1}`, stroke: '#ffffff', 'stroke-opacity': 0.25, fill: 'none' }));
+    // heat flowing along the fin and fading as it leaves through the faces
+    kk.push(...dots(`M${x0 - 20} ${y} H${x1}`, { n: 5, dur: 4.5, r: 2.4, c: '#ffe6b0', fade: `1;${lim(ex(st.L / 1000), 0.12, 1).toFixed(2)}` }));
+    for (const f of [0.25, 0.5, 0.75, 1]) { const x = x0 + f * (x1 - x0); kk.push(T(x - (f === 1 ? 4 : 0), y - th / 2 - 8, fT(p.T(f * st.L / 1000)), { a: f === 1 ? 'end' : 'middle', s: 10, c: INK, h: 1 })); }
+    // heat leaving both faces: longer, stronger waves where the fin is hotter
+    for (let i = 0; i < 7; i++) { const x = 150 + i * 60, e = lim(ex((x - x0) / (x1 - x0) * st.L / 1000), 0, 1), o = { len: 8 + 26 * e, op: 0.35 + 0.65 * e, c: tcol(Math.max(0.55, e)), delay: i * 0.33 };
+      kk.push(wave(x, y + th / 2 + 6, 90, o), wave(x, y - th / 2 - 22, -90, { ...o, delay: i * 0.33 + 1.1 })); }
     kk.push(T(300, 196, `heat leaves both faces to air at ${st.Ta} °C, h ${st.h} W/m²K`, { s: 10 }), ii(x0 + 30, y + 30, 'finneff'));
     fig.replaceChildren(mk(600, 206, 'Fin temperature profile', kk));
     const xs = Array.from({ length: 30 }, (_, i) => i / 29 * st.L);
@@ -316,35 +448,42 @@ const HXP = {
   hrv: { name: 'Heat recovery (air)', type: 'cross', hf: 'air', Thi: 21, hq: 2.5, cf: 'air', Tci: 0, cq: 2.5, U: 25, A: 20, Rf: 0, Tco: 17 },
 };
 function hxTypeSvg(type, s, c) {
-  const k = [title(16, 18, HXT[type])], hcol = HOT, ccol = COLD, lab = (x, y, t, col, a = 'middle') => T(x, y, t, { c: col, s: 10.5, w: 600, a });
+  const k = [title(16, 18, HXT[type])], hcol = HOT, ccol = COLD, lab = (x, y, t, col, a = 'middle') => T(x, y, t, { c: col, s: 10.5, w: 600, a, h: 1 });
+  const tn = t => (t - s.Tci) / ((s.Thi - s.Tci) || 1), cH = tcol(tn(s.Thi)), cHo = tcol(tn(c.Tho)), cC = tcol(tn(s.Tci)), cCo = tcol(tn(c.Tco)), sp = lim(20 + 12 * Math.log2(1 + c.Q / 2000), 20, 70);
   if (type === 'counter' || type === 'parallel') {
-    k.push(sv('rect', { x: 110, y: 60, width: 380, height: 70, rx: 8, fill: ccol, 'fill-opacity': 0.15, stroke: STEEL }), sv('rect', { x: 80, y: 84, width: 440, height: 22, fill: hcol, 'fill-opacity': 0.35, stroke: STEEL }));
-    for (const x of [180, 300, 420]) k.push(...arrow(x - 20, 95, x + 20, 95, hcol, 1.6));
-    const dir = type === 'counter' ? -1 : 1; for (const x of [180, 300, 420]) for (const y of [70, 120]) k.push(...arrow(x - dir * 20, y, x + dir * 20, y, ccol, 1.4));
+    const ctr = type === 'counter', [g1, fa] = lgrad([[0, ctr ? cCo : cC], [1, ctr ? cC : cCo]], 110, 0, 490, 0), [g2, ft] = lgrad([[0, cH], [1, cHo]], 80, 0, 520, 0);
+    k.push(g1, g2, sv('rect', { x: 110, y: 60, width: 380, height: 70, rx: 8, fill: fa, 'fill-opacity': 0.35, stroke: STEEL }), sv('rect', { x: 80, y: 84, width: 440, height: 22, fill: ft, 'fill-opacity': 0.85, stroke: STEEL }));
+    k.push(...dash('M80 95 H520', { speed: sp, w: 2 }), ...(ctr ? [...dash('M490 70 H110', { speed: sp }), ...dash('M490 120 H110', { speed: sp })] : [...dash('M110 70 H490', { speed: sp }), ...dash('M110 120 H490', { speed: sp })]));
+    k.push(head(498, 95, 512, 95, '#ffffff', 7), ctr ? head(132, 70, 118, 70, '#dbe8ff', 7) : head(468, 70, 482, 70, '#dbe8ff', 7), ctr ? head(132, 120, 118, 120, '#dbe8ff', 7) : head(468, 120, 482, 120, '#dbe8ff', 7));
+    for (const [x, i] of [[150, 0], [215, 1], [345, 2], [410, 3], [470, 4]]) { const e = 1 - (x - 80) / 440 * 0.6; k.push(wave(x, 82, -90, { len: 9, amp: 1.8, c: hcol, op: e, delay: i * 0.4 }), wave(x + 18, 108, 90, { len: 9, amp: 1.8, c: hcol, op: e, delay: i * 0.4 + 1 })); }
     k.push(lab(60, 99, `${fT(s.Thi)}`, hcol, 'end'), lab(540, 99, fT(c.Tho), hcol, 'start'));
-    const ci = type === 'counter' ? 470 : 130, co = type === 'counter' ? 130 : 470; k.push(ln(ci, 60, ci, 40, { c: ccol, w: 6 }), ln(co, 130, co, 152, { c: ccol, w: 6 }), lab(ci, 34, `in ${fT(s.Tci)}`, ccol), lab(co, 168, `out ${fT(c.Tco)}`, ccol));
+    const ci = ctr ? 470 : 130, co = ctr ? 130 : 470; k.push(ln(ci, 60, ci, 40, { c: cC, w: 6 }), ln(co, 130, co, 152, { c: cCo, w: 6 }), lab(ci, 34, `in ${fT(s.Tci)}`, ccol), lab(co, 168, `out ${fT(c.Tco)}`, ccol));
     k.push(ii(300, 52, 'annulus'), ii(250, 84, 'tubes'));
   } else if (type === 'shell') {
-    k.push(sv('rect', { x: 120, y: 60, width: 360, height: 90, rx: 40, fill: ccol, 'fill-opacity': 0.13, stroke: STEEL }), sv('rect', { x: 86, y: 64, width: 34, height: 82, rx: 6, fill: hcol, 'fill-opacity': 0.3, stroke: STEEL }), sv('rect', { x: 480, y: 64, width: 30, height: 82, rx: 6, fill: hcol, 'fill-opacity': 0.25, stroke: STEEL }), ln(86, 105, 120, 105, { c: STEEL, w: 2 }));
-    for (let i = 0; i < 6; i++) { const y = 72 + i * 13; k.push(ln(120, y, 480, y, { c: i < 3 ? hcol : '#ff9f80', w: 1.5, o: 0.8 })); }
+    const tm = (s.Thi + c.Tho) / 2, [g1, fs] = lgrad([[0, cC], [1, cCo]], 150, 0, 450, 0), [g2, f1] = lgrad([[0, cH], [1, tcol(tn(tm))]], 120, 0, 480, 0), [g3, f2] = lgrad([[0, cHo], [1, tcol(tn(tm))]], 120, 0, 480, 0);
+    k.push(g1, g2, g3, sv('rect', { x: 120, y: 60, width: 360, height: 90, rx: 40, fill: fs, 'fill-opacity': 0.3, stroke: STEEL }), sv('rect', { x: 86, y: 64, width: 34, height: 82, rx: 6, fill: cH, 'fill-opacity': 0.4, stroke: STEEL }), sv('rect', { x: 480, y: 64, width: 30, height: 82, rx: 6, fill: tcol(tn(tm)), 'fill-opacity': 0.35, stroke: STEEL }), ln(86, 105, 120, 105, { c: STEEL, w: 2 }));
+    for (let i = 0; i < 6; i++) { const y = 72 + i * 13, d = i < 3 ? `M120 ${y} H480` : `M480 ${y} H120`; k.push(sv('path', { d: `M120 ${y} H480`, stroke: i < 3 ? f1 : f2, 'stroke-width': 3, fill: 'none' }), ...dash(d, { speed: sp, w: 1, op: 0.55 })); }
     for (let i = 0; i < 4; i++) { const x = 180 + i * 80, top = i % 2 === 0; k.push(sv('rect', { x, y: top ? 60 : 92, width: 4, height: 58, fill: STEEL })); }
-    k.push(sv('path', { d: 'M150 46 L150 60 M150 80 Q200 140 230 80 Q270 30 300 110 Q340 150 380 80 Q410 40 450 110', fill: 'none', stroke: ccol, 'stroke-width': 1.6, 'stroke-dasharray': '5 3' }), head(440, 98, 450, 112, ccol, 7));
-    k.push(ln(150, 40, 150, 60, { c: ccol, w: 6 }), ln(450, 150, 450, 170, { c: ccol, w: 6 }), lab(150, 34, `shell in ${fT(s.Tci)}`, ccol), lab(450, 184, `out ${fT(c.Tco)}`, ccol));
-    k.push(...arrow(40, 80, 84, 80, hcol, 2), ...arrow(84, 130, 40, 130, hcol, 2), lab(36, 74, fT(s.Thi), hcol, 'start'), lab(36, 146, fT(c.Tho), hcol, 'start'));
+    const sh = 'M150 60 L150 80 Q200 140 230 80 Q270 30 300 110 Q340 150 380 80 Q410 40 450 110 L450 150';
+    k.push(sv('path', { d: 'M150 46 L150 60 M150 80 Q200 140 230 80 Q270 30 300 110 Q340 150 380 80 Q410 40 450 110', fill: 'none', stroke: ccol, 'stroke-width': 1.6, 'stroke-dasharray': '5 3' }), head(440, 98, 450, 112, ccol, 7), ...dots(sh, { n: 5, dur: 520 / sp, r: 2.6, c: cC, fill: `${cC};${cCo}` }));
+    k.push(ln(150, 40, 150, 60, { c: cC, w: 6 }), ln(450, 150, 450, 170, { c: cCo, w: 6 }), lab(150, 34, `shell in ${fT(s.Tci)}`, ccol), lab(450, 184, `out ${fT(c.Tco)}`, ccol));
+    k.push(...arrow(40, 80, 84, 80, hcol, 2), ...arrow(84, 130, 40, 130, cHo, 2), lab(36, 74, fT(s.Thi), hcol, 'start'), lab(36, 146, fT(c.Tho), hcol, 'start'));
     k.push(ii(300, 52, 'shellside'), ii(240, 168, 'baffle'), ii(102, 160, 'header'));
   } else if (type === 'plate') {
-    k.push(sv('rect', { x: 150, y: 46, width: 16, height: 130, fill: '#56657c', stroke: STEEL }), sv('rect', { x: 434, y: 46, width: 16, height: 130, fill: '#56657c', stroke: STEEL }));
-    for (let i = 0; i < 26; i++) { const x = 170 + i * 10.3; k.push(sv('rect', { x, y: 54, width: 8, height: 114, fill: i % 2 ? ccol : hcol, 'fill-opacity': 0.35 }), ln(x + 9, 54, x + 9, 168, { c: STEEL, w: 1 })); }
-    k.push(...arrow(100, 62, 148, 62, hcol, 2), ...arrow(148, 160, 100, 160, hcol, 2), ...arrow(500, 160, 452, 160, ccol, 2), ...arrow(452, 62, 500, 62, ccol, 2));
+    const [g1, fh] = lgrad([[0, cH], [1, cHo]], 0, 54, 0, 168), [g2, fc] = lgrad([[0, cCo], [1, cC]], 0, 54, 0, 168);
+    k.push(g1, g2, sv('rect', { x: 150, y: 46, width: 16, height: 130, fill: '#56657c', stroke: STEEL }), sv('rect', { x: 434, y: 46, width: 16, height: 130, fill: '#56657c', stroke: STEEL }));
+    for (let i = 0; i < 26; i++) { const x = 170 + i * 10.3, hotC = i % 2 === 0; k.push(sv('rect', { x, y: 54, width: 8, height: 114, fill: hotC ? fh : fc, 'fill-opacity': 0.75 }), ln(x + 9, 54, x + 9, 168, { c: STEEL, w: 1 }), ...dash(hotC ? `M${x + 4} 56 V166` : `M${x + 4} 166 V56`, { speed: sp * 0.7, w: 1, op: 0.28 })); }
+    k.push(...arrow(100, 62, 148, 62, cH, 2), ...arrow(148, 160, 100, 160, cHo, 2), ...arrow(500, 160, 452, 160, cC, 2), ...arrow(452, 62, 500, 62, cCo, 2));
     k.push(lab(96, 66, fT(s.Thi), hcol, 'end'), lab(96, 164, fT(c.Tho), hcol, 'end'), lab(504, 164, fT(s.Tci), ccol, 'start'), lab(504, 66, fT(c.Tco), ccol, 'start'), T(300, 190, 'hot and cold channels alternate between thin corrugated plates', { s: 10 }));
     k.push(ii(300, 40, 'plates'), ii(180, 32, 'gasket'));
   } else {
-    k.push(sv('rect', { x: 160, y: 40, width: 280, height: 26, fill: hcol, 'fill-opacity': 0.3, stroke: STEEL }), sv('rect', { x: 160, y: 154, width: 280, height: 26, fill: hcol, 'fill-opacity': 0.2, stroke: STEEL }), sv('rect', { x: 160, y: 66, width: 280, height: 88, fill: '#2b323d', stroke: STEEL }));
-    for (let i = 0; i < 12; i++) k.push(ln(176 + i * 22, 66, 176 + i * 22, 154, { c: hcol, w: 3, o: 0.65 }));
+    const [g1, ft] = lgrad([[0, cH], [1, cHo]], 0, 66, 0, 154), [g2, fa] = lgrad([[0, cC, 0.35], [1, cCo, 0.45]], 160, 0, 440, 0);
+    k.push(g1, g2, sv('rect', { x: 160, y: 40, width: 280, height: 26, fill: cH, 'fill-opacity': 0.45, stroke: STEEL }), sv('rect', { x: 160, y: 154, width: 280, height: 26, fill: cHo, 'fill-opacity': 0.4, stroke: STEEL }), sv('rect', { x: 160, y: 66, width: 280, height: 88, fill: '#2b323d', stroke: STEEL }), sv('rect', { x: 160, y: 66, width: 280, height: 88, fill: fa }));
     for (let i = 0; i < 40; i++) { const x = 162 + i * 7; k.push(sv('path', { d: `M${x} 70 l3.5 6 l-3.5 6 l3.5 6 l-3.5 6 l3.5 6 l-3.5 6 l3.5 6 l-3.5 6 l3.5 6 l-3.5 6 l3.5 6 l-3.5 6 l3.5 6`, fill: 'none', stroke: '#8f9bab', 'stroke-width': 0.5 })); }
-    for (const y of [82, 110, 138]) k.push(...arrow(80, y, 150, y, ccol, 1.8), ...arrow(450, y, 520, y, lerpCol('#4f9dff', '#ff6b4a', 0.45), 1.8));
-    k.push(...arrow(300, 18 + 8, 300, 40, hcol, 2), T(150, 32, `liquid in ${fT(s.Thi)}`, { a: 'end', c: hcol, s: 10.5, w: 600 }), T(150, 196, `out ${fT(c.Tho)}`, { a: 'end', c: hcol, s: 10.5, w: 600 }));
-    k.push(lab(76, 76, `${s.cf === 'air' ? 'air' : 'cold'} ${fT(s.Tci)}`, ccol, 'start'), lab(524, 76, fT(c.Tco), lerpCol('#4f9dff', '#ff6b4a', 0.45), 'end'));
+    for (let i = 0; i < 12; i++) { const x = 176 + i * 22; k.push(sv('path', { d: `M${x} 66 V154`, stroke: ft, 'stroke-width': 3.4, fill: 'none' }), ...dash(`M${x} 66 V154`, { speed: sp * 0.6, w: 1.2, op: 0.55 })); }
+    for (const y of [82, 110, 138]) k.push(...arrow(80, y, 150, y, cC, 1.8), ...arrow(450, y, 520, y, cCo, 1.8), ...dots(`M80 ${y} H520`, { n: 3, dur: 440 / sp, r: 2, c: cC, fill: `${cC};${cC};${cCo};${cCo}`, off: y / 60 }));
+    k.push(...arrow(300, 18 + 8, 300, 40, cH, 2), T(150, 32, `liquid in ${fT(s.Thi)}`, { a: 'end', c: hcol, s: 10.5, w: 600 }), T(150, 196, `out ${fT(c.Tho)}`, { a: 'end', c: hcol, s: 10.5, w: 600 }));
+    k.push(lab(76, 76, `${s.cf === 'air' ? 'air' : 'cold'} ${fT(s.Tci)}`, ccol, 'start'), lab(524, 76, fT(c.Tco), cCo, 'end'));
     k.push(ii(300, 196, 'header'), ii(450, 100, 'hxfins'), ii(160, 110, 'tubes'));
   }
   return mk(600, 206, 'Heat exchanger construction', k);
@@ -365,6 +504,10 @@ function hxProfileSvg(s, c) {
   const lt = (x, t, col, a, dy) => T(x, Y(t) + dy, fT(t), { a, c: col, s: 10.5, w: 600 });
   k.push(lt(x0 - 4, rows[0][0], HOT, 'end', -6), lt(x1 + 4, rows[n][0], HOT, 'start', -6), lt(x0 - 4, rows[0][1], COLD, 'end', 14), lt(x1 + 4, rows[n][1], COLD, 'start', 14));
   const app = Math.min(...rows.map(r => r[0] - r[1])), ia = rows.findIndex(r => r[0] - r[1] === app);
+  // the two streams moving, and heat crossing from hot to cold (stronger where the temperature gap is bigger)
+  const ph = 'M' + rows.map((r, i) => `${X(i).toFixed(1)} ${Y(r[0]).toFixed(1)}`).join(' L'), pc0 = rows.map((r, i) => `${X(i).toFixed(1)} ${Y(r[1]).toFixed(1)}`), gapMax = Math.max(...rows.map(r => r[0] - r[1])) || 1;
+  k.push(...dash(ph, { speed: 40, w: 1.4 }), ...dash('M' + (counter ? pc0.slice().reverse() : pc0).join(' L'), { speed: 40, w: 1.4 }));
+  (ia === 0 ? [0.45, 0.6, 0.75, 0.9] : [0.1, 0.25, 0.45, 0.6]).forEach((f, j) => { const i = Math.round(f * n), y1 = Y(rows[i][0]) + 6, y2 = Y(rows[i][1]) - 6; if (y2 - y1 > 18) k.push(wave(X(i), y1, 90, { len: y2 - y1 - 7, c: '#ff9f80', op: 0.35 + 0.65 * (rows[i][0] - rows[i][1]) / gapMax, delay: j * 0.6 })); });
   k.push(dimL(X(ia) + (ia === n ? -8 : 8), Y(rows[ia][0]), X(ia) + (ia === n ? -8 : 8), Y(rows[ia][1]), `approach ${fmt(app, 1)} K`, { lx: X(ia) + (ia === n ? -14 : 14), a: ia === n ? 'end' : 'start', s: 10 }));
   k.push(T(300, 206, `hot stream (red) gives ${kW(c.Q).join(' ')} to the cold stream (blue)${s.type !== 'counter' && s.type !== 'parallel' && s.type !== 'plate' ? ' · drawn as counter-flow' : ''}`, { s: 10 }), ii(X(Math.round(n * 0.3)), (Y(rows[Math.round(n * 0.3)][0]) + Y(rows[Math.round(n * 0.3)][1])) / 2, 'lmtd'), ii(ia === n ? X(ia) - 26 - `approach ${fmt(app, 1)} K`.length * 5.6 : X(ia) + 26 + `approach ${fmt(app, 1)} K`.length * 5.6, (Y(rows[ia][0]) + Y(rows[ia][1])) / 2 - 4, 'approach'));
   return mk(600, 214, 'Temperature profile along the heat exchanger', k);
@@ -399,6 +542,7 @@ function uCard() {
     out.replaceChildren(tiles(tile('Overall U (outside area)', fmt(Uo, Uo < 10 ? 2 : 0), 'W/(m²·K)'), tile('Controlling resistance', big[0], '', `${fmt(big[1] / R * 100, 0)}% of the total`)), note(big[0].includes('film') && big[0].startsWith('Outside') && ao === 1 ? 'Improve the controlling side first: add fins or speed up the flow on that side.' : `Improving anything other than the ${big[0].toLowerCase()} changes little.`));
     const k = [title(16, 18, 'Where the resistance to heat flow is')], x0 = 40, w = 520; let x = x0;
     for (const [n, r, c] of parts) { const ww = r / R * w; if (ww < 0.5) continue; k.push(sv('rect', { x, y: 40, width: ww, height: 34, fill: c, 'fill-opacity': 0.6, stroke: '#1d232c' })); if (ww > 46) k.push(T(x + ww / 2, 62, `${fmt(r / R * 100, 0)}%`, { c: '#0d0f12', w: 700, s: 11 })); x += ww; }
+    { let xx = x0; const bxs = [x0], rs = []; for (const [, r] of parts) { xx += r / R * w; bxs.push(xx); rs.push(r); } k.push(...packets(bxs, rs, 57, { n: 4, dur: 5, c: '#ffe6b0' })); }
     parts.forEach(([n, r, c], i) => k.push(sv('rect', { x: x0 + i * 106, y: 90, width: 10, height: 10, fill: c, 'fill-opacity': 0.7 }), T(x0 + 14 + i * 106, 99, n, { a: 'start', s: 10 })));
     k.push(ii(578, 57, 'uvalue'));
     fig.replaceChildren(mk(600, 112, 'Thermal resistance shares', k));
@@ -443,9 +587,22 @@ function gasCard() {
     out.replaceChildren(tiles(tile('End pressure', fmt(c.p2 / 1e5, c.p2 / 1e5 < 10 ? 3 : 1), 'bar abs'), tile('End temperature', fT(c.T2 - K0)), tile('End volume', fmt(c.V2 * 1000, 3), 'L'), tile('Work done on the gas', ...J(c.W), c.W < 0 ? 'negative: the gas does work' : ''), tile('Heat added', ...J(c.Q), c.Q < 0 ? 'negative: heat removed' : st.proc === 'adiab' ? 'none: adiabatic' : ''), tile('Mass of gas', fmt(c.m * 1000, 3), 'g')),
       st.proc === 'adiab' && c.T2 - K0 > 180 ? verdict('Over about 180 °C: compressor oil can carbonise and ignite. Real compressors cool between stages.', 'warn') : null);
     // two cylinders: before and after
-    const k = [title(16, 18, 'Before and after')], Vmax = Math.max(st.V1 / 1000, c.V2), tmin = Math.min(st.T1, c.T2 - K0), tmax = Math.max(st.T1, c.T2 - K0, tmin + 1);
-    const cyl = (x, V, Tc, p, lab) => { const hh = 120 * V / Vmax, y0 = 190 - hh; return [sv('rect', { x, y: 50, width: 90, height: 140, fill: 'none', stroke: STEEL, 'stroke-width': 2 }), sv('rect', { x: x + 2, y: y0, width: 86, height: hh, fill: tcol((Tc - tmin) / (tmax - tmin)), 'fill-opacity': 0.55 }), sv('rect', { x: x - 2, y: y0 - 10, width: 94, height: 10, fill: '#56657c', stroke: STEEL }), ln(x + 45, y0 - 10, x + 45, 34, { c: STEEL, w: 4 }), T(x + 45, 206, lab, { c: INK, s: 10.5, w: 600 }), T(x + 105, 120, fT(Tc), { a: 'start', c: INK }), T(x + 105, 138, `${fmt(p / 1e5, 2)} bar`, { a: 'start', s: 10.5 }), T(x + 105, 156, `${fmt(V * 1000, 2)} L`, { a: 'start', s: 10.5 })]; };
-    k.push(cyl(60, st.V1 / 1000, st.T1, st.p1 * 1e5, '1 start'), cyl(330, c.V2, c.T2 - K0, c.p2, '2 end'), ...arrow(230, 120, 300, 120, INK, 1.6), T(265, 110, PROCS[st.proc].split(' (')[0], { s: 10 }), ii(265, 140, 'gasprocess'), ii(150, 40, 'idealgas'));
+    const k = [title(16, 18, 'Before and after')], Vmax = Math.max(st.V1 / 1000, c.V2), tmin = Math.min(st.T1, c.T2 - K0), tmax = Math.max(st.T1, c.T2 - K0, tmin + 1), tn = t => (t - tmin) / (tmax - tmin);
+    const geo = V => { const hh = 120 * V / Vmax; return { hh, y0: 190 - hh }; }, g1 = geo(st.V1 / 1000), g2 = geo(c.V2), mdur = TK => 2.6 * Math.sqrt(293 / Math.max(20, TK));
+    const shell = (x, lab, Tc, p, V) => [sv('rect', { x, y: 50, width: 90, height: 140, fill: 'none', stroke: STEEL, 'stroke-width': 2 }), T(x + 45, 206, lab, { c: INK, s: 10.5, w: 600 }), T(x + 105, 120, fT(Tc), { a: 'start', c: INK }), T(x + 105, 138, `${fmt(p / 1e5, 2)} bar`, { a: 'start', s: 10.5 }), T(x + 105, 156, `${fmt(V * 1000, 2)} L`, { a: 'start', s: 10.5 })];
+    // 1: the gas at the start, molecules jiggling at its temperature
+    k.push(...shell(60, '1 start', st.T1, st.p1 * 1e5, st.V1 / 1000), sv('rect', { x: 62, y: g1.y0, width: 86, height: g1.hh, fill: tcol(tn(st.T1)), 'fill-opacity': 0.55 }), ...jiggle(62, g1.y0, 86, g1.hh, 8, mdur(st.T1 + K0)), sv('rect', { x: 58, y: g1.y0 - 10, width: 94, height: 10, fill: '#56657c', stroke: STEEL }), ln(105, g1.y0 - 10, 105, 34, { c: STEEL, w: 4 }));
+    // 2: replays the process: the piston moves from the start position to the end and the gas changes colour, then holds
+    const x2 = 330, an = (attr, a, b) => still() ? null : sv('animate', { attributeName: attr, values: `${a};${b};${b}`, keyTimes: '0;0.55;1', dur: '4s', repeatCount: 'indefinite' });
+    k.push(...shell(x2, '2 end', c.T2 - K0, c.p2, c.V2), sv('rect', { x: x2 + 2, y: g2.y0, width: 86, height: g2.hh, fill: tcol(tn(c.T2 - K0)), 'fill-opacity': 0.55 }, an('y', g1.y0, g2.y0), an('height', g1.hh, g2.hh), an('fill', tcol(tn(st.T1)), tcol(tn(c.T2 - K0)))));
+    const gm = Math.min(g1.hh, g2.hh); k.push(...jiggle(x2 + 2, 190 - gm, 86, gm, 8, mdur(c.T2)));
+    k.push(sv('rect', { x: x2 - 2, y: g2.y0 - 10, width: 94, height: 10, fill: '#56657c', stroke: STEEL }, an('y', g1.y0 - 10, g2.y0 - 10)), sv('line', { x1: x2 + 45, y1: g2.y0 - 10, x2: x2 + 45, y2: 34, stroke: STEEL, 'stroke-width': 4 }, an('y1', g1.y0 - 10, g2.y0 - 10)));
+    // heat through the walls and work through the piston
+    const Qk = c.Q / 1000, Wk = c.W / 1000, big = Math.max(Math.abs(Qk), Math.abs(Wk)) || 1;
+    if (Math.abs(Qk) > big * 0.05) k.push(...waves(Qk < 0 ? x2 - 4 : x2 - 26, 150, Qk < 0 ? x2 - 4 : x2 - 26, 182, 3, Qk < 0 ? 180 : 0, { len: 18, c: Qk < 0 ? COLD : HOT }));
+    if (Math.abs(Wk) > big * 0.05) k.push(...arrow(x2 + 62, Wk > 0 ? 30 : 46, x2 + 62, Wk > 0 ? 46 : 30, AMBER, 1.8));
+    k.push(...arrow(230, 120, 300, 120, INK, 1.6), T(265, 110, PROCS[st.proc].split(' (')[0], { s: 10 }), ii(265, 140, 'gasprocess'), ii(150, 40, 'idealgas'));
+    k.push(T(252, 166, `work ${Wk >= 0 ? 'in' : 'out'} ${fmt(Math.abs(Wk), 2)} kJ`, { s: 10, c: AMBER }), T(252, 182, Math.abs(Qk) > big * 0.05 ? `heat ${Qk >= 0 ? 'in' : 'out'} ${fmt(Math.abs(Qk), 2)} kJ` : 'no heat flow', { s: 10, c: Qk >= 0 ? HOT : COLD }));
     fig.replaceChildren(mk(600, 214, 'Gas before and after the process', k));
     const series = [{ label: PROCS[st.proc].split(' (')[0], pts: c.curve, fill: true }];
     if (st.proc !== 'iso' && !iv) series.push({ label: 'Isothermal, for comparison', pts: c.curve.map(([v]) => [v, st.p1 * st.V1 / v]), dash: '5 4' });
@@ -470,6 +627,12 @@ function compCard() {
     items.push(['receiver', Tafter, 'receiver']);
     const w = 520 / items.length, tmax = Math.max(...items.map(x => x[1]));
     items.forEach(([n, t, key], i) => { const x = 40 + i * w; k.push(sv('rect', { x: x + 6, y: 70, width: w - 26, height: 60, rx: n === 'receiver' ? 22 : 6, fill: tcol((t - st.T1) / ((tmax - st.T1) || 1)), 'fill-opacity': 0.5, stroke: STEEL }), T(x + w / 2 - 10, 104, n, { s: 10, c: INK, w: 600 }), T(x + w / 2 - 10, 150, fT(t), { s: 10.5, c: INK }), ii(x + w / 2 - 10, 58, key)); if (i < items.length - 1) k.push(...arrow(x + w - 20, 100, x + w + 6, 100, STEEL, 1.4)); });
+    // air moving through (behind the boxes), hot stages glowing, coolers shedding heat, water draining from the receiver
+    k.splice(1, 0, ...dots('M40 100 H560', { n: 6, dur: 6, r: 2.4, c: '#dbe8ff' }));
+    items.forEach(([n, t], i) => { const x = 40 + i * w, hotS = n.startsWith('stage');
+      if (hotS) k.splice(1, 0, ...glow('rect', { x: x + 6, y: 70, width: w - 26, height: 60 }, tcol((t - st.T1) / ((tmax - st.T1) || 1)), { blur: 7, op: 0.5 }));
+      if (/cooler/.test(n)) k.push(wave(x + w - 26, 76, -55, { len: 16, c: HOT, delay: i * 0.4 }), wave(x + w - 34, 82, -55, { len: 13, c: HOT, delay: i * 0.4 + 1.1 }));
+      if (n === 'receiver') k.push(drip(x + w - 34, 132, '#7fb6ff', 0), drip(x + w - 40, 132, '#7fb6ff', 0.9)); });
     k.push(T(300, 184, `${st.fad} L/min free air · ${st.p2g} bar g · ${fmt(water, 1)} L/h of water drained`, { s: 10.5 }));
     fig.replaceChildren(mk(600, 196, 'Compressor stages and temperatures', k));
   }
@@ -521,6 +684,7 @@ function cycleCard() {
       k.push(lbl(mx, my, nx, ny, 14, i === hin ? 'heat in' : 'heat out', { c: col, s: 10.5, w: 600, h: 1 })); });
     c.st.forEach(([v, p], i) => k.push(sv('circle', { cx: X(v), cy: Y(p), r: 4, fill: INK }), lbl(X(v), Y(p), X(v) - cx, Y(p) - cy, 12, String(i + 1), { c: INK, w: 700, h: 1 })));
     k.push(T(cx, cy + 4, 'net work', { s: 10.5, c: '#c9b26a', h: 1 }), ii(560, 70, st.cyc === 'carnot' ? 'carnot' : st.cyc), ii(cx, cy + 22, 'cyclework'));
+    k.push(...dots(`M${poly.split(' ').join(' L')} Z`, { n: 1, dur: 5, r: 4.5, c: '#ffe28a', op: 1 }));
     if (st.cyc === 'carnot') { // the Carnot cycle is a rectangle on a temperature–entropy chart: clearer than its thin sliver on p–v
       const Tc = st.T1 + K0, Th = st.Tmax + K0, Ytk = t => 190 - (t - 0) / (Th * 1.1) * 150, xa = 170, xb = 470, yt = Ytk(Th), yb = Ytk(Tc), q = [];
       q.push(title(16, 18, 'Carnot (ideal limit) on a T–s diagram'), ln(80, 190, 540, 190, { c: '#5b6676' }), ln(80, 190, 80, 30, { c: '#5b6676' }), T(540, 208, 'entropy s →', { a: 'end', s: 10 }), T(86, 34, 'T (K)', { a: 'start', s: 10.5, c: INK }));
@@ -529,6 +693,7 @@ function cycleCard() {
       q.push(T(300, yt - 10, `heat in at ${fmt(Th, 0)} K (${fmt(c.qin / 1000, 0)} kJ/kg)`, { c: HOT, s: 10.5, w: 600 }), T(300, yb + 18, `heat out at ${fmt(Tc, 0)} K (${fmt(c.qout / 1000, 0)} kJ/kg)`, { c: COLD, s: 10.5, w: 600 }), T(300, (yt + yb) / 2 + 4, `net work ${fmt(c.wnet / 1000, 0)} kJ/kg`, { c: '#c9b26a', s: 11, w: 600 }));
       q.push(T(xa - 8, (yt + yb) / 2 - 2, 'adiabatic', { a: 'end', s: 10 }), T(xa - 8, (yt + yb) / 2 + 11, 'compression', { a: 'end', s: 10 }), T(xb + 8, (yt + yb) / 2 - 2, 'adiabatic', { a: 'start', s: 10 }), T(xb + 8, (yt + yb) / 2 + 11, 'expansion', { a: 'start', s: 10 }), T(74, yt + 4, `${fmt(Th, 0)}`, { a: 'end', s: 10 }), T(74, yb + 4, `${fmt(Tc, 0)}`, { a: 'end', s: 10 }));
       [[xb, yb, 1, 14], [xa, yb, 2, 14], [xa, yt, 3, -8], [xb, yt, 4, -8]].forEach(([x, y, n, dy]) => q.push(sv('circle', { cx: x, cy: y, r: 4, fill: INK }), T(x + (x === xa ? -10 : 10), y + dy, String(n), { c: INK, w: 700 })));
+      q.push(...dots(`M${xb} ${yb} L${xa} ${yb} L${xa} ${yt} L${xb} ${yt} Z`, { n: 1, dur: 5, r: 4.5, c: '#ffe28a', op: 1 }));
       q.push(ii(560, 70, 'carnot'), ii(300, (yt + yb) / 2 + 22, 'cyclework'));
       fig.replaceChildren(mk(600, 220, 'Carnot cycle T–s diagram', q));
     } else fig.replaceChildren(mk(600, 236, 'Ideal cycle p–v diagram', k));
@@ -553,14 +718,16 @@ function hpCard() {
       heat ? tile('Running cost per year', fmt(yearHP, 0), '', `gas boiler ${fmt(yearG, 0)}`) : null, heat ? tile('Cost per kWh of heat', fmt(st.pe / C, 3), '', `gas ${fmt(st.pg / st.boil, 3)}`) : null),
       heat && st.Tsink > 55 ? verdict('High flow temperatures cut the COP: larger radiators or underfloor heating let it run at 35–45 °C.', 'warn') : null);
     // refrigeration loop
-    const k = [title(16, 18, heat ? 'Heat pump: moving heat uphill' : 'Chiller / refrigerator loop')], L = 150, R = 450, Tp = 60, Bt = 170, Tc = st.Tsink + 5, Te = st.Tsrc - 5;
-    k.push(sv('rect', { x: L + 40, y: Tp - 16, width: R - L - 80, height: 32, rx: 6, fill: HOT, 'fill-opacity': 0.22, stroke: STEEL }), T(300, Tp + 4, `condenser ${fT(Tc)}`, { c: INK, s: 10.5, w: 600 }));
-    k.push(sv('rect', { x: L + 40, y: Bt - 16, width: R - L - 80, height: 32, rx: 6, fill: COLD, 'fill-opacity': 0.22, stroke: STEEL }), T(300, Bt + 4, `evaporator ${fT(Te)}`, { c: INK, s: 10.5, w: 600 }));
-    k.push(sv('circle', { cx: R, cy: 115, r: 22, fill: '#56657c', stroke: STEEL }), T(R, 119, 'C', { c: INK, w: 700 }), sv('polygon', { points: `${L - 10},104 ${L + 10},104 ${L},126`, fill: AMBER, 'fill-opacity': 0.7, stroke: STEEL }));
-    k.push(sv('polyline', { points: `${R},93 ${R},${Tp} ${R - 40},${Tp}`, fill: 'none', stroke: HOT, 'stroke-width': 3 }), sv('polyline', { points: `${L + 40},${Tp} ${L},${Tp} ${L},104`, fill: 'none', stroke: '#ff9f40', 'stroke-width': 3 }), sv('polyline', { points: `${L},126 ${L},${Bt} ${L + 40},${Bt}`, fill: 'none', stroke: '#7fb6ff', 'stroke-width': 3 }), sv('polyline', { points: `${R - 40},${Bt} ${R},${Bt} ${R},137`, fill: 'none', stroke: COLD, 'stroke-width': 3 }));
+    const k = [title(16, 18, heat ? 'Heat pump: moving heat uphill' : 'Chiller / refrigerator loop')], L = 150, R = 450, Tp = 60, Bt = 170, Tc = st.Tsink + 5, Te = st.Tsrc - 5, spr = lim(20 + 8 * W, 20, 70);
+    k.push(...glow('rect', { x: L + 40, y: Tp - 16, width: R - L - 80, height: 32 }, HOT, { blur: 6, op: 0.4 }), ...glow('rect', { x: L + 40, y: Bt - 16, width: R - L - 80, height: 32 }, COLD, { blur: 6, op: 0.4 }));
+    k.push(...pipe(`M${R} 93 L${R} ${Tp} L${R - 40} ${Tp}`, HOT, { w: 4, speed: spr }), ...pipe(`M${L + 40} ${Tp} L${L} ${Tp} L${L} 104`, '#ff9f40', { w: 4, speed: spr * 0.6 }), ...pipe(`M${L} 126 L${L} ${Bt} L${L + 40} ${Bt}`, '#7fb6ff', { w: 4, speed: spr }), ...pipe(`M${R - 40} ${Bt} L${R} ${Bt} L${R} 137`, COLD, { w: 4, speed: spr * 1.3 }));
+    k.push(sv('rect', { x: L + 40, y: Tp - 16, width: R - L - 80, height: 32, rx: 6, fill: HOT, 'fill-opacity': 0.22, stroke: STEEL }), T(300, Tp + 4, `condenser ${fT(Tc)}`, { c: INK, s: 10.5, w: 600, h: 1 }));
+    k.push(sv('rect', { x: L + 40, y: Bt - 16, width: R - L - 80, height: 32, rx: 6, fill: COLD, 'fill-opacity': 0.22, stroke: STEEL }), T(300, Bt + 4, `evaporator ${fT(Te)}`, { c: INK, s: 10.5, w: 600, h: 1 }));
+    k.push(sv('circle', { cx: R, cy: 115, r: 22, fill: '#3a4556', stroke: STEEL }), rotor(R, 115, 16, '#c9d2de', { blades: 3, dur: 0.7 }), sv('polygon', { points: `${L - 10},104 ${L + 10},104 ${L},126`, fill: AMBER, 'fill-opacity': 0.7, stroke: STEEL }));
     k.push(head(R, 100, R, 90, HOT, 8), head(L, 92, L, 102, '#ff9f40', 8), head(L + 30, Bt, L + 40, Bt, '#7fb6ff', 8), head(R, 146, R, 138, COLD, 8));
-    k.push(...arrow(300, Tp - 18, 300, 30, HOT, 2.4), T(312, 34, `${fmt(Qr, 1)} kW ${heat ? 'into the house' : 'out'}`, { a: 'start', c: HOT, s: 10.5, w: 600 }), ...arrow(300, 214, 300, Bt + 18, COLD, 2.4), T(312, 210, `${fmt(Qs, 1)} kW from ${heat ? 'outside' : 'the cold space'}`, { a: 'start', c: COLD, s: 10.5, w: 600 }));
-    k.push(...arrow(R + 70, 115, R + 24, 115, AMBER, 2), T(R + 74, 119, `${fmt(W, 2)} kW`, { a: 'start', c: AMBER, s: 10.5, w: 600 }));
+    k.push(...waves(212, Tp - 20, 272, Tp - 20, 3, -90, { len: 12, c: HOT }), ...arrow(300, Tp - 18, 300, 30, HOT, 2.4), T(312, 34, `${fmt(Qr, 1)} kW ${heat ? 'into the house' : 'out'}`, { a: 'start', c: HOT, s: 10.5, w: 600 }));
+    k.push(...waves(212, 214, 272, 214, 3, -90, { len: 14, c: COLD }), ...arrow(300, 214, 300, Bt + 18, COLD, 2.4), T(312, 210, `${fmt(Qs, 1)} kW from ${heat ? 'outside' : 'the cold space'}`, { a: 'start', c: COLD, s: 10.5, w: 600 }));
+    k.push(...arrow(R + 70, 115, R + 24, 115, AMBER, 2), ...dots(`M${R + 70} 115 L${R + 26} 115`, { n: 2, dur: 0.9, r: 2, c: '#ffe08a' }), T(R + 74, 119, `${fmt(W, 2)} kW`, { a: 'start', c: AMBER, s: 10.5, w: 600 }));
     k.push(ii(R + 30, 92, 'thcomp'), ii(L + 30, Tp - 22, 'thcond'), ii(L - 26, 115, 'thexv'), ii(L + 30, Bt + 22, 'thevap'), ii(L + 20, 148, 'thref'), ii(588, 115, 'cop'));
     fig.replaceChildren(mk(600, 222, 'Vapour-compression loop', k));
     const xs = Array.from({ length: 36 }, (_, i) => heat ? 25 + i : st.Tsrc + 10 + i);
@@ -589,8 +756,10 @@ function psySvg(t, rh, ts, p) {
   if (w <= 30 && t >= -10 && t <= 45) {
     k.push(ln(X(td), Y(w), X(t), Y(w), { c: AMBER, d: '4 3', w: 1.5 }), sv('circle', { cx: X(td), cy: Y(w), r: 4, fill: AMBER }), T(X(td) - 6, Y(w) - 8, `dew point ${fmt(td, 1)} °C`, { a: 'end', s: 10, c: AMBER }));
     k.push(sv('circle', { cx: X(t), cy: Y(w), r: 6, fill: '#ffe28a', stroke: '#0d0f12' }), T(X(t) + 9, Y(w) + 14, `${t} °C, ${rh}%`, { a: 'start', s: 10.5, c: INK, w: 600 }));
+    if (!still()) k.push(sv('circle', { cx: X(t), cy: Y(w), r: 6, fill: 'none', stroke: '#ffe28a', 'stroke-width': 1.5 }, sv('animate', { attributeName: 'r', values: '6;16', dur: '2.2s', repeatCount: 'indefinite' }), sv('animate', { attributeName: 'opacity', values: '0.9;0', dur: '2.2s', repeatCount: 'indefinite' })));
   }
   if (ts >= -10 && ts <= 45) { const wet = ts < td; k.push(ln(X(ts), 46, X(ts), 196, { c: wet ? RED : ts < td + 3 ? AMBER : GREEN, w: 1.6, d: '6 3' }), T(X(ts) + 4, 190, `surface ${ts} °C`, { a: 'start', s: 10, c: wet ? RED : ts < td + 3 ? AMBER : GREEN })); }
+  if (ts >= -10 && ts <= 45 && ts < td) k.push(drip(X(ts) + 7, 70, '#7fb6ff', 0), drip(X(ts) + 7, 110, '#7fb6ff', 0.6), drip(X(ts) + 7, 150, '#7fb6ff', 1.2));
   k.push(ii(X(-8), Y(2) - 30, 'psychro'), ii(X(30), Y(27.5), 'relhum'), ii(X(td) + 10, Y(w) + 14, 'dewpoint'));
   return mk(600, 228, 'Psychrometric chart', k);
 }
@@ -619,12 +788,16 @@ function steamCard() {
     const s1 = steamAt(st.pg + 1.013), s2 = steamAt(Math.min(st.p2, st.pg) + 1.013), m = st.Q / s1.hfg * 3600, flash = Math.max(0, (s1.hf - s2.hf) / s2.hfg), d = Math.sqrt(4 * (m / 3600) * s1.vg / (Math.PI * st.vel)) * 1000;
     out.replaceChildren(tiles(tile('Saturation temperature', fT(s1.T), '', `at ${st.pg} bar g`), tile('Latent heat', fmt(s1.hfg, 0), 'kJ/kg', 'given up as it condenses'), tile('Steam needed', fmt(m, m < 100 ? 1 : 0), 'kg/h', `for ${st.Q} kW`), tile('Flash steam', fmt(flash * 100, 1), '%', `${fmt(m * flash, 1)} kg/h at ${st.p2} bar g`), tile('Steam pipe bore', fmt(d, 0), 'mm', `at ${st.vel} m/s`), tile('Specific volume', fmt(s1.vg, 3), 'm³/kg')),
       note('Condensate leaves the trap at the steam temperature; when it drops to a lower pressure some of it boils off as flash steam, which can be used for low-pressure heating.'));
-    const k = [title(16, 18, 'Steam to a heat exchanger, trap and flash vessel')];
-    k.push(sv('rect', { x: 20, y: 90, width: 70, height: 80, rx: 12, fill: '#56657c', stroke: STEEL }), T(55, 186, 'boiler', { s: 10 }), sv('polyline', { points: '90,110 200,110 200,70 230,70', fill: 'none', stroke: '#e6e9ef', 'stroke-width': 5 }), T(150, 100, `${st.pg} bar g · ${fT(s1.T)}`, { s: 10.5, c: INK }));
-    k.push(sv('rect', { x: 230, y: 50, width: 120, height: 60, rx: 6, fill: HOT, 'fill-opacity': 0.18, stroke: STEEL }), sv('path', { d: 'M240 66 h100 v8 h-100 v8 h100 v8 h-100', fill: 'none', stroke: '#e6e9ef', 'stroke-width': 1.5 }), T(280, 124, `heat exchanger ${st.Q} kW`, { s: 10 }));
-    k.push(sv('polyline', { points: '342,110 342,140', fill: 'none', stroke: '#4d8fd9', 'stroke-width': 4 }), sv('rect', { x: 330, y: 140, width: 24, height: 20, rx: 3, fill: AMBER, 'fill-opacity': 0.7, stroke: STEEL }), T(342, 176, 'trap', { s: 10 }));
-    k.push(sv('polyline', { points: '354,150 420,150', fill: 'none', stroke: '#4d8fd9', 'stroke-width': 4 }), sv('rect', { x: 420, y: 110, width: 40, height: 70, rx: 10, fill: '#3a4556', stroke: STEEL }), T(440, 196, 'flash vessel', { s: 10, a: 'end' }), sv('polyline', { points: '440,110 440,70 520,70', fill: 'none', stroke: '#c9d2de', 'stroke-width': 3, 'stroke-dasharray': '4 3' }), T(520, 62, `flash ${fmt(m * flash, 1)} kg/h`, { a: 'end', s: 10.5, c: INK }));
-    k.push(sv('polyline', { points: '460,170 560,170', fill: 'none', stroke: '#4d8fd9', 'stroke-width': 4 }), head(548, 170, 560, 170, '#4d8fd9', 8), T(580, 192, `condensate ${fmt(m * (1 - flash), 0)} kg/h`, { a: 'end', s: 10.5 }), T(150, 132, `${fmt(m, 0)} kg/h`, { s: 10.5, c: '#e6e9ef', w: 600 }));
+    const k = [title(16, 18, 'Steam to a heat exchanger, trap and flash vessel')], sps = lim(st.vel * 2.4, 20, 110);
+    k.push(...glow('rect', { x: 26, y: 150, width: 58, height: 22 }, '#ff8a3c', { blur: 5, op: 0.7 }), sv('rect', { x: 20, y: 90, width: 70, height: 80, rx: 12, fill: '#56657c', stroke: STEEL }), sv('rect', { x: 26, y: 104, width: 58, height: 30, rx: 6, fill: '#c9d2de', 'fill-opacity': 0.15 }));
+    for (const fx of [34, 48, 62, 76]) k.push(sv('path', { d: `M${fx - 5} 168 Q${fx - 6} 158 ${fx} 150 Q${fx + 6} 158 ${fx + 5} 168 Z`, fill: '#ff9a3c', 'fill-opacity': 0.85, class: still() ? null : 'th-glow', style: still() ? null : `animation-duration:${0.9 + (fx % 3) * 0.2}s` }));
+    k.push(T(55, 186, 'boiler', { s: 10 }), ...pipe('M90 110 L200 110 L200 70 L230 70', '#e6e9ef', { w: 5, speed: sps }), ...dots('M90 110 L200 110 L200 70 L234 70', { n: 4, dur: 200 / sps, r: 2.6, c: '#ffffff', fade: '0.9;0.5;0.9' }), T(150, 98, `${st.pg} bar g · ${fT(s1.T)}`, { s: 10.5, c: INK }));
+    k.push(...glow('rect', { x: 230, y: 50, width: 120, height: 60 }, HOT, { blur: 6, op: 0.35 }), sv('rect', { x: 230, y: 50, width: 120, height: 60, rx: 6, fill: HOT, 'fill-opacity': 0.18, stroke: STEEL }), ...pipe('M240 66 h100 v8 h-100 v8 h100 v8 h-100', '#e6e9ef', { w: 2, speed: sps * 0.4, dop: 0.7 }), T(280, 124, `heat exchanger ${st.Q} kW`, { s: 10 }));
+    k.push(...waves(356, 58, 356, 100, 3, 0, { len: 18, c: HOT, op: 0.9 }));
+    k.push(...pipe('M342 110 L342 140', '#4d8fd9', { w: 4, speed: 18 }), sv('rect', { x: 330, y: 140, width: 24, height: 20, rx: 3, fill: AMBER, 'fill-opacity': 0.75, stroke: STEEL }), sv('rect', { x: 330, y: 140, width: 24, height: 20, rx: 3, fill: '#ffffff', 'fill-opacity': 0.25, class: still() ? null : 'th-glow', style: still() ? null : 'animation-duration:1.6s' }), T(342, 176, 'trap', { s: 10 }));
+    k.push(...pipe('M354 150 L420 150', '#4d8fd9', { w: 4, speed: 18 }), sv('rect', { x: 420, y: 110, width: 40, height: 70, rx: 10, fill: '#3a4556', stroke: STEEL }), sv('rect', { x: 422, y: 150, width: 36, height: 28, rx: 8, fill: '#4d8fd9', 'fill-opacity': 0.45 }), ...jiggle(424, 152, 32, 24, 4, 2.2, '#cfe3ff'), T(440, 196, 'flash vessel', { s: 10, a: 'end' }));
+    k.push(sv('polyline', { points: '440,110 440,70 520,70', fill: 'none', stroke: '#c9d2de', 'stroke-width': 3, 'stroke-dasharray': '4 3' }), ...dots('M440 110 L440 70 L520 70', { n: 3, dur: 2.6, r: 3, c: '#e6ecf4', op: 0.6, fade: '0.9;0.6;0' }), T(520, 62, `flash ${fmt(m * flash, 1)} kg/h`, { a: 'end', s: 10.5, c: INK }));
+    k.push(...pipe('M460 170 L560 170', '#4d8fd9', { w: 4, speed: 18 }), head(548, 170, 560, 170, '#4d8fd9', 8), T(580, 192, `condensate ${fmt(m * (1 - flash), 0)} kg/h`, { a: 'end', s: 10.5 }), T(150, 132, `${fmt(m, 0)} kg/h`, { s: 10.5, c: '#e6e9ef', w: 600 }));
     k.push(ii(55, 80, 'satsteam'), ii(290, 40, 'latent'), ii(366, 150, 'steamtrap'), ii(470, 120, 'flashsteam'));
     fig.replaceChildren(mk(600, 206, 'Steam system', k));
     lineChart(ch.svg, [{ label: 'Saturation temperature', pts: STEAM.map(r => [r[0] - 1.013, r[1]]) }], { xlab: 'Pressure (bar g)', ylab: 'Temperature (°C)', unit: '°C', H: 170, points: [{ x: st.pg, y: s1.T, label: 'you' }] });
@@ -643,11 +816,15 @@ function coolCard() {
     const f = Re < 2300 ? 64 / Re : 0.25 / Math.log10(0.0015e-3 / (3.7 * di) + 5.74 / Re ** 0.9) ** 2, dp = f * st.L / di * p.rho * V * V / 2 * 1.5, Pp = dp * q / 0.5, evap = st.Q / 2400 * 3600;
     out.replaceChildren(tiles(tile('Flow needed', fmt(Lpm, Lpm < 10 ? 2 : 1), 'L/min', `${fmt(m, 3)} kg/s`), tile('Pipe bore', `${DN}`, 'mm', `${fmt(d * 1000, 1)} mm for ${st.v} m/s · actual ${fmt(V, 2)} m/s`), tile('Pressure drop', fmt(dp / 1e5, 2), 'bar', `${st.L} m of pipe + 50% for fittings`), tile('Pump power', ...kW(Pp), '50% efficient'), tile('Chiller size', fmt(st.Q * 1.2, 1), 'kW', '20% margin'), tile('Cooling tower water use', fmt(evap, 1), 'L/h', 'if rejected by evaporation')),
       Re < 4000 ? note('Laminar or transitional flow: heat transfer in the load is poor. Smaller bores or higher flow make it turbulent.') : null);
-    const k = [title(16, 18, 'Cooling loop')], Tin = 20, Tout = Tin + st.dT;
-    k.push(sv('rect', { x: 60, y: 70, width: 130, height: 80, rx: 8, fill: HOT, 'fill-opacity': 0.18, stroke: STEEL }), T(125, 106, LOOPS[st.preset]?.name || 'load', { c: INK, s: 10.5, w: 600 }), T(125, 124, `${st.Q} kW in`, { s: 10.5 }));
-    k.push(sv('rect', { x: 410, y: 70, width: 130, height: 80, rx: 8, fill: COLD, 'fill-opacity': 0.18, stroke: STEEL }), T(475, 106, 'chiller / cooler', { c: INK, s: 10.5, w: 600 }), T(475, 124, `${st.Q} kW out`, { s: 10.5 }));
-    k.push(sv('polyline', { points: '190,90 410,90', fill: 'none', stroke: HOT, 'stroke-width': 4 }), head(395, 90, 410, 90, HOT, 9), T(300, 82, `${fT(Tout)} · ${fmt(Lpm, 1)} L/min`, { c: HOT, s: 10.5, w: 600 }));
-    k.push(sv('polyline', { points: '410,135 330,135 300,180 270,135 190,135', fill: 'none', stroke: COLD, 'stroke-width': 4 }), head(205, 135, 190, 135, COLD, 9), sv('circle', { cx: 300, cy: 165, r: 16, fill: '#56657c', stroke: STEEL }), T(300, 169, 'P', { c: INK, w: 700 }), T(230, 152, fT(Tin), { c: COLD, s: 10.5, w: 600 }), T(340, 196, `pump ${kW(Pp).join(' ')} · ${fmt(dp / 1e5, 2)} bar`, { a: 'start', s: 10 }));
+    const k = [title(16, 18, 'Cooling loop')], Tin = 20, Tout = Tin + st.dT, spc = lim(18 + 10 * Math.log2(1 + Lpm / 5), 18, 90);
+    k.push(...glow('rect', { x: 60, y: 70, width: 130, height: 80 }, HOT, { blur: 7, op: 0.35 }), sv('rect', { x: 60, y: 70, width: 130, height: 80, rx: 8, fill: HOT, 'fill-opacity': 0.18, stroke: STEEL }), T(125, 106, LOOPS[st.preset]?.name || 'load', { c: INK, s: 10.5, w: 600 }), T(125, 124, `${st.Q} kW in`, { s: 10.5 }));
+    k.push(...waves(90, 182, 160, 182, 3, -90, { len: 22, c: HOT }));
+    k.push(sv('rect', { x: 410, y: 70, width: 130, height: 80, rx: 8, fill: COLD, 'fill-opacity': 0.18, stroke: STEEL }), T(475, 106, 'chiller / cooler', { c: INK, s: 10.5, w: 600 }), T(475, 124, `${st.Q} kW out`, { s: 10.5 }), rotor(523, 136, 9, '#9cc6ff', { dur: 0.6 }));
+    k.push(...waves(546, 88, 546, 132, 3, 0, { len: 18, c: HOT, op: 0.85 }));
+    const [g1, fH] = lgrad([[0, tcol(0.85)], [1, tcol(0.85)]], 190, 0, 410, 0);
+    k.push(g1, ...pipe('M190 90 L410 90', fH, { w: 6, speed: spc }), head(395, 90, 410, 90, HOT, 9), T(300, 78, `${fT(Tout)} · ${fmt(Lpm, 1)} L/min`, { c: HOT, s: 10.5, w: 600 }));
+    k.push(...pipe('M410 135 L330 135 L300 180 L270 135 L190 135', tcol(0.12), { w: 6, speed: spc }), head(205, 135, 190, 135, COLD, 9), sv('circle', { cx: 300, cy: 165, r: 16, fill: '#3a4556', stroke: STEEL }), rotor(300, 165, 12, '#c9d2de', { dur: lim(2 / Math.log2(2 + Lpm), 0.3, 1.2) }));
+    k.push(T(230, 152, fT(Tin), { c: COLD, s: 10.5, w: 600 }), T(340, 196, `pump ${kW(Pp).join(' ')} · ${fmt(dp / 1e5, 2)} bar`, { a: 'start', s: 10 }));
     k.push(ii(125, 60, 'coolingloop'), ii(475, 60, 'chiller'), ii(276, 180, 'pumpth'));
     fig.replaceChildren(mk(600, 206, 'Cooling water loop', k));
   }
@@ -703,15 +880,21 @@ function transCard() {
       !reach ? verdict(`The target is out of reach: the part heads for ${fT(c.Tinf)}${st.qs ? ' (surroundings + heater ÷ h)' : ''}.`, 'warn') : null, Math.abs(Ts - Tc) > 20 ? note(`${fmt(Math.abs(Ts - Tc), 0)} K between surface and centre at ${st.tmin} min: thermal stress and uneven cure risk.`) : null);
     // cross-section coloured by temperature
     const k = [title(16, 18, `Temperature inside at ${st.tmin} min`)], lo = Math.min(st.T0, c.Tinf), hi = Math.max(st.T0, c.Tinf), tn = T_ => (T_ - lo) / ((hi - lo) || 1), cx = 170, cy = 116;
+    // replays the warm-up (or cool-down) from the start to the time chosen, then holds at the state shown
+    const NS = 12, tsx = Array.from({ length: NS }, (_, j) => t * j / (NS - 1)), at = (tt, x) => tt <= 0 ? st.T0 : c.at(tt, x), kt = [...tsx.map((_, j) => (0.7 * j / (NS - 1)).toFixed(3)), '1'].join(';');
+    const fillA = x => still() ? null : sv('animate', { attributeName: 'fill', values: [...tsx.map(tt => tcol(tn(at(tt, x)))), tcol(tn(at(t, x)))].join(';'), keyTimes: kt, dur: '5s', repeatCount: 'indefinite' });
     k.push(sv('rect', { x: 30, y: 36, width: 280, height: 162, rx: 10, fill: tcol(tn(c.Tinf)), 'fill-opacity': 0.12, stroke: '#3a4556', 'stroke-dasharray': '5 4' }), T(40, 192, `surroundings ${fT(c.Tinf)}`, { a: 'start', s: 9.5 }));
-    if (st.shape === 'plate') { const w = 220, hh = 70, n = 30; for (let i = 0; i < n; i++) { const x = -1 + (i + 0.5) / n * 2; k.push(sv('rect', { x: cx - w / 2 + i * w / n, y: cy - hh / 2, width: w / n + 0.5, height: hh, fill: tcol(tn(c.at(t, Math.abs(x)))), 'shape-rendering': 'crispEdges' })); } k.push(sv('rect', { x: cx - w / 2, y: cy - hh / 2, width: w, height: hh, fill: 'none', stroke: STEEL }));
-      for (const s of [-1, 1]) k.push(...(up ? arrow(cx + s * (w / 2 + 34), cy, cx + s * (w / 2 + 6), cy, HOT, 1.8) : arrow(cx + s * (w / 2 + 6), cy, cx + s * (w / 2 + 34), cy, COLD, 1.8)));
+    const wc = up ? HOT : COLD;
+    if (st.shape === 'plate') { const w = 220, hh = 70, n = 30; for (let i = 0; i < n; i++) { const x = -1 + (i + 0.5) / n * 2; k.push(sv('rect', { x: cx - w / 2 + i * w / n, y: cy - hh / 2, width: w / n + 0.5, height: hh, fill: tcol(tn(c.at(t, Math.abs(x)))), 'shape-rendering': 'crispEdges' }, fillA(Math.abs(x)))); } k.push(sv('rect', { x: cx - w / 2, y: cy - hh / 2, width: w, height: hh, fill: 'none', stroke: STEEL }));
+      for (const s of [-1, 1]) k.push(...waves(up ? cx + s * (w / 2 + 30) : cx + s * (w / 2 + 4), cy - 18, up ? cx + s * (w / 2 + 30) : cx + s * (w / 2 + 4), cy + 18, 3, up ? (s > 0 ? 180 : 0) : (s > 0 ? 0 : 180), { len: 20, c: wc }));
       k.push(T(cx, cy + hh / 2 + 16, `${st.dim} mm thick (section)`, { s: 10 }));
-    } else { const R = 62, n = 16; for (let i = n; i >= 1; i--) k.push(sv('circle', { cx, cy, r: R * i / n, fill: tcol(tn(c.at(t, (i - 0.5) / n))) })); k.push(sv('circle', { cx, cy, r: R, fill: 'none', stroke: STEEL }), T(cx, cy + R + 16, `Ø${st.dim} mm`, { s: 10 })); for (const a of [0, 1, 2, 3]) { const an = a * Math.PI / 2 + Math.PI / 4, x1 = cx + (R + 34) * Math.cos(an), y1 = cy + (R + 34) * Math.sin(an), x2 = cx + (R + 6) * Math.cos(an), y2 = cy + (R + 6) * Math.sin(an); k.push(...(up ? arrow(x1, y1, x2, y2, HOT, 1.6) : arrow(x2, y2, x1, y1, COLD, 1.6))); } }
+    } else { const R = 62, n = 16; for (let i = n; i >= 1; i--) k.push(sv('circle', { cx, cy, r: R * i / n, fill: tcol(tn(c.at(t, (i - 0.5) / n))) }, fillA((i - 0.5) / n))); k.push(sv('circle', { cx, cy, r: R, fill: 'none', stroke: STEEL }), T(cx, cy + R + 16, `Ø${st.dim} mm`, { s: 10 }));
+      for (const a of [0, 1, 2, 3]) { const an = a * 90 + 45, ar = an * Math.PI / 180, r0 = up ? R + 32 : R + 6; k.push(wave(cx + r0 * Math.cos(ar), cy + r0 * Math.sin(ar), up ? an + 180 : an, { len: 22, c: wc, delay: a * 0.5 })); } }
     k.push(T(370, 80, `centre ${fT(Tc)}`, { a: 'start', c: INK, w: 600 }), T(370, 102, `surface ${fT(Ts)}`, { a: 'start', c: INK }), T(370, 124, `difference ${fmt(Math.abs(Ts - Tc), 1)} K`, { a: 'start', s: 10.5 }), T(370, 150, `Bi ${c.Bi < 0.1 ? +c.Bi.toPrecision(2) : fmt(c.Bi, 2)} · α ${(c.a * 1e6).toFixed(2)} mm²/s`, { a: 'start', s: 10 }));
     const sx = 370, sw = 190; for (let i = 0; i < 20; i++) k.push(sv('rect', { x: sx + i * sw / 20, y: 170, width: sw / 20 + 0.5, height: 10, fill: tcol(i / 19), 'shape-rendering': 'crispEdges' })); k.push(T(sx, 194, fT(lo), { a: 'start', s: 9.5 }), T(sx + sw, 194, fT(hi), { a: 'end', s: 9.5 }));
     k.push(ii(cx, 50, 'transient'), ii(560, 145, 'biot'), ii(296, 50, 'diffusivity'));
-    fig.replaceChildren(mk(600, 208, 'Temperature through the part', k));
+    if (!still()) k.push(T(170, 216, `replays 0 → ${st.tmin} min, then holds`, { s: 9.5 }));
+    fig.replaceChildren(mk(600, still() ? 208 : 222, 'Temperature through the part', k));
     const tEnd = Math.max(t * 1.3, isFinite(tc) ? tc * 1.4 : 0, c.tau * 4, 60), ts_ = Array.from({ length: 60 }, (_, i) => tEnd * i / 59);
     leg.replaceChildren(lineChart(ch.svg, [{ label: 'Centre', pts: ts_.map(x => [x / 60, c.at(x, 0)]) }, { label: 'Surface', pts: ts_.map(x => [x / 60, c.at(x, 1)]), dash: '5 4' }], { xlab: 'Time (min)', ylab: 'Temperature (°C)', unit: '°C', H: 200, hlines: [{ y: st.Tt, label: 'target', color: AMBER }], marks: [{ x: st.tmin, label: 'shown' }] }) || '');
   }
@@ -751,6 +934,8 @@ function powerCard() {
     const k = [title(16, 18, 'Where the heater power goes')], w = 520, f = Ps / (Ps + Pl);
     k.push(sv('rect', { x: 40, y: 40, width: w * f, height: 30, fill: HOT, 'fill-opacity': 0.65 }), sv('rect', { x: 40 + w * f, y: 40, width: w * (1 - f), height: 30, fill: '#7d8a9c', 'fill-opacity': 0.55 }));
     if (w * f > 80) k.push(T(40 + w * f / 2, 60, `heating the part ${fmt(f * 100, 0)}%`, { c: '#0d0f12', w: 700, s: 10.5 })); if (w * (1 - f) > 80) k.push(T(40 + w * f + w * (1 - f) / 2, 60, `losses ${fmt((1 - f) * 100, 0)}%`, { c: '#0d0f12', w: 700, s: 10.5 }));
+    if (w * (1 - f) > 30) k.push(...waves(Math.max(240, 40 + w * f + 14), 36, 546, 36, lim(Math.round((1 - f) * 8), 1, 6), -90, { len: 12, c: '#c9d2de', op: 0.8 }));
+    if (f > 0.05) k.push(...dots(`M40 46 H${40 + w * f - 4}`, { n: 3, dur: 3, r: 2.4, c: '#ffe6b0', fade: '1;1;0.2' }));
     k.push(ii(40, 88, 'heatcap'));
     fig.replaceChildren(mk(600, 100, 'Heater power split', k));
     const tsx = Array.from({ length: 40 }, (_, i) => st.t * (0.2 + 2.8 * i / 39));

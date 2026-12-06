@@ -553,6 +553,7 @@ function svgToDataUrl(svg) {
   // hidden hover layers (crosshair, hit areas) stay invisible
   const vb = svg.viewBox.baseVal, w = vb && vb.width ? vb.width : svg.clientWidth, h = vb && vb.height ? vb.height : svg.clientHeight;
   cl.querySelectorAll('.ifo').forEach(n => n.remove()); // info markers are for the screen only
+  cl.querySelectorAll('.th-dot, animate, animateMotion').forEach(n => n.remove()); // moving dots and replays only make sense on screen
   cl.setAttribute('width', w); cl.setAttribute('height', h); cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   return { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl)), w, h };
 }

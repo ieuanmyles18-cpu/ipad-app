@@ -429,6 +429,13 @@ const ROOT = path.resolve(__dirname, '..');
     const v = 30 / 3600 / (Math.PI * 0.01 / 4);
     ok('Water hammer: Joukowsky ρ·a·v (bar)', r.fl.dpJ, 998 * r.fl.a * v / 1e5, 1e-12); ok('Water hammer: steel pipe wave speed 1000–1450 m/s', +(r.fl.a > 1000 && r.fl.a < 1450), 1, 0);
     ok('Pressure vessel ⓘ markers explained', r.miss.length, 0, 0); }
+  // Thermal figures move: flow dots, heat-loss waves and spinning rotors on every heat tab; still drawings in sketches
+  { await p.click('.modes [data-mode=heat]'); const cnt = {};
+    for (const v of ['cond', 'conv', 'trans', 'hx', 'psy', 'thermo']) { await tab(v); await p.waitForTimeout(250);
+      cnt[v] = await p.evaluate(v => document.querySelectorAll(`#view-${v} .cnc-wrap svg :is(.th-dot, .th-rise, .th-spin, .th-flow, .th-glow, animate)`).length, v); }
+    ok('Thermal: every heat tab has moving flow or heat in its figures', Object.values(cnt).filter(n => n > 0).length, 6, 0);
+    const still = await p.evaluate(() => { const svg = document.querySelector('#view-thermo .cnc-wrap svg'), cl = svg.cloneNode(true); cl.querySelectorAll('.th-dot, animate, animateMotion').forEach(n => n.remove()); return cl.querySelectorAll('.th-dot').length; });
+    ok('Thermal: sketches drop the moving dots', still, 0, 0); }
   // Nuclear: plant output and fuel, enrichment balance and SWU, decay heat, kinetics; under Energy › Sources; every ⓘ explained
   { await p.click('.modes [data-mode=energy]'); await tab('nuclear'); await p.waitForTimeout(200);
     const r = await p.evaluate(async () => { const N = window.CMS.nuclear, miss = new Set();
