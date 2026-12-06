@@ -89,15 +89,15 @@ function millSvg({ D, z, ae, ap, n, vf, phi, hm, fz }) {
   k.push(T(60, 62, 'workpiece', { s: 11 }));
   // tool and flutes
   k.push(sv('circle', { cx, cy, r, fill: TOOLF, stroke: STEEL, 'stroke-width': 1.5 }));
-  // flutes turn clockwise (climb); chips fly off where each tooth leaves the cut
-  const fl = []; for (let i = 0; i < z; i++) { const a = (i * 360 / z - 60) * Math.PI / 180; fl.push(ln(cx + 0.55 * r * Math.cos(a), cy + 0.55 * r * Math.sin(a), cx + r * Math.cos(a), cy + r * Math.sin(a), { c: STEEL, w: 2 })); }
+  // flute edges at the rim (clear of the φ label) turn clockwise (climb); chips fly off where each tooth leaves the cut
+  const fl = []; for (let i = 0; i < z; i++) { const a = (i * 360 / z - 60) * Math.PI / 180; fl.push(ln(cx + 0.86 * r * Math.cos(a), cy + 0.86 * r * Math.sin(a), cx + r * Math.cos(a), cy + r * Math.sin(a), { c: STEEL, w: 2.6 })); }
   k.push(MO.spin(sv('g', {}, ...fl), cx, cy, MO.lim(z * 0.5, 1.2, 3), 1));
   { const ta = te * Math.PI / 180, tx = -Math.sin(ta), ty = Math.cos(ta); k.push(...MO.dots(`M${ex} ${ey} q${(tx * 22 + Math.cos(ta) * 6).toFixed(1)} ${(ty * 22 + Math.sin(ta) * 6).toFixed(1)} ${(tx * 30 + Math.cos(ta) * 22).toFixed(1)} ${(ty * 30 + Math.sin(ta) * 22).toFixed(1)}`, { n: 3, dur: 0.9, r: 2, c: CUT, op: 0.95, fade: '1;1;0' })); }
   // engaged arc and angle
   k.push(sv('path', { d: `M${cx} ${cy - r} A${r} ${r} 0 0 1 ${ex} ${ey}`, fill: 'none', stroke: CUT, 'stroke-width': 5, 'stroke-linecap': 'round' }),
     ln(cx, cy, cx, cy - r, { c: CUT, d: '3 3' }), ln(cx, cy, ex, ey, { c: CUT, d: '3 3' }),
     sv('path', { d: `M${cx} ${cy - 20} A20 20 0 0 1 ${cx + 20 * Math.cos(te * Math.PI / 180)} ${cy + 20 * Math.sin(te * Math.PI / 180)}`, fill: 'none', stroke: CUT, 'stroke-width': 1.5 }),
-    T(cx - 6, cy - 24, `φ ${fmt(phi * 180 / Math.PI, 0)}°`, { a: 'end', c: CUT, w: 600 }));
+    T(cx - 6, cy - 8, `φ ${fmt(phi * 180 / Math.PI, 0)}°`, { a: 'end', c: CUT, w: 600 }));
   k.push(dimL(cx - r, cy + 8, cx + r, cy + 8, `Ø${fmt(D, 1)}`, { ly: cy + 24, tc: '#e8ecf2' }));
   // ae
   k.push(ln(250, cy - r, 292, cy - r, { d: '2 3' }), dimL(262, cy - r, 262, edge, `ae ${fmt(ae, 2)}`, { lx: 258, a: 'end' }));

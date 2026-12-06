@@ -436,6 +436,24 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Thermal: every heat tab has moving flow or heat in its figures', Object.values(cnt).filter(n => n > 0).length, 6, 0);
     const still = await p.evaluate(() => { const svg = document.querySelector('#view-thermo .cnc-wrap svg'), cl = svg.cloneNode(true); cl.querySelectorAll('.th-dot, animate, animateMotion').forEach(n => n.remove()); return cl.querySelectorAll('.th-dot').length; });
     ok('Thermal: sketches drop the moving dots', still, 0, 0); }
+  // App-wide motion: figures on these tabs move; mechanisms get a Run button that swaps the still drawing for the moving one
+  { const SEL = ':is(.th-dot, .th-rise, .th-spin, .th-flow, .th-glow, .spin, .fan-spin, animate, animateMotion, animateTransform)', moving = [];
+    for (const [m, views] of [['mechanical', ['gears', 'belts', 'linkage', 'fluid', 'vib', 'pvessel', 'cnc']], ['electrical', ['diagrams']], ['radiation', ['light', 'infrared', 'gamma']], ['energy', ['wind', 'hydro', 'solar', 'nuclear', 'store']], ['systems', ['sdia']]]) {
+      await p.click(`.modes [data-mode=${m}]`);
+      for (const v of views) { await tab(v); await p.waitForTimeout(250); moving.push([v, await p.evaluate(([v, S]) => document.querySelectorAll(`#view-${v} svg ${S}`).length, [v, SEL])]); } }
+    ok('Motion: every animated tab has moving parts in its figures', moving.filter(([, n]) => !n).map(([v]) => v).length, 0, 0);
+    await p.click('.modes [data-mode=mechanical]'); await tab('linkage'); await p.waitForTimeout(300);
+    const run = await p.evaluate(async () => { const w = [...document.querySelectorAll('#view-linkage .chart-wrap')].filter(w => w.querySelector('svg .mo-run')), b = w.map(x => x.querySelector(':scope > .sk-run')).filter(Boolean);
+      const vis = sel => getComputedStyle(w[0].querySelector(sel)).display !== 'none', before = [vis('svg .mo-run'), vis('svg .mo-still')]; b[0].click(); await new Promise(r => setTimeout(r, 50));
+      const after = [vis('svg .mo-run'), vis('svg .mo-still')], txt = b[0].textContent; b[0].click(); return { n: w.length, b: b.length, before, after, txt }; });
+    ok('Motion: linkage, slider-crank and cam each have a Run button', run.b, 3, 0); ok('Motion: Run shows the moving layer in place of the still one', +(!run.before[0] && run.before[1] && run.after[0] && !run.after[1]), 1, 0);
+    ok('Motion: Run button reads Stop while running', +run.txt.includes('Stop'), 1, 0);
+    await tab('gears'); await p.waitForTimeout(250);
+    const gr = await p.evaluate(() => { const svg = document.querySelector('#view-gears .cnc-wrap svg'), d = [...svg.querySelectorAll('animateTransform')].slice(0, 2).map(a => parseFloat(a.getAttribute('dur'))), z = t => +([...svg.querySelectorAll('text')].map(x => x.textContent).find(x => x.startsWith(t)) || '').replace(/\D+/g, '');
+      return { d, z1: z('pinion z'), z2: z('wheel z') }; });
+    ok('Motion: gear pair turns at the tooth ratio (wheel period ÷ pinion period = z2 ÷ z1)', gr.d.length === 2 ? gr.d[0] / gr.d[1] : 0, gr.z2 / gr.z1, 0.02);
+    const sk = await p.evaluate(() => { const svg = document.querySelector('#view-gears .cnc-wrap svg'), cl = svg.cloneNode(true); cl.querySelectorAll('.th-dot, .mo-run, animate, animateMotion, animateTransform').forEach(n => n.remove()); return cl.querySelectorAll('animateTransform, .mo-run').length; });
+    ok('Motion: sketches drop the animation', sk, 0, 0); }
   // Nuclear: plant output and fuel, enrichment balance and SWU, decay heat, kinetics; under Energy › Sources; every ⓘ explained
   { await p.click('.modes [data-mode=energy]'); await tab('nuclear'); await p.waitForTimeout(200);
     const r = await p.evaluate(async () => { const N = window.CMS.nuclear, miss = new Set();

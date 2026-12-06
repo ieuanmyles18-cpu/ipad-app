@@ -103,12 +103,14 @@ function swSvg(st, c) {
   if (cant) { k.push(sv('rect', { x: x0 - 22, y: y0 - 24, width: 22, height: H + 48, fill: '#3a4556', stroke: STEEL })); for (let y = y0 - 20; y < y0 + H + 24; y += 8) k.push(ln(x0 - 22, y + 6, x0 - 14, y, { c: STEEL, w: 0.7 })); }
   else for (const x of [x0 + 6, x1 - 6]) k.push(sv('polygon', { points: `${x},${y0 + H} ${x - 9},${y0 + H + 15} ${x + 9},${y0 + H + 15}`, fill: 'none', stroke: STEEL, 'stroke-width': 1.4 }));
   const lx = cant ? x1 - 10 : (x0 + x1) / 2;
-  if (point) k.push(...arrow(lx, y0 - 40, lx, y0 - 3, RED, 2.2), T(lx + 8, y0 - 30, `P ${fmt(st.P, 0)} N`, { a: 'start', c: RED, s: 11, w: 600, h: 1 }));
+  if (point) k.push(...arrow(lx, y0 - 40, lx, y0 - 3, RED, 2.2), T(cant ? lx - 8 : lx + 8, y0 - 30, `P ${fmt(st.P, 0)} N`, { a: cant ? 'end' : 'start', c: RED, s: 11, w: 600, h: 1 }));
   else { for (let x = x0 + 14; x <= x1 - 10; x += 26) k.push(...arrow(x, y0 - 22, x, y0 - 3, RED, 1.3)); k.push(ln(x0 + 14, y0 - 22, x1 - 10, y0 - 22, { c: RED, w: 1.3 }), T((x0 + x1) / 2, y0 - 28, `P ${fmt(st.P, 0)} N spread`, { c: RED, s: 11, w: 600, h: 1 })); }
   // deflected shape (exaggerated)
   const amp = Math.min(26, 6 + c.defl / st.L * 4000), pts = [];
   for (let i = 0; i <= 30; i++) { const t = i / 30, x = x0 + t * (x1 - x0), w = cant ? t * t * (3 - t) / 2 : Math.sin(Math.PI * t); pts.push(`${x},${y0 + H + 22 + amp * w}`); }
-  k.push(sv('polyline', { points: pts.join(' '), fill: 'none', stroke: BLUE, 'stroke-width': 1.4, 'stroke-dasharray': '5 4' }), T(cant ? x1 - 4 : (x0 + x1) / 2, y0 + H + 40 + amp, `δ ${fmt(c.defl, 2)} mm (shape exaggerated)`, { s: 10, c: BLUE, h: 1, a: cant ? 'end' : 'middle' }));
+  // the panel bends as the load comes on and eases off
+  const shape = f => Array.from({ length: 31 }, (_, i) => { const t = i / 30, w = cant ? t * t * (3 - t) / 2 : Math.sin(Math.PI * t); return `${(x0 + t * (x1 - x0)).toFixed(1)},${(y0 + H + 22 + amp * w * f).toFixed(1)}`; }).join(' ');
+  k.push(window.CMS.mo.anim(sv('polyline', { points: pts.join(' '), fill: 'none', stroke: BLUE, 'stroke-width': 1.4, 'stroke-dasharray': '5 4' }), 'points', [shape(1), shape(0.6), shape(0.25), shape(0.6), shape(1)], 3, { mode: 'linear' }), T(cant ? x1 - 4 : (x0 + x1) / 2, y0 + H + 40 + amp, `δ ${fmt(c.defl, 2)} mm (shape exaggerated)`, { s: 10, c: BLUE, h: 1, a: cant ? 'end' : 'middle' }));
   k.push(...dimL(x0, 214, x1, 214, `L ${fmt(st.L, 0)} mm`, { ly: 230 }));
   // section
   const sx = 412, sw = 70, sy = 74, sh = 64, stf = Math.max(4, Math.min(12, st.tf / c.h * sh * 1.6));

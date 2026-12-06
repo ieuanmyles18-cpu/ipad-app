@@ -863,6 +863,8 @@ function sysDiagram(key, detail, conns = []) {
   for (const [kind, pts, lab, dlab] of D.links) {
     used.add(kind); const L = LINK[kind], text = detail ? dlab || lab : lab;
     k.push(sv('polyline', { points: pts.map(q => q.join(',')).join(' '), fill: 'none', stroke: L.c, 'stroke-width': L.w, 'stroke-dasharray': L.dash || null, 'stroke-linejoin': 'round' }));
+    // power, fuel and signals moving along the links, in the direction of the arrow (shafts and returns stay still)
+    if (kind !== 'mech' && kind !== 'ret') k.push(...window.CMS.mo.dash(`M${pts.map(q => q.join(' ')).join(' L')}`, { speed: L.dash ? 40 : 26, w: Math.max(1, L.w * 0.45), op: 0.6, c: '#ffffff', da: L.dash ? '2 7' : '4 14' }));
     const [a, b] = pts.slice(-2); if (kind !== 'mech' && kind !== 'ret') { const ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; k.push(sv('path', { d: 'M0 0 L-8 -4.5 L-8 4.5 Z', fill: L.c, transform: `translate(${b[0]} ${b[1]}) rotate(${ang})` })); }
     if (text) { const [p0, p1] = pts.length > 2 ? [pts[1], pts[2]] : pts, mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2, vert = p0[0] === p1[0];
       if (detail) { // numbered marker; the wording goes in the connections list under the diagram

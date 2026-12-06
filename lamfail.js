@@ -149,15 +149,17 @@ function plyTable(plies, an, Ld) {
 function progressive(plies, Ld, c) {
   const n = plies.length, stt = Array(n).fill(0), ev = [], h = plies.reduce((s, p) => s + p.t, 0);
   const w = Ld.map((v, i) => Math.abs(v) * (i < 3 ? 1 : 6 / h)), j = w.indexOf(Math.max(...w));
-  const curve = [[0, 0]]; let lam = 0;
+  const curve = [[0, 0]]; let lam = 0, runaway = false;
   for (let it = 0; it < 3 * n + 2 && stt.some(s => s < 2); it++) {
     const an = analyse(plies, stt); if (!an) break;
     const e = an.resp(Ld)[j];
-    if (it) curve.push([lam * e, lam]);
+    // once the cracked plies leave next to no stiffness in that direction the strain runs away: the laminate has collapsed, stop the curve there
+    const e0 = curve.length > 1 ? Math.abs(curve[1][0]) : 0; if (it && e0 > 0 && Math.abs(lam * e) > 30 * e0) runaway = true;
+    if (it && !runaway) curve.push([lam * e, lam]);
     let best = null;
     plies.forEach((p, i) => { if (stt[i] === 2) return; for (const pt of an.pts[i]) { const s = mul(pt.P, Ld), r = stt[i] === 1 ? fibreOnly(p.m, s[0]) : critR(c, p.m, ...s); if (!best || r.R < best.R) best = { ...r, i }; } });
     if (!best || !Number.isFinite(best.R)) break;
-    lam = Math.max(lam, best.R); curve.push([lam * e, lam]);
+    lam = Math.max(lam, best.R); if (!runaway) curve.push([lam * e, lam]);
     stt[best.i] = best.f === 'f' || stt[best.i] === 1 ? 2 : 1;
     ev.push({ lam, i: best.i, a: plies[best.i].a, mode: stt[best.i] === 2 && best.f !== 'f' ? 'fibre (after matrix cracking)' : best.mode, fibre: stt[best.i] === 2 });
   }
@@ -260,7 +262,7 @@ function lamCard() {
     if (pr && pr.curve.length > 2) {
       const sc = pr.j < 3 ? 100 : 1000;
       lg2.replaceChildren(lineChart(ch2.svg, [{ label: 'Load factor', pts: pr.curve.map(p => [p[0] * sc, p[1]]) }], { xlab: pr.j < 3 ? `${['εx', 'εy', 'γxy'][pr.j]} at mid-plane (%)` : `${['κx', 'κy', 'κxy'][pr.j - 3]} (1/m)`, ylab: '× applied load', H: 200, y0: 0,
-        hlines: [{ y: pr.fpf, label: 'first ply', color: AMBER, left: true }].concat(Number.isFinite(pr.fff) && pr.fff > pr.fpf * 1.05 ? [{ y: pr.fff, label: 'first fibre', color: RED, left: true }] : []) }) || '');
+        hlines: [{ y: pr.fpf, label: 'first ply', color: AMBER, left: true }].concat(Number.isFinite(pr.fff) && pr.fff > pr.fpf * 1.05 ? [{ y: pr.fff, label: 'first fibre', color: RED, left: pr.fff > pr.fpf * 1.3 }] : []) }) || '');
     } else { ch2.svg.replaceChildren(); lg2.replaceChildren(); }
   }
   matWire(st, I, 'cmp.lf', M => { st.t = M[10]; I.t.value = M[10]; });
