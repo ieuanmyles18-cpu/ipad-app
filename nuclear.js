@@ -163,7 +163,7 @@ function decayCard() {
     out.replaceChildren(tiles(tile('Decay heat', Pd >= 1 ? fmt(Pd, Pd < 10 ? 2 : 1) : fmt(Pd * 1000, 0), Pd >= 1 ? 'MW' : 'kW', `${fmt(f * 100, f < 0.01 ? 3 : 2)}% of ${fmt(P, 0)} MWt`), tile('Water boiled off', fmt(boil, boil < 1 ? 3 : 1), 'kg/s', `${fmt(boil * 3.6, 1)} t/h if cooling is lost`)),
       table(['After shutdown', 'Share of power', 'Heat'], at.map(([s, n]) => { const x = decay(s, T); return [n, `${fmt(x * 100, x < 0.01 ? 3 : 2)}%`, P * x >= 1 ? `${fmt(P * x, 1)} MW` : `${fmt(P * x * 1000, 0)} kW`]; })),
       note('The chain reaction stops within seconds of a shutdown, but the fission products keep decaying: about 6–7% of full power at once, 1% after a few hours. Cooling must keep running for days, which is why reactors have backup and passive cooling.'));
-    const ts = Array.from({ length: 40 }, (_, i) => 10 ** (i * 7.5 / 39));
+    const ts = Array.from({ length: 40 }, (_, i) => 10 ** (i * 7.9 / 39));
     leg.replaceChildren(lineChart(ch.svg, [{ label: 'Decay heat', pts: ts.map(x => [x, decay(x, T) * 100]) }], { logx: true, xlab: 'Time after shutdown (log scale)', ylab: '% of power', unit: '%', ylo: 0, H: 180, points: [{ x: t, y: f * 100, label: 'yours' }],
       xticks: [1, 60, 3600, 86400, 30 * 86400, 365 * 86400], xfmt: x => ({ 1: '1 s', 60: '1 min', 3600: '1 h', 86400: '1 day', 2592000: '1 month', 31536000: '1 year' })[Math.round(x)] || fmt(x, 0) }) || '');
   }

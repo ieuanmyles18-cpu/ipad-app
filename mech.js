@@ -281,7 +281,7 @@ const MAX = [
   { key: 'modulus_GPa', label: 'Stiffness', unit: 'GPa', min: 0.3, max: 250, scale: 'log', better: 'high', show: v => fmt(v, v < 10 ? 1 : 0) + ' GPa', range: 'E 0.3–250 GPa, log' },
   { key: 'density_gcc', label: 'Lightness', unit: 'g/cm³', min: 0.9, max: 9, better: 'low', show: v => fmt(v, 2) + ' g/cm³', range: 'density 9 → 0.9 g/cm³' },
   { key: 'elongation_pct', label: 'Ductility', unit: '%', min: 0.5, max: 400, scale: 'log', better: 'high', show: v => fmt(v, v < 10 ? 1 : 0) + ' %', range: 'elongation 0.5–400 %, log' },
-  { key: 'tmax_C', label: 'Heat', unit: '°C', min: 0, max: 800, better: 'high', show: v => fmt(v, 0) + ' °C', range: 'max service 0–800 °C' },
+  { key: 'tmax_C', label: 'Heat', unit: '°C', min: 0, max: 800, better: 'high', show: v => fmt(v, 0) + ' °C', range: 'max 0–800 °C' },
 ];
 const LABELS_M = { cte_umK: 'Thermal expansion (CTE)', poisson: "Poisson's ratio", yield_MPa: 'Yield / proof strength', tensile_MPa: 'Tensile strength', modulus_GPa: "Young's modulus", density_gcc: 'Density', elongation_pct: 'Elongation at break', tmax_C: 'Max service temperature' };
 

@@ -503,6 +503,41 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Heat treatment: 4140 tempered at 550 °C ≈ 36 HRC', c.st.hrc, 36, 1e-9); ok('Heat treatment: soak 1 h per 25 mm (min)', c.st.soak, 96, 1e-9);
     ok('Heat treatment: 60 mm C45 in oil does not through-harden', +c.thick.core, 1, 0); ok('Heat treatment: water quench of an alloy steel is flagged', +c.wq.crack, 1, 0);
     ok('Heat treatment: 6082 at 170 °C for 9 h reaches T6 yield', c.al.y, 260, 1e-9); ok('Heat treatment: 7075 for 4 h at 120 °C is under-aged', +(c.un.state === 'under-aged'), 1, 0); ok('Heat treatment: 6082 for 24 h at 200 °C is over-aged', +(c.ov.state === 'over-aged'), 1, 0); }
+  // Pages added in v84 (quality, NDT, reliability, infusion, linear motion, moulding, noise, fans, process): each in its group, presets work, every ⓘ explained
+  { const pages = { quality: 'gqual', ndt: 'gqual', reliab: 'gqual' }, R = {};
+    for (const [v, g] of Object.entries(pages)) { await p.click(`.modes [data-mode=${await p.evaluate(v => document.querySelector(`.tabs button[data-view=${v}]`).dataset.mode, v)}]`); await tab(v); await p.waitForTimeout(250);
+      R[v] = await p.evaluate(async ([v]) => { const miss = new Set();
+        for (const b of document.querySelectorAll(`#view-${v} .chip:not(.link-chip)`)) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+        document.querySelectorAll(`#view-${v} .ifo`).forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
+        return { miss: [...miss], grp: document.querySelector(`.tabs button[data-view=${v}]`).dataset.sub, figs: document.querySelectorAll(`#view-${v} .cnc-wrap svg`).length, ifo: document.querySelectorAll(`#view-${v} .ifo`).length, cards: document.querySelectorAll(`#view-${v} .card`).length }; }, [v]);
+      ok(`${v}: sits in its group (${g})`, +(R[v].grp === g), 1, 0); ok(`${v}: ⓘ markers explained`, R[v].miss.length, 0, 0); ok(`${v}: has diagrams with ⓘ markers`, +(R[v].figs >= 2 && R[v].ifo >= 3), 1, 0); }
+    await p.click('.modes [data-mode=mechanical]');
+    const q = await p.evaluate(() => { const Q = window.CMS.quality;
+      return { c: Q.capCalc({ src: 'stats', side: 'two', lsl: 35, usl: 35.025, mu: 35.014, sd: 0.003 }), u: Q.capCalc({ src: 'stats', side: 'upper', lsl: 0, usl: 0.05, mu: 0.02, sd: 0.01 }), d: Q.capCalc({ src: 'data', side: 'two', lsl: 0, usl: 10, data: '4 5 6' }),
+        st: Q.spcCalc({ pat: 'stable', n: 5, mu: 25, sd: 0.01 }), sh: Q.spcCalc({ pat: 'shift', n: 5, mu: 25, sd: 0.01 }), m: Q.msaCalc({ tol: 0.2, res: 0.001, cal: 0.004, rep: 0.003, rpd: 0.004, L: 800, dcte: 12, dT: 6 }),
+        s: Q.sampCalc({ n: 50, c: 1, aql: 1, ltpd: 8, conf: 95 }), b: Q.binCdf(10, 0, 0.1) }; });
+    ok('Quality: Cp = tolerance ÷ 6σ', q.c.Cp, 0.025 / 0.018, 1e-9); ok('Quality: Cpk = nearer limit distance ÷ 3σ', q.c.Cpk, 0.011 / 0.009, 1e-9);
+    ok('Quality: one-sided limit has no Cp, Cpk from the upper side only', +(Number.isNaN(q.u.Cp)) + q.u.Cpk, 1 + 1, 1e-9); ok('Quality: Cpk 1 one-sided leaves 1350 ppm', q.u.ppm, 1350, 2);
+    ok('Quality: pasted data give mean and sample σ (n−1)', q.d.mu + q.d.sd, 5 + 1, 1e-9);
+    ok('Quality: X̄ limits = X̄̄ ± A₂R̄ (n = 5, A₂ 0.577)', (q.st.ucl - q.st.xbb) / q.st.rb, 0.577, 1e-9); ok('Quality: a stable process fires no rule', +(q.st.hit === null), 1, 0); ok('Quality: a 1.6σ shift is caught after it happens', +(q.sh.hit && q.sh.hit[0] >= 13), 1, 0);
+    ok('Quality: temperature term L·ΔCTE·ΔT ÷ √3 (mm)', q.m.parts[4][1], 800 * 12e-6 * 6 / Math.sqrt(3), 1e-12); ok('Quality: U = 2·uc and TUR = (tol/2) ÷ U', q.m.tur, 0.1 / q.m.U, 1e-12);
+    ok('Quality: gauge R&R = 6√(rep² + rpd²) ÷ tol', q.m.grr, 6 * 0.005 / 0.2 * 100, 1e-9); ok('Quality: binomial, no defect in 10 at 10%', q.b, 0.9 ** 10, 1e-12);
+    ok('Quality: zero-failure sample to show < 8% with 95% confidence = ⌈ln 0.05 ÷ ln 0.92⌉', q.s.nz, Math.ceil(Math.log(0.05) / Math.log(0.92)), 0);
+    const n = await p.evaluate(() => { const N = window.CMS.ndt, R = window.CMS.reliab, F = [0, 1, 2, 3, 4, 5].map(i => (i + 0.7) / 6.4);
+      return { ut: N.utCalc({ mode: 'pe', mat: 'steel', d: 20, f: 5, D: 10, z: 12 }), tt: N.utCalc({ mode: 'tt', mat: 'cfrp', d: 6, f: 2.25, D: 12.7, z: 0 }), ec: N.ecCalc({ mat: 'al2024', f: 10, t: 3, z: 1.6 }), th: N.thCalc({ mat: 'cfrp', z: 1, L: 4, Dd: 10 }), th2: N.thCalc({ mat: 'cfrp', z: 3, L: 4, Dd: 3 }),
+        wb: R.wbCalc({ src: 'param', beta: 2, eta: 1000, t: 500 }), fit: R.wfit(F.map(f => 800 * (-Math.log(1 - f)) ** (1 / 2.5))), g: R.gamma(5),
+        par: R.sysCalc({ arr: 'par', n: 2, k: 1, lam: 200, t: 1000, mttr: 8 }), ser: R.sysCalc({ arr: 'series', n: 4, k: 4, lam: 20, t: 1000, mttr: 4 }), kn: R.sysCalc({ arr: 'kofn', n: 4, k: 3, lam: 100, t: 1000, mttr: 6 }),
+        z: R.demoCalc({ mode: 'zero', R: 90, C: 90, tm: 1000, tt: 1000, beta: 2 }), z2: R.demoCalc({ mode: 'zero', R: 90, C: 90, tm: 1000, tt: 2000, beta: 2 }), m0: R.demoCalc({ mode: 'mtbf', C: 90, mtbf: 5000, r: 0, tt: 1000 }), m1: R.demoCalc({ mode: 'mtbf', C: 90, mtbf: 5000, r: 1, tt: 1000 }) }; });
+    ok('NDT: pulse-echo back-wall time = 2d ÷ v (µs)', n.ut.t, 40 / 5920 * 1000, 1e-9); ok('NDT: wavelength v ÷ f, smallest defect λ/2 (mm)', n.ut.small, 5920 / 5000 / 2, 1e-12);
+    ok('NDT: near field D² ÷ 4λ (mm)', n.ut.N, 100 / (4 * 1.184), 1e-9); ok('NDT: through-transmission path is one thickness', n.tt.path, 6, 0);
+    ok('NDT: eddy-current δ = 1/√(πfμσ) in 2024 at 10 kHz (mm)', n.ec.d, 1000 / Math.sqrt(Math.PI * 1e4 * 4e-7 * Math.PI * 0.3 * 58e6), 1e-9); ok('NDT: flaw signal e^(−z/δ)', n.ec.rel, Math.exp(-1.6 / n.ec.d), 1e-12);
+    ok('NDT: thermography peak comes near z² ÷ α', +(n.th.tp > 0.3 * n.th.ts && n.th.tp < 30 * n.th.ts), 1, 0); ok('NDT: a small deep defect barely shows', +(n.th2.cp < n.th.cp / 5), 1, 0);
+    ok('Reliability: B10 = η(−ln 0.9)^(1/β)', n.wb.B10, 1000 * Math.sqrt(-Math.log(0.9)), 1e-9); ok('Reliability: MTTF = η·Γ(1 + 1/β)', n.wb.mttf, 1000 * Math.sqrt(Math.PI) / 2, 1e-6); ok('Reliability: Γ(5) = 24', n.g, 24, 1e-9);
+    ok('Reliability: median-rank fit recovers β from exact quantiles', n.fit.beta, 2.5, 1e-9); ok('Reliability: and η', n.fit.eta, 800, 1e-6);
+    ok('Reliability: two active redundant units, MTBF = 1.5 ÷ λ (h)', n.par.mttf, 1.5 / 2e-4, 1e-6); ok('Reliability: series failure rates add (h)', n.ser.mttf, 1 / 80e-6, 1e-6);
+    { const r = Math.exp(-0.1); ok('Reliability: 3 of 4 = 4R³(1−R) + R⁴', n.kn.Rt, 4 * r ** 3 * (1 - r) + r ** 4, 1e-12); }
+    ok('Reliability: success run, 90% at 90% confidence needs 22 units', n.z.n, 22, 0); ok('Reliability: twice the test time with β 2 needs a quarter (6)', n.z2.n, 6, 0);
+    ok('Reliability: no failures, test time = MTBF × ln(1/(1−C))', n.m0.Ttot, 5000 * Math.log(10), 1e-3); ok('Reliability: one failure allowed, χ²(0.9, 4) ÷ 2 = 3.89', n.m1.x / 2, 3.8897, 1e-3); }
   // Thermal figures move: flow dots, heat-loss waves and spinning rotors on every heat tab; still drawings in sketches
   { await p.click('.modes [data-mode=heat]'); const cnt = {};
     for (const v of ['cond', 'conv', 'trans', 'hx', 'psy', 'thermo']) { await tab(v); await p.waitForTimeout(250);
@@ -512,7 +547,7 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Thermal: sketches drop the moving dots', still, 0, 0); }
   // App-wide motion: figures on these tabs move; mechanisms get a Run button that swaps the still drawing for the moving one
   { const SEL = ':is(.th-dot, .th-rise, .th-spin, .th-flow, .th-glow, .spin, .fan-spin, animate, animateMotion, animateTransform)', moving = [];
-    for (const [m, views] of [['mechanical', ['gears', 'belts', 'linkage', 'fluid', 'vib', 'pvessel', 'plating', 'cnc', 'sheet', 'rigging', 'gdt', 'heattreat', 'print3d']], ['electrical', ['diagrams']], ['radiation', ['light', 'infrared', 'gamma']], ['energy', ['wind', 'hydro', 'solar', 'nuclear', 'store']], ['systems', ['sdia']]]) {
+    for (const [m, views] of [['mechanical', ['gears', 'belts', 'linkage', 'fluid', 'vib', 'pvessel', 'plating', 'cnc', 'sheet', 'rigging', 'gdt', 'heattreat', 'print3d', 'quality', 'ndt', 'reliab']], ['electrical', ['diagrams']], ['radiation', ['light', 'infrared', 'gamma']], ['energy', ['wind', 'hydro', 'solar', 'nuclear', 'store']], ['systems', ['sdia']]]) {
       await p.click(`.modes [data-mode=${m}]`);
       for (const v of views) { await tab(v); await p.waitForTimeout(250); moving.push([v, await p.evaluate(([v, S]) => document.querySelectorAll(`#view-${v} svg ${S}`).length, [v, SEL])]); } }
     ok('Motion: every animated tab has moving parts in its figures', moving.filter(([, n]) => !n).map(([v]) => v).length, 0, 0);
@@ -561,6 +596,13 @@ const ROOT = path.resolve(__dirname, '..');
     const after = await rows(), r = await p.evaluate(() => { const all = [...document.querySelectorAll('#view-sdia .ifo')]; return { n: all.length, miss: all.filter(g => !window.CMS.ui.info[g.dataset.k]).length, marks: document.querySelectorAll('#view-sdia .cnc-fig circle').length }; });
     ok('System diagram ⓘ markers explained', r.miss, 0, 0); ok('System diagram ⓘ markers', +(r.n >= 8), 1, 0); ok('Detailed view adds the connections table', +(after > before), 1, 0);
     await v.locator('.chip', { hasText: 'Overview' }).first().click(); }
+  // search: card words, aliases and spellings land on the calculator, in the top three
+  { const top = q => p.evaluate(q => window.CMS.search.find(q).slice(0, 3).map(h => h.t), q);
+    for (const [q, want] of [['bolt preload', 'Bolted joint in tension'], ['euler', 'Columns and struts'], ['bend allowance', 'Bend allowance and flat pattern'], ['anodize thickness', 'Anodising aluminium'],
+      ['hoop stress', 'Pressure vessel shell'], ['press fit', 'Fits & tolerances'], ['sling angle', 'Multi-leg sling'], ['heat sink', 'Heatsinks and electronics cooling'], ['bearing life', 'Rolling bearing life'],
+      ['k factor', 'Bend allowance and flat pattern'], ['four bar', 'Four-bar linkage'], ['voltage drop', 'Wiring voltage drop'], ['mass and balance', 'Mass and balance']])
+      ok(`search "${q}" finds ${want}`, +(await top(q)).includes(want), 1, 0);
+    ok('search: nonsense finds nothing', (await p.evaluate(() => window.CMS.search.find('zzqx').length)), 0, 0); }
   // AI reading (own key): the schema lists every property and is strict; quotes map back to their line
   { const r = await p.evaluate(() => { const A = window.CMS.tds.ai, sa = A.schema('adh'), sp = A.schema('ply'), it = sa.properties.properties.items;
       return { na: it.properties.key.enum.length, np: sp.properties.properties.items.properties.key.enum.length, strict: sa.additionalProperties === false && it.additionalProperties === false, mix: !!sa.properties.mix && !sp.properties.mix,

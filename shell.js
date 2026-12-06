@@ -16,12 +16,46 @@ function go(view, target) {
 }
 
 // ---------- search ----------
+// Spelling variants and the words engineers use for a thing that a card names differently. Both the query
+// and the index pass through norm(), so "anodize", "aluminum" or "preload" still land on the right card.
+const SPELL = { anodize: 'anodise', anodized: 'anodised', anodizing: 'anodising', aluminum: 'aluminium', color: 'colour', meter: 'metre', meters: 'metres', liter: 'litre',
+  center: 'centre', fiber: 'fibre', fibers: 'fibres', tire: 'tyre', tires: 'tyres', mold: 'mould', molds: 'moulds', molding: 'moulding', vulcanize: 'vulcanise', galvanize: 'galvanise',
+  galvanized: 'galvanised', sulfur: 'sulphur', gray: 'grey', modeling: 'modelling', analyze: 'analyse', optimize: 'optimise', ionizing: 'ionising' };
+const ALIAS = { // query word → other words a matching card may use instead (any one is enough)
+  preload: 'clamp tension tightening bolted', euler: 'buckling column strut', kfactor: 'bend allowance', hoop: 'pressure vessel cylinder pipe',
+  vdi: 'bolted tension preload', rpm: 'speed', sfm: 'cutting speed', resonance: 'natural frequency vibration', eigen: 'natural frequency',
+  interference: 'shrink fit', shrink: 'interference fit', deflection: 'beam stiffness', torsion: 'shaft twist',
+  stripping: 'thread engagement', rivnut: 'insert', helicoil: 'insert thread', sling: 'rigging lifting', lifting: 'rigging sling lug',
+  crane: 'rigging lifting', cg: 'centre gravity balance', battery: 'cell pack', ohm: 'resistance', ohms: 'resistance', cable: 'wire', wire: 'cable conductor', awg: 'wire gauge',
+  propeller: 'prop thrust', prop: 'propeller thrust', ram: 'cylinder actuator', actuator: 'cylinder', autoclave: 'cure vessel', vacuum: 'bag',
+  layup: 'ply laminate stack', clt: 'laminate', anodise: 'anodising', electroplate: 'plating', corrosion: 'galvanic anode', stackup: 'stack tolerance',
+  gdt: 'position datum', mmc: 'position', lmc: 'position', goodman: 'fatigue', endurance: 'fatigue', sn: 'fatigue', cte: 'expansion thermal', expansion: 'cte',
+  harden: 'hardness quench temper heat treatment', hardening: 'quench temper heat treatment', quench: 'heat treatment', temper: 'heat treatment', ageing: 'age heat treatment', aging: 'age heat treatment',
+  '3d': 'print fdm', fdm: '3d print', sls: '3d print', sla: '3d print resin', printing: 'print', sprocket: 'chain', pulley: 'belt', keyway: 'key shaft',
+  heatsink: 'heat sink fin', pv: 'solar', turbine: 'wind hydro', reactor: 'nuclear', bend: 'brake sheet', fourbar: 'linkage four-bar', crank: 'linkage slider',
+  follower: 'cam', helical: 'gear', spur: 'gear', planetary: 'gear epicyclic', worm: 'gear', coil: 'spring', moment: 'bending beam', inertia: 'second moment section',
+  shear: 'shear', bolt: 'bolt fastener screw', screw: 'bolt fastener thread', thermocouple: 'thermocouple', dewpoint: 'dew', humidity: 'dew moisture' };
+const STOP = new Set(['of', 'the', 'a', 'an', 'and', 'for', 'to', 'in', 'on', 'how', 'what', 'is', 'my', 'with']);
+const TOOLKW = { thread: 'thread tap drill size pitch clearance hole washer nut hex key spanner metric unc unf', fits: 'fit press interference shrink clearance transition limits iso 286 h7 g6 hole shaft thermal expansion temperature',
+  bolt: 'bolt torque preload tightening slip friction joint' };
+const norm = w => SPELL[w] || w;
+const words = t => t.toLowerCase().replace(/[‐–—]/g, '-').replace(/k[ -]factor/g, 'kfactor').replace(/four[ -]bar/g, 'fourbar').replace(/s[ -]n curve/g, 'sn').replace(/heat[ -]?sinks?/g, 'heatsink')
+  .split(/[^a-z0-9µ°&+\-]+/).filter(w => w && !STOP.has(w)).map(norm);
+const cardWords = c => { // what a card is about: its labels, chips, notes, table heads and the ⓘ names on its diagram
+  const bits = [];
+  for (const n of c.querySelectorAll('label, .chips-label, .chip, .k, h3, th, summary, .hint, .note, .verdict, p, legend')) bits.push(n.textContent);
+  for (const g of c.querySelectorAll('.ifo[data-k]')) { const d = window.CMS.ui.info[g.dataset.k]; if (d) bits.push(d.t); }
+  return ' ' + [...new Set(words(bits.join(' ')).filter(w => w.length > 1 && !/^[\d.\-+]+$/.test(w)))].join(' ') + ' ';
+};
 function buildIndex() {
   const idx = [];
   for (const b of $$('.tabs button')) {
     const mode = $(`.modes button[data-mode="${b.dataset.mode}"]`).textContent;
-    idx.push({ t: b.textContent, sub: `${mode} tab`, view: b.dataset.view });
-    for (const h of $$(`#view-${b.dataset.view} .card-head h2`)) idx.push({ t: h.textContent, sub: `${mode} › ${b.textContent}`, view: b.dataset.view, node: h.closest('.card') });
+    idx.push({ t: b.textContent, sub: `${mode} tab`, view: b.dataset.view, tab: true });
+    for (const h of $$(`#view-${b.dataset.view} .card-head h2`)) { const c = h.closest('.card'); idx.push({ t: h.textContent, sub: `${mode} › ${b.textContent}`, view: b.dataset.view, node: c, kw: cardWords(c) }); }
+    for (const k of $$(`#view-${b.dataset.view} .tk-nav button[data-k]`)) { const c = k.closest('.card'); // tools behind the toolkit's switch
+      idx.push({ t: k.textContent, sub: `${mode} › ${b.textContent} › ${c.querySelector('h2').textContent}`, node: c, kw: ' ' + words(TOOLKW[k.dataset.k] || '').join(' ') + ' ',
+        open: () => { go(b.dataset.view, c); if (k.getAttribute('aria-pressed') !== 'true') k.click(); } }); }
   }
   const T = window.THERM;
   if (T) for (const m of T.mats()) idx.push({ t: m.name, sub: `${m.group} · CTE ${fmt(m.cte, 1)} µm/m·K`, view: m.group === 'Tooling board' || /tool|bush|invar|cfrp|gfrp|graphite|nickel/i.test(m.id) ? 'tooling' : 'materials' });
@@ -33,20 +67,52 @@ function buildIndex() {
     idx.push({ t: 'My book', sub: 'Favourites, notes, my terms, my values, 8D / 5 Whys / fishbone', open: () => B.open() }); }
   if (T) for (const a of T.adhesives()) idx.push({ t: `${a.brand} ${a.product}${a.variant ? ' ' + a.variant : ''}`, sub: `Adhesive · ${a.chemistry || ''}`, view: 'adhesives' });
   for (const r of $$('#cat-resins tbody tr')) { const c = r.children; if (c.length > 1) idx.push({ t: `${c[0].textContent} ${c[1].textContent}`, sub: 'Resin system', view: 'catalog' }); }
+  for (const i of idx) { i.tw = ' ' + words(i.t).join(' ') + ' '; i.sw = ' ' + words(i.sub).join(' ') + ' '; }
   return idx;
 }
+// Every query word must be found, as typed or as one of its aliases. A title hit outranks the tab path, which
+// outranks words inside the card; a whole word outranks a word that only starts the same way.
+function find(idx, q) {
+  const qw = words(q); if (!qw.length) return [];
+  const out = [], exact = q.trim().toLowerCase();
+  for (const i of idx) {
+    let score = 0, why = null;
+    for (const w of qw) {
+      const alts = [w, ...(ALIAS[w] ? ALIAS[w].split(' ').map(norm) : [])];
+      let best = 0, hit = null;
+      alts.forEach((a, k) => {
+        const f = k ? 0.6 : 1, whole = ` ${a} `, pre = ` ${a}`, long = a.length > 2;
+        const sc = i.tw.includes(whole) ? 12 : i.tw.includes(pre) && long ? 9 : i.tw.includes(a) && a.length > 3 ? 5
+          : i.sw.includes(whole) ? 4 : i.sw.includes(pre) && long ? 3 : i.kw?.includes(whole) ? 2.5 : i.kw?.includes(pre) && long ? 1.5 : 0;
+        if (sc * f > best) { best = sc * f; hit = sc < 3 ? a : null; }
+      });
+      if (!best) { score = 0; break; }
+      score += best; if (hit && !why) why = hit;
+      if (i.node && i.kw?.includes(` ${w} `)) score += 2.5; // a word typed (not an alias) that the card itself uses
+    }
+    if (!score) continue;
+    if (i.node) score += 1.5; // a calculator card is usually what was meant
+    if (i.t.toLowerCase() === exact) score += 20;
+    const ph = ' ' + qw.join(' '); if (qw.length > 1 && (i.tw.includes(ph) || i.kw?.includes(ph + ' '))) score += 8; // the words together, in order
+    if (/reference$/i.test(i.t)) score -= 4; // the calculator before its reference card
+    out.push({ i, score, why });
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
 function openSearch() {
-  const idx = buildIndex(), input = el('input', { type: 'search', placeholder: 'Search tabs, calculators, materials, adhesives, resins, glossary terms', autocomplete: 'off' }), list = el('ul', { class: 'list search-list' });
+  const idx = buildIndex(), input = el('input', { type: 'search', placeholder: 'Search calculators, terms, materials, adhesives (e.g. preload, Euler, K factor)', autocomplete: 'off' }), list = el('ul', { class: 'list search-list' });
   const render = () => {
-    const q = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const hits = (q.length ? idx.filter(i => q.every(w => (i.t + ' ' + i.sub).toLowerCase().includes(w))) : idx.filter(i => !i.node && /tab$/.test(i.sub))).slice(0, 60);
-    list.replaceChildren(...hits.map(i => el('li', { class: 'item search-hit', onclick: () => i.open ? i.open() : go(i.view, i.node) }, el('div', {}, el('div', { class: 'name', text: i.t }), el('div', { class: 'meta', text: i.sub })))),
-      hits.length ? '' : el('li', { class: 'hint', text: 'No matches' }));
+    const hits = input.value.trim() ? find(idx, input.value).slice(0, 60) : idx.filter(i => i.tab).map(i => ({ i }));
+    list.replaceChildren(...hits.map(({ i, why }) => el('li', { class: 'item search-hit', onclick: () => i.open ? i.open() : go(i.view, i.node) },
+      el('div', {}, el('div', { class: 'name', text: i.t }), el('div', { class: 'meta', text: i.sub + (why ? ` · mentions “${why}”` : '') })))),
+      hits.length ? '' : el('li', { class: 'hint', text: 'No matches. Try one word, or what it works out (stress, speed, life, size).' }));
   };
   input.addEventListener('input', render); render();
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') list.querySelector('.search-hit')?.click(); });
   openSheet(el('h3', { text: 'Search' }), input, list);
   setTimeout(() => input.focus(), 50);
 }
+window.CMS.search = { find: q => find(buildIndex(), q).map(h => ({ t: h.i.t, sub: h.i.sub, view: h.i.view, score: +h.score.toFixed(1), why: h.why })) };
 
 // ---------- jobs ----------
 const snapshot = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cms.') && !k.startsWith('cms.book.') && k !== 'cms.jobs' && k !== 'cms.boot') o[k] = localStorage.getItem(k); } return o; };

@@ -208,7 +208,7 @@ function propSvg(D, P) {
   k.push(sv('path', { d: `M${x0} ${y} C ${x0 + 40} ${y - 70}, ${x0 + 90} ${y - 70}, ${x0 + 130} ${y} S ${x0 + 220} ${y + 70}, ${x1} ${y}`, fill: 'none', stroke: '#fbb315', 'stroke-width': 2, 'stroke-dasharray': '6 5', class: 'flow' }),
     sv('line', { x1: x0, y1: 170, x2: x0 + 130, y2: 170, stroke: DIM }), sv('line', { x1: x0, y1: 164, x2: x0, y2: 176, stroke: DIM }), sv('line', { x1: x0 + 130, y1: 164, x2: x0 + 130, y2: 176, stroke: DIM }),
     sv('text', { x: x0 + 65, y: 186, 'text-anchor': 'middle', fill: DIM, 'font-size': 11.5, text: `pitch ${fmt(P, 1)} in per turn` }),
-    sv('text', { x: x0, y: 24, fill: DIM, 'font-size': 11.5, text: 'blade tip path as it moves forward' }), window.CMS.ui.ii(186, 12, 'propdia'), window.CMS.ui.ii(436, 182, 'pitch'));
+    sv('text', { x: x0, y: 24, fill: DIM, 'font-size': 11.5, text: 'blade tip path as it moves forward' }), window.CMS.ui.ii(186, 12, 'propdia'), window.CMS.ui.ii(436, 174, 'pitch'));
   // the blade tip running along its path
   k.push(...window.CMS.mo.dots(`M${x0} ${y} C ${x0 + 40} ${y - 70}, ${x0 + 90} ${y - 70}, ${x0 + 130} ${y} S ${x0 + 220} ${y + 70}, ${x1} ${y}`, { n: 2, dur: 2.4, r: 3.2, c: '#fde08a', op: 0.95 }));
   s.append(...k); return s;

@@ -140,9 +140,9 @@ function columnCard() {
     // section and results
     k.push(...sectionSvg(st, c, 380, 100, 70), T(380, 160, c.round ? 'any direction (round)' : 'buckles across the dashed axis', { s: 10 }));
     const rx = 452; k.push(T(rx, 64, 'Buckling load', { a: 'start', s: 10.5 }), T(rx, 82, kN(c.Pcr).join(' '), { a: 'start', c: col, s: 15, w: 700 }), T(rx, 104, `safety factor ${fmt(c.sf, 2)}`, { a: 'start', c: INK, s: 11 }),
-      T(rx, 124, `KL/r ${fmt(c.lam, 0)} · ${c.euler ? 'Euler' : 'Johnson'}`, { a: 'start', s: 10.5 }), T(300, 214, `${c.euler ? 'slender: buckles elastically, strength of the metal does not help' : 'short: part yield, part buckling'}`, { a: 'start', s: 10 }));
+      T(rx, 124, `KL/r ${fmt(c.lam, 0)} · ${c.euler ? 'Euler' : 'Johnson'}`, { a: 'start', s: 10.5 }), ...(c.euler ? ['slender: buckles elastically,', 'yield strength does not help'] : ['short: part yield,', 'part buckling']).map((t, i) => T(rx, 144 + i * 14, t, { a: 'start', s: 10 })));
     k.push(ii(X - 34, yb + 4, 'bkends'), ii(bx + 4, (yb - seg[0] * Hc + yb - seg[1] * Hc) / 2 - 26, 'bkleff'), ii(X + amp + 10, yb - Hc * 0.5 - 24, 'bkeuler'), ii(tx - 16, 40, 'bkload'), ii(430, 68, 'bkweak'), ii(rx + 112, 120, 'bkslender'));
-    fig.replaceChildren(mk(600, 232, 'Column buckling: shape, effective length and section', k));
+    fig.replaceChildren(mk(600, 246, 'Column buckling: shape, effective length and section', k));
     // ---- chart: buckling stress against slenderness ----
     const lmax = Math.max(250, c.lam * 1.4), ls = Array.from({ length: 90 }, (_, i) => 5 + i * (lmax - 5) / 89), cap = c.sy * 1.6;
     leg.replaceChildren(lineChart(ch.svg, [{ label: 'Design curve (Johnson, then Euler)', pts: ls.map(l => [l, l >= c.Cc ? Math.PI ** 2 * c.E / l ** 2 : c.sy - c.sy ** 2 / (4 * Math.PI ** 2 * c.E) * l * l]) },
@@ -267,7 +267,8 @@ function cylCard() {
     else k.push(sv('circle', { cx: ex, cy, r: R0, fill: 'none', stroke: sfCol(c.sf), 'stroke-width': 2.2 }), sv('circle', { cx: ex, cy, r: R0 - Math.max(1.5, R0 / c.Rt * 4), fill: 'none', stroke: STEEL }), T(ex, cy + R0 + 22, `end view · R/t ${fmt(c.Rt, 0)}`, { s: 10.5, c: INK }));
     k.push(T(ex, 52, ax ? `knockdown ${fmt(c.gam, 2)}` : `collapses at ${fmt(c.pcr * 1000, 0)} kPa`, { s: 11, c: sfCol(c.sf), w: 600 }));
     k.push(ii(x0 + Lw / 2, cy, ax ? 'bkcyl' : 'bkvac'), ii(ex + R0 + 18, cy - R0, ax ? 'bkknock' : 'bklobes'));
-    fig.replaceChildren(mk(600, ax ? 228 : cy + Dh / 2 + 56, 'Cylinder buckling', k));
+    const body = sv('g', { transform: 'translate(0 14)' }); body.append(...k.slice(1).flat(9).filter(Boolean)); // room for the L dimension under the title
+    fig.replaceChildren(mk(600, (ax ? 228 : cy + Dh / 2 + 56) + 14, 'Cylinder buckling', [k[0], body]));
     // ---- chart ----
     if (ax) { const xs = Array.from({ length: 60 }, (_, i) => 10 ** (1 + i * 2.5 / 59)); leg.replaceChildren(lineChart(ch.svg, [{ label: 'Knockdown factor', pts: xs.map(x => [x, 1 - 0.901 * (1 - Math.exp(-Math.sqrt(x) / 16))]) }], { xlab: 'Radius to thickness R/t', ylab: 'Share of the classical load', logx: true, xticks: [10, 30, 100, 300, 1000, 3000], ylo: 0, yhi: 1, H: 190, points: [{ x: Math.min(3000, Math.max(10, c.Rt)), y: c.gam, label: 'your shell' }] }) || ''); }
     else { const xs = Array.from({ length: 60 }, (_, i) => st.D * 10 ** (-1 + i * 2 / 59)); leg.replaceChildren(lineChart(ch.svg, [{ label: 'Collapse pressure', pts: xs.map(L => [L / st.D, c.at(L) * 1000]) }], { xlab: 'Length between stiffeners ÷ diameter', ylab: 'Collapse pressure (kPa)', unit: 'kPa', logx: true, logy: true, xticks: [0.1, 0.3, 1, 3, 10], ylo: Math.max(0.1, c.at(st.D * 10) * 1000 * 0.5), H: 190, hlines: [{ y: st.p, label: 'applied', color: AMBER }], points: [{ x: st.L / st.D, y: c.pcr * 1000, label: 'yours' }] }) || ''); }

@@ -259,7 +259,7 @@ function lamCard() {
     else { ch1.svg.replaceChildren(); lg1.replaceChildren(note(any ? 'The shear and moments alone already fail a ply: no envelope.' : 'Enter a load to draw the failure envelope.')); }
     if (pr && pr.curve.length > 2) {
       const sc = pr.j < 3 ? 100 : 1000;
-      lg2.replaceChildren(lineChart(ch2.svg, [{ label: 'Load factor', pts: pr.curve.map(p => [p[0] * sc, p[1]]) }], { xlab: pr.j < 3 ? `${['εx', 'εy', 'γxy'][pr.j]} at mid-plane (%)` : `${['κx', 'κy', 'κxy'][pr.j - 3]} (1/m)`, ylab: '× applied load', H: 200, y0: 0,
+      lg2.replaceChildren(lineChart(ch2.svg, [{ label: 'Load factor', pts: (() => { const im = pr.curve.reduce((b, p, i) => p[1] > pr.curve[b][1] ? i : b, 0), xm = Math.abs(pr.curve[im][0]) * 1.25 || Infinity; return pr.curve.filter((p, i) => i <= im || Math.abs(p[0]) <= xm).map(p => [p[0] * sc, p[1]]); })() }], { xlab: pr.j < 3 ? `${['εx', 'εy', 'γxy'][pr.j]} at mid-plane (%)` : `${['κx', 'κy', 'κxy'][pr.j - 3]} (1/m)`, ylab: '× applied load', H: 200, y0: 0,
         hlines: [{ y: pr.fpf, label: 'first ply', color: AMBER, left: true }].concat(Number.isFinite(pr.fff) && pr.fff > pr.fpf * 1.05 ? [{ y: pr.fff, label: 'first fibre', color: RED, left: pr.fff > pr.fpf * 1.3 }] : []) }) || '');
     } else { ch2.svg.replaceChildren(); lg2.replaceChildren(); }
   }

@@ -75,23 +75,23 @@ function lineChart(svg, series, o = {}) {
   let lo = o.ylo ?? Math.min(o.y0 ?? Infinity, ...ys2), hi = o.yhi ?? Math.max(...ys2);
   const T = o.logy ? v => Math.log10(Math.max(v, 1e-9)) : v => v;
   let tlo = T(lo), thi = T(hi);
-  if (o.logy) { tlo = Math.floor(tlo); thi = Math.ceil(thi); } else { const pad = (thi - tlo) * 0.08 || 1; if (o.ylo == null) tlo -= pad; thi += pad; }
-  const Y = v => Tp + (thi - T(v)) / (thi - tlo || 1) * (H - Tp - B);
+  if (o.logy) { tlo = Math.floor(tlo); thi = Math.ceil(thi); tlo = Math.max(tlo, thi - 6); } // at most six decades: a value near zero must not squash the plot else { const pad = (thi - tlo) * 0.08 || 1; if (o.ylo == null) tlo -= pad; thi += pad; }
+  const Y = v => Tp + (thi - (o.logy ? Math.max(T(v), tlo) : T(v))) / (thi - tlo || 1) * (H - Tp - B);
   const ys_ = niceStep((thi - tlo) / 5), xs_ = niceStep((xhi - xlo) / 6), g = [];
   const dp = s => s < 1 ? Math.min(3, Math.ceil(-Math.log10(s))) : 0;
   const yt = o.logy ? (o.yticks ? o.yticks.filter(v => T(v) >= tlo - 1e-9 && T(v) <= thi + 1e-9) : Array.from({ length: thi - tlo + 1 }, (_, i) => 10 ** (tlo + i))) : span(Math.ceil(tlo / ys_) * ys_, thi, ys_, 60);
-  const ylab = v => o.yfmt ? o.yfmt(v) : fmt(v, dp(ys_));
+  const ylab = v => o.yfmt ? o.yfmt(v) : o.logy ? fmt(v, v < 1 ? Math.min(6, Math.ceil(-Math.log10(v) - 1e-9)) : 0) : fmt(v, dp(ys_));
   L = Math.max(52, Math.round(30 + 6.4 * Math.max(0, ...yt.map(v => String(ylab(v)).length)))); // room for the widest tick and the axis title
   const X = x => L + (TX(x) - xlo) / (xhi - xlo || 1) * (W - L - R);
   for (const v of yt) g.push(sv('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#2a2e35', 'stroke-width': 1 }),
     sv('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 11, text: ylab(v) }));
-  if (o.logx) for (const x of (o.xticks || []).filter(v => TX(v) >= xlo - 1e-9 && TX(v) <= xhi + 1e-9)) g.push(sv('line', { x1: X(x), x2: X(x), y1: Tp, y2: H - B, stroke: '#2a2e35', 'stroke-width': 1 }), sv('text', { x: X(x), y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xfmt ? o.xfmt(x) : fmt(x) }));
+  if (o.logx) for (const x of (o.xticks || Array.from({ length: Math.max(0, Math.floor(xhi + 1e-9) - Math.ceil(xlo - 1e-9) + 1) }, (_, i) => 10 ** (Math.ceil(xlo - 1e-9) + i))).filter(v => TX(v) >= xlo - 1e-9 && TX(v) <= xhi + 1e-9)) g.push(sv('line', { x1: X(x), x2: X(x), y1: Tp, y2: H - B, stroke: '#2a2e35', 'stroke-width': 1 }), sv('text', { x: X(x), y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xfmt ? o.xfmt(x) : fmt(x, x < 1 ? Math.ceil(-Math.log10(x) - 1e-9) : 0) }));
   else for (const x of span(Math.ceil(xlo / xs_) * xs_, xhi, xs_, 60)) g.push(sv('text', { x: X(x), y: H - B + 16, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xfmt ? o.xfmt(x) : fmt(x, dp(xs_)) }));
   g.push(sv('text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, text: o.xlab || '' }),
     sv('text', { x: 12, y: (Tp + H - B) / 2, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11, transform: `rotate(-90 12 ${(Tp + H - B) / 2})`, text: o.ylab || '' }),
     sv('line', { x1: L, x2: L, y1: Tp, y2: H - B, stroke: '#3a3f47' }), sv('line', { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: '#3a3f47' }));
   const labs = []; // reference-line labels go on top of the data, with a halo so a line under them never hides them
-  for (const m of o.marks || []) { g.push(sv('line', { x1: X(m.x), x2: X(m.x), y1: Tp, y2: H - B, stroke: '#555b64', 'stroke-dasharray': '4 4' })); labs.push(sv('text', { x: X(m.x) + 4, y: Tp + 10, class: 'halo', fill: 'var(--text-secondary)', 'font-size': 10, text: m.label })); }
+  for (const m of o.marks || []) { g.push(sv('line', { x1: X(m.x), x2: X(m.x), y1: Tp, y2: H - B, stroke: '#555b64', 'stroke-dasharray': '4 4' })); const nearR = X(m.x) > W - R - 6 * String(m.label).length; labs.push(sv('text', { x: X(m.x) + (nearR ? -4 : 4), 'text-anchor': nearR ? 'end' : null, y: m.low ? H - B - 6 : Tp + 10, class: 'halo', fill: 'var(--text-secondary)', 'font-size': 10, text: m.label })); }
   for (const h of o.hlines || []) { g.push(sv('line', { x1: L, x2: W - R, y1: Y(h.y), y2: Y(h.y), stroke: h.color || 'var(--critical)', 'stroke-width': 1.2, 'stroke-dasharray': '6 4' })); labs.push(sv('text', { x: h.left ? L + 4 : W - R - 4, y: Y(h.y) - 5, 'text-anchor': h.left ? 'start' : 'end', class: 'halo', fill: 'var(--text-secondary)', 'font-size': 10, text: h.label })); }
   series.forEach((s, i) => {
     const c = s.color || SERIES[i % SERIES.length], pts = s.pts.map(p => `${X(p[0])},${Y(p[1])}`);

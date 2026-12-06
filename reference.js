@@ -276,7 +276,7 @@ function bagStackSvg() {
   // layers from the tool up: [label, colour, thickness, inset from each side]
   const L = [['Tool', '#6b6f76', 26, 0], ['Release agent or release film', '#b98bd8', 4, 40], ['Peel ply (optional, for bonding)', '#d4b483', 5, 70], ['Laminate (prepreg plies)', '#30343a', 26, 74],
     ['Peel ply', '#d4b483', 5, 70], ['Release film (perforated or solid)', '#b98bd8', 4, 64], ['Breather (polyester felt)', '#8a8f98', 14, 52], ['Vacuum bag (nylon film)', '#3d7fe0', 4, 30]];
-  const s = sv('svg', { viewBox: '0 0 640 270', role: 'img', 'aria-label': 'Vacuum bag stack' }), k = [], x0 = 20, x1 = 400; let y = 250;
+  const s = sv('svg', { viewBox: '0 0 680 280', role: 'img', 'aria-label': 'Vacuum bag stack' }), k = [], x0 = 20, x1 = 400; let y = 250;
   const mids = [];
   L.forEach(([n, c, h, ins], i) => {
     y -= h;
@@ -309,8 +309,8 @@ function bagCard() {
 function cureProfileCard() {
   const t1 = (180 - 20) / 2, t2 = t1 + 120, t3 = t2 + (180 - 60) / 3, T = [[0, 20], [t1, 180], [t2, 180], [t3, 60]], P = [[0, 0], [10, 7], [t3, 7], [t3 + 5, 0]], V = [[0, -1], [12, -1], [12.1, 0], [t3 + 5, 0]];
   const a = sv('svg', { role: 'img', 'aria-label': 'Typical cure: temperature' }), b = sv('svg', { role: 'img', 'aria-label': 'Typical cure: pressure' });
-  U.lineChart(a, [{ pts: T, label: 'Part temperature' }], { xlab: 'Time (min)', ylab: '°C', unit: '°C', H: 190, ylo: 0, marks: [{ x: t1, label: 'start dwell when lagging TC reaches 180 °C' }] });
-  const leg = U.lineChart(b, [{ pts: P, label: 'Autoclave pressure (bar g)' }, { pts: V, label: 'Bag vacuum (bar, −1 = full)', dash: '6 4' }], { xlab: 'Time (min)', ylab: 'bar', unit: 'bar', H: 170, marks: [{ x: 12, label: 'vent bag at ~1.4 bar' }] });
+  U.lineChart(a, [{ pts: T, label: 'Part temperature' }], { xlab: 'Time (min)', ylab: '°C', unit: '°C', H: 190, ylo: 0, marks: [{ x: t1, label: 'start dwell when lagging TC reaches 180 °C', low: 1 }] });
+  const leg = U.lineChart(b, [{ pts: P, label: 'Autoclave pressure (bar g)' }, { pts: V, label: 'Bag vacuum (bar, −1 = full)', dash: '6 4' }], { xlab: 'Time (min)', ylab: 'bar', unit: 'bar', H: 170, marks: [{ x: 12, label: 'vent bag at ~1.4 bar', low: 1 }] });
   return U.card('Typical autoclave cure cycle', 'a 180 °C epoxy prepreg', el('div', { class: 'chart-wrap' }, a), el('div', { class: 'chart-wrap' }, b), leg,
     U.note('Example only: full vacuum, 7 bar applied at the start, bag vented to atmosphere at about 1.4 bar, ramp 2 °C/min, 120 min dwell at 180 °C, cool at 3 °C/min to 60 °C under pressure. The resin\'s cure specification governs ramp rates, dwell, pressure and venting. Plan your own in Cure & heat.'));
 }

@@ -227,17 +227,17 @@ function groupCard() {
       if (b.R > g.Rmax * 0.04) k.push(MO.tug(arrow(x, y, x + sx, y + sy, mx ? RED : AMBER, mx ? 2.2 : 1.5), sx * 0.14, sy * 0.14)); });
     k.push(ln(X(0) - 7, Y(0), X(0) + 7, Y(0), { c: INK }), ln(X(0), Y(0) - 7, X(0), Y(0) + 7, { c: INK }));
     const lx = X(st.e), yTop = Y(hy + m);
-    k.push(MO.tug(arrow(lx, yTop - 36, lx, yTop - 2, RED, 2.2), 0, 4), T(lx + 8, yTop - 26, `P ${fmt(st.P, 1)} kN`, { a: 'start', s: 11, c: INK, w: 600, h: 1 }));
+    k.push(MO.tug(arrow(lx, yTop - 36, lx, yTop - 2, RED, 2.2), 0, 4), T(lx + 8, yTop - 12, `P ${fmt(st.P, 1)} kN`, { a: 'start', s: 11, c: INK, w: 600, h: 1 }));
     if (st.e > 0) k.push(...dimL(X(0), Y(-hy - m) + 18, lx, Y(-hy - m) + 18, `e ${fmt(st.e, 0)}`, { ly: Y(-hy - m) + 32 }), ln(X(0), Y(0) + 8, X(0), Y(-hy - m) + 22, { c: '#5b6676', d: '3 3' }), ln(lx, yTop, lx, Y(-hy - m) + 22, { c: '#5b6676', d: '3 3' }));
     const b = g.F[g.imax], rx = 420;
     k.push(T(rx, 60, 'Most loaded fastener', { a: 'start', s: 10.5 }), T(rx, 80, `${fmt(g.Rmax / 1000, 2)} kN`, { a: 'start', c: sfCol(sf), s: 15, w: 700 }),
       T(rx, 102, `direct ${fmt(g.direct / 1000, 2)} kN`, { a: 'start', s: 10.5 }), T(rx, 118, `from moment ${fmt(Math.hypot(b.fx, b.fy + g.direct) / 1000, 2)} kN`, { a: 'start', s: 10.5 }),
       T(rx, 140, 'arrows: force on each fastener', { a: 'start', s: 10 }), T(rx, 154, 'red: the most loaded one', { a: 'start', s: 10 }));
-    k.push(ii(X(0) - 14, Y(0) - 14, 'fscentroid'), ii(lx + 14, yTop - 8, 'fsecc'), ii(rx + 120, 76, 'fsmax'), ii(rx + 168, 136, 'fsgroup'));
+    k.push(ii(X(0) - 14, Y(0) - 14, 'fscentroid'), ii(lx + 60, Math.max(yTop - 24, 26), 'fsecc'), ii(rx + 120, 76, 'fsmax'), ii(rx + 168, 136, 'fsgroup'));
     fig.replaceChildren(mk(600, Math.max(220, Y(-hy - m) + 44), 'Eccentric fastener group', k));
     const emax = Math.max(3 * st.e, 200), es = Array.from({ length: 50 }, (_, i) => i * emax / 49);
     leg.replaceChildren(lineChart(ch.svg, [{ label: 'Most loaded fastener', pts: es.map(e => [e, groupCalc(st, e).Rmax / 1000]) }],
-      { xlab: 'Eccentricity e (mm)', ylab: 'Force on the most loaded fastener (kN)', unit: 'kN', ylo: 0, H: 190, hlines: [{ y: per / 1000, label: 'one fastener\'s capacity', color: AMBER }], points: [{ x: st.e, y: g.Rmax / 1000, label: 'yours' }] }) || '');
+      { xlab: 'Eccentricity e (mm)', ylab: 'Worst fastener force (kN)', unit: 'kN', ylo: 0, H: 190, hlines: [{ y: per / 1000, label: 'one fastener\'s capacity', color: AMBER }], points: [{ x: st.e, y: g.Rmax / 1000, label: 'yours' }] }) || '');
   }
   bind('mech.fshg', st, I, render); subs.push(render); render();
   return card('Fastener group with an eccentric load', 'brackets and gussets: the moment loads the outer fasteners most', presetRow('mech.fshg', st, I, GPRE, render), ctl, fig, out, h4('How eccentricity loads the worst fastener'), ch.node, leg,

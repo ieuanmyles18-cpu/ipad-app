@@ -277,7 +277,7 @@ function thermalCard() {
     k.push(ii(395, y + 12, 'emiss'), ii(130, 50, 'wienpeak'), ii(540, 50, 'netrad'));
     fig.replaceChildren(mk(600, 200, 'Thermal radiation from a surface', k));
     const ls = Array.from({ length: 120 }, (_, i) => 0.3 * (100 / 0.3) ** (i / 119)), M = l => Math.PI * planck(l * 1e-6, TK) * 1e-6 * st.e, Ms = l => Math.PI * planck(l * 1e-6, TsK) * 1e-6;
-    leg.replaceChildren(lineChart(ch.svg, [{ label: `Surface ${st.T} °C`, pts: ls.map(l => [l, M(l)]), color: 'var(--series-2)', fill: true }, { label: `Room ${st.Ts} °C (ε 1)`, pts: ls.map(l => [l, Ms(l)]), color: 'var(--series-1)', dash: '5 4' }], { xlab: 'Wavelength (µm, log scale)', ylab: 'W/(m²·µm)', unit: 'W/m²µm', logx: true, xticks: [0.3, 0.5, 1, 2, 5, 10, 20, 50, 100], ylo: 0, H: 200, marks: [{ x: lp, label: 'peak' }, { x: 8, label: '8–14 µm camera band' }] }) || '');
+    leg.replaceChildren(lineChart(ch.svg, [{ label: `Surface ${st.T} °C`, pts: ls.map(l => [l, M(l)]), color: 'var(--series-2)', fill: true }, { label: `Room ${st.Ts} °C (ε 1)`, pts: ls.map(l => [l, Ms(l)]), color: 'var(--series-1)', dash: '5 4' }], { xlab: 'Wavelength (µm, log scale)', ylab: 'W/(m²·µm)', unit: 'W/m²µm', logx: true, xticks: [0.3, 0.5, 1, 2, 5, 10, 20, 50, 100], ylo: 0, H: 200, marks: [{ x: lp, label: 'peak' }, { x: 8, label: '8–14 µm camera band', low: 1 }] }) || '');
   }
   bind('rad.therm', st, I, render); render();
   return card('Thermal radiation', 'Stefan–Boltzmann, Wien and the Planck curve', controls(field('Surface temperature (°C)', I.T), field('Emissivity ε', I.e), field('Surface', I.pick), field('Area (m²)', I.A), field('Surroundings (°C)', I.Ts)), fig, out, h4('Spectrum emitted'), ch.node, leg,
@@ -301,7 +301,7 @@ function irThermoCard() {
     for (const f of [-0.7, -0.25, 0.25, 0.7]) k.push(...MO.dots(`M${x1 - 1} ${y0 + f * sh} L${x0 + 2} ${y0 + f * 5}`, { n: 2, dur: 1.8, r: 1.8, c: '#ff8a6a', op: 0.85, fade: '0;1;1;0.3', off: (f + 1) * 0.45 }));
     k.push(dimL(x0, y0 + 60, x1, y0 + 60, `${st.d} mm`, { ly: y0 + 76 }), T(x1 + 24, y0 - 22, `target ${st.tgt} mm`, { a: 'start', c: INK }), T(x1 + 24, y0 + 4, `spot ${fmt(spot, 1)} mm`, { a: 'start', c: RED }), T(x0 - 46, y0 + 56, `D:S ${st.ds}:1`, { s: 10.5 }));
     k.push(T(275, 40, `reads ${fmt(app, 1)} °C for a true ${st.Tt} °C`, { c: Math.abs(err) > 5 ? AMBER : GREEN, w: 600 }), T(275, 56, '(spot drawn ×6 for clarity)', { s: 10 }));
-    k.push(ii(x0 - 30, y0 - 28, 'irthermo'), ii(240, y0 - 30, 'dsratio'), ii(x1 + 8, y0 + th + 18, 'emiss'));
+    k.push(ii(x0 - 30, y0 - 28, 'irthermo'), ii(240, y0 - 30, 'dsratio'), ii(x1 + 30, Math.min(184, y0 + th + 18), 'emiss'));
     fig.replaceChildren(mk(600, 200, 'IR thermometer distance-to-spot', k));
     const es = Array.from({ length: 40 }, (_, i) => 0.05 + 0.95 * i / 39);
     lineChart(ch.svg, [{ label: 'Reading', pts: es.map(e => [e, reading(TtK, st.et, e, TrK) - 273.15]) }], { xlab: 'Emissivity set on the instrument', ylab: 'Reading (°C)', unit: '°C', H: 190, hlines: [{ y: st.Tt, label: 'true temperature', color: '#7d8a9c' }], points: [{ x: st.es, y: app, label: 'you' }, { x: st.et, y: st.Tt, label: 'set to the real ε', color: GREEN }] });
