@@ -618,5 +618,5 @@ $('#view-infrared').replaceChildren(grid(col(thermalCard(), irHeaterCard()), col
 $('#view-gamma').replaceChildren(grid(col(shieldCard(), doseCard()), col(penetrationCard(), decayCard(), isoTableCard())));
 $('#view-uv').replaceChildren(grid(col(uvCureCard()), col(uvSafetyCard(), germCard(), uvTableCard())));
 $('#view-radio').replaceChildren(grid(col(linkCard()), col(dbmCard(), antennaCard(), rbandsCard())));
-window.CMS.radiation = { planck, wien, fspl, kRGB, doseRate, refCards: () => [bandsCard(), emissCard(), uvTableCard(), isoTableCard(), luxTableCard(), rbandsCard()] };
+window.CMS.radiation = { planck, wien, fspl, kRGB, doseRate, refCards: () => [] };
 })();

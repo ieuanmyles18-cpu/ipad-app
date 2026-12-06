@@ -127,14 +127,19 @@ function openBook(sec) {
   const tabs = [['fav', 'Favourites'], ['notes', 'Notes'], ['terms', 'My terms'], ['values', 'My values'], ['qa', 'Quality tools']];
   const st = { s: section };
   const chips = U.chips(st, 's', tabs, () => { section = st.s; draw(); });
+  // favourites keep the order you give them: it is also the order they print in
+  function moveFav(i, d) { const l = get('fav', []), j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; set('fav', l); draw(); }
   function draw() {
     const S = section;
     if (S === 'fav') {
       const list = get('fav', []);
       body.replaceChildren(list.length ? el('div', { class: 'bk-row' }, el('button', { class: 'chip primary', type: 'button', text: 'Print favourites / save as PDF', onclick: printFavourites })) : null,
-        list.length ? el('ul', { class: 'list' }, list.map(f => el('li', { class: 'item search-hit', onclick: () => goTo(f.view, f.title) }, el('div', {}, el('div', { class: 'name', text: '★ ' + f.title }), el('div', { class: 'meta', text: `${f.mode || ''} › ${tabName(f.view)}` })),
-          el('button', { class: 'chip', type: 'button', text: 'Remove', onclick: e => { e.stopPropagation(); set('fav', get('fav', []).filter(x => x.k !== f.k)); decorate(); draw(); } }))))
-          : U.note('Tap ☆ on any calculator or table card to add it here. Favourites can be printed together as your own reference sheet.'));
+        list.length ? el('ul', { class: 'list bk-favs' }, list.map((f, i) => el('li', { class: 'item search-hit', onclick: () => goTo(f.view, f.title) }, el('div', {}, el('div', { class: 'name', text: '★ ' + f.title }), el('div', { class: 'meta', text: `${f.mode || ''} › ${tabName(f.view)}` })),
+          el('div', { class: 'bk-ord' },
+            el('button', { class: 'chip bk-up', type: 'button', text: '↑', title: 'Move up', 'aria-label': `Move ${f.title} up`, disabled: i === 0 ? '' : null, onclick: e => { e.stopPropagation(); moveFav(i, -1); } }),
+            el('button', { class: 'chip bk-down', type: 'button', text: '↓', title: 'Move down', 'aria-label': `Move ${f.title} down`, disabled: i === list.length - 1 ? '' : null, onclick: e => { e.stopPropagation(); moveFav(i, 1); } }),
+            el('button', { class: 'chip', type: 'button', text: 'Remove', onclick: e => { e.stopPropagation(); set('fav', get('fav', []).filter(x => x.k !== f.k)); decorate(); draw(); } })))))
+          : U.note('Tap ☆ on any calculator or table card to add it here. Favourites can be printed together as your own reference sheet; use ↑ and ↓ to put them in the order you want.'));
     } else if (S === 'notes') {
       const notes = get('notes', {}), free = get('free', []);
       const t = el('input', { type: 'text', placeholder: 'Title' }), b = el('textarea', { rows: 4, placeholder: 'Note: values, settings, contacts, lessons learned…' });

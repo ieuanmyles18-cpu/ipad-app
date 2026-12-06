@@ -145,7 +145,7 @@ const ROOT = path.resolve(__dirname, '..');
       return { w: R.wien(T) * 1e6, pl: R.planck(l, T), plRef: 2 * h * c * c / l ** 5 / (Math.exp(h * c / (l * k * T)) - 1), f: R.fspl(1, 2400), k1: R.kRGB(6600), k2: R.kRGB(1900), n: v.length, miss: v.filter(g => !window.CMS.ui.info[g.dataset.k]).length, refs: document.querySelectorAll('#view-refr .card').length, g0: R.doseRate('co60', 1, 1, 'none', 0).r, g1: R.doseRate('co60', 1, 1, 'lead', 12).r, g2: R.doseRate('ir192', 100, 2, 'lead', 0).r }; });
     ok('Wien peak of the sun, 5778 K (µm)', r.w, 0.5015, 1e-3); ok('Planck radiance at 500 nm, 5778 K', r.pl, r.plRef, 1e-12); ok('Free-space loss, 1 km at 2400 MHz (dB)', r.f, 100.04, 1e-3);
     ok('Black body near 6600 K is white', +(r.k1 === 'rgb(255,255,255)'), 1, 0); ok('Black body at 1900 K is orange-red', +(/^rgb\(255,1\d\d,\d{1,2}\)$/.test(r.k2)), 1, 0);
-    ok('Radiation ⓘ markers explained', r.miss, 0, 0); ok('Radiation ⓘ markers', +(r.n >= 30), 1, 0); ok('Radiation reference cards', +(r.refs >= 5), 1, 0);
+    ok('Radiation ⓘ markers explained', r.miss, 0, 0); ok('Radiation ⓘ markers', +(r.n >= 30), 1, 0); ok('Radiation reference links to its tables on the topic tabs', await p.evaluate(() => document.querySelectorAll('#view-refr .ref-links li').length), 6, 0);
     ok('Gamma: Co-60 1 GBq at 1 m (µSv/h)', r.g0, 351, 1e-9); ok('Gamma: one half-value layer halves it', r.g1, 175.5, 1e-9); ok('Gamma: inverse square, Ir-192 100 GBq at 2 m', r.g2, 0.13 * 100 / 4 * 1000, 1e-9); }
   // Thermal: wall U, ε-NTU, dew point, steam, adiabatic and Otto by hand; every marker explained
   { await p.click('.modes [data-mode=heat]'); await tab('cond'); await p.waitForTimeout(200);
@@ -159,6 +159,22 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Thermal: dew point of 20 °C, 60% RH', r.dew, 12.0, 0.01); ok('Thermal: saturated steam at 8 bar abs (°C)', r.st, 170.4, 2e-3);
     ok('Thermal: adiabatic compression 8:1 from 20 °C (K)', r.T2, 293.15 * 8 ** 0.4, 1e-9); ok('Thermal: Otto efficiency at r = 10', r.oe, 1 - 1 / 10 ** 0.4, 1e-6);
     ok('Thermal ⓘ markers explained', r.miss, 0, 0); ok('Thermal ⓘ markers', +(r.n >= 40), 1, 0); ok('Thermal reference cards', +(r.refs >= 5), 1, 0); }
+  // No repeats: a Reference tab never shows a card that is already on one of its own mode's topic tabs; one galvanic calculator in the app
+  { const r = await p.evaluate(() => { const ref = { composite: 'refc', mechanical: 'refm', electrical: 'refe', aero: 'refa', systems: 'refs', energy: 'refn', radiation: 'refr', heat: 'reft' }, dup = [];
+      const skip = new Set(['Formula book', 'Fault finding', 'Glossary', 'Tables on the topic tabs']), titles = v => [...document.querySelectorAll(`#view-${v} .card h2`)].map(h => h.textContent).filter(t => !skip.has(t));
+      for (const [m, rv] of Object.entries(ref)) { const tabs = [...document.querySelectorAll(`.tabs button[data-mode=${m}][data-view]:not([data-group])`)].map(b => b.dataset.view).filter(v => v !== rv);
+        const onTabs = new Set(tabs.flatMap(titles)); for (const t of titles(rv)) if (onTabs.has(t)) dup.push(`${rv}: ${t}`); }
+      const galv = [...document.querySelectorAll('.view .card')].filter(c => /Galvanic/.test(c.querySelector('h2')?.textContent) && c.querySelector('select')).length;
+      return { dup, galv }; });
+    ok('No repeats: Reference tabs link to topic-tab tables instead of showing them again', r.dup.length, 0, 0); if (r.dup.length) console.log('  repeated:', r.dup.join('; '));
+    ok('No repeats: one galvanic calculator in the app', r.galv, 1, 0); }
+  // Starred cards: reorder with ↑ and ↓ in My book; the order is kept
+  { const r = await p.evaluate(async () => { const s = window.CMS.store, list = [{ k: 'a', title: 'A', view: 'cond', mode: 'heat' }, { k: 'b', title: 'B', view: 'conv', mode: 'heat' }, { k: 'c', title: 'C', view: 'hx', mode: 'heat' }];
+      s.set('book.fav', list); window.CMS.book.open('fav'); await new Promise(r => setTimeout(r, 60));
+      const downs = document.querySelectorAll('.bk-favs .bk-down'); downs[0]?.click(); await new Promise(r => setTimeout(r, 40));
+      const order = window.CMS.book.favs().map(f => f.k).join(''), firstUpDisabled = document.querySelector('.bk-favs .bk-up')?.disabled;
+      s.set('book.fav', []); document.querySelector('dialog[open]')?.close(); return { n: downs.length, order, firstUpDisabled }; });
+    ok('Starred cards: each has ↑ and ↓', r.n, 3, 0); ok('Starred cards: ↓ on the first moves it below the second', +(r.order === 'bac'), 1, 0); ok('Starred cards: ↑ is off for the top card', +!!r.firstUpDisabled, 1, 0); }
   // Conduction & insulation: one calculator (no repeated touch-safe card); the touch target solves the insulation thickness
   { await p.click('.modes [data-mode=heat]'); await tab('cond'); await p.waitForTimeout(200);
     const r = await p.evaluate(async () => { [...document.querySelectorAll('#view-cond .chip')].find(b => b.textContent.trim() === 'Heated tool').click(); await new Promise(r => setTimeout(r, 80));
@@ -378,7 +394,7 @@ const ROOT = path.resolve(__dirname, '..');
       document.querySelectorAll('#view-tstack .ifo').forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
       const rows = [['Housing bore depth', 41, 0.1, 0, 1], ['Bearing width', 12, 0, -0.12, -1], ['Spacer', 15, 0.05, -0.05, -1], ['Bearing width', 12, 0, -0.12, -1], ['Circlip thickness', 1.5, 0, -0.06, -1]].map(r => ({ n: r[0], nom: r[1], up: r[2], lo: r[3], dir: r[4] }));
       const o = { gmin: 0.1, gmax: 0.9, cp: 1, dist: 'normal' };
-      return { miss: [...miss], grp: document.querySelector('.tabs button[data-view=tstack]').dataset.sub, c: T.stackCalc(rows, o), mc: T.monteCarlo(rows, o), fl: T.posCalc({ mode: 'floating', F: 8, H: 9, Hmax: 9.2, T2: 0.2 }), fx: T.posCalc({ mode: 'fixed', F: 8, H: 9, Hmax: 9.2, T2: 0.2 }) }; });
+      return { miss: [...miss], grp: document.querySelector('.tabs button[data-view=tstack]').dataset.sub, c: T.stackCalc(rows, o), mc: T.monteCarlo(rows, o), fl: window.CMS.gdt.posCalc({ mode: 'floating', F: 8, H: 9, Hmax: 9.2, T2: 0.2 }), fx: window.CMS.gdt.posCalc({ mode: 'fixed', F: 8, H: 9, Hmax: 9.2, T2: 0.2 }) }; });
     ok('Tolerance stack-up sits under Mechanical › Fasteners & fits', +(r.grp === 'gfast'), 1, 0);
     ok('Stack: nominal gap 41 − 12 − 15 − 12 − 1.5 (mm)', r.c.nom, 0.5, 1e-12); ok('Stack: mean gap with the deviations (mm)', r.c.mean, 0.7, 1e-12);
     ok('Stack: worst case Σt (mm)', r.c.wc, 0.25, 1e-12); ok('Stack: RSS √Σt² (mm)', r.c.rss, Math.sqrt(0.0131), 1e-12); ok('Stack: σ = RSS/3 at Cp 1 (mm)', r.c.sig, Math.sqrt(0.0131) / 3, 1e-12);
@@ -453,7 +469,32 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Cathodic protection: anode mass = I × life × 8760 ÷ (u × capacity) (kg)', r.cp.M, r.cp.I * 10 * 8760 / (r.cp.An[2] * r.cp.An[1]), 1e-12); ok('Cathodic protection: 100 m² at 80 mA/m², 20% breakdown needs 1.6 A', r.cp.I, 1.6, 1e-9);
     ok('Galvanic: stainless in aluminium is 0.4 V apart and too much for 0.25 V', +(Math.abs(r.g.d - 0.4) < 1e-9 && !r.g.ok && /Stainless/.test(r.gname[0]) && /Aluminium/.test(r.gname[1])), 1, 0);
     ok('Thread: M8 6g allowance es = 15 + 11P = 28.75 µm, coating ≤ es/4', r.th.tmax, 28.75 / 4, 1e-12); ok('Thread: 6h leaves no room for a coating', r.h, 0, 0);
-    ok('Plating page draws five figures', r.svgs, 5, 0); ok('Plating ⓘ markers explained', r.miss.length, 0, 0); }
+    ok('Plating page draws six figures', r.svgs, 6, 0); ok('Plating ⓘ markers explained', r.miss.length, 0, 0); }
+  // New mechanical pages: sheet metal, lifting & rigging, GD&T & position, heat treatment; each in its group, presets work, every ⓘ explained
+  { const pages = { sheet: 'gmake', rigging: 'gstruct', gdt: 'gfast', heattreat: 'gmat' }, R = {};
+    for (const [v, g] of Object.entries(pages)) { await tab(v); await p.waitForTimeout(250);
+      R[v] = await p.evaluate(async ([v]) => { const miss = new Set();
+        for (const b of document.querySelectorAll(`#view-${v} .chip:not(.link-chip)`)) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+        document.querySelectorAll(`#view-${v} .ifo`).forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
+        return { miss: [...miss], grp: document.querySelector(`.tabs button[data-view=${v}]`).dataset.sub, figs: document.querySelectorAll(`#view-${v} .cnc-wrap svg`).length, ifo: document.querySelectorAll(`#view-${v} .ifo`).length }; }, [v]);
+      ok(`${v}: sits in its group (${g})`, +(R[v].grp === g), 1, 0); ok(`${v}: ⓘ markers explained`, R[v].miss.length, 0, 0); ok(`${v}: has diagrams with ⓘ markers`, +(R[v].figs >= 2 && R[v].ifo >= 3), 1, 0); }
+    const c = await p.evaluate(() => { const S = window.CMS.sheet, G = window.CMS.rigging, D = window.CMS.gdt, H = window.CMS.heattreat;
+      return { b: S.bendCalc({ mat: 'mild', t: 2, R: 2, A: 90, L1: 40, L2: 30, kmode: 'din', K: 0.4 }), k1: S.kDin(1, 1), k5: S.kDin(10, 1), br: S.brakeCalc({ mat: 'mild', t: 3, L: 150, vmode: 'auto', V: 0, how: 'air' }), bb: S.brakeCalc({ mat: 'mild', t: 3, L: 150, vmode: 'auto', V: 0, how: 'bottom' }),
+        sl: G.slingCalc({ W: 1200, n: 2, beta: 30, hitch: 'straight' }), s4: G.slingCalc({ W: 3500, n: 4, beta: 50, hitch: 'choke' }), s70: G.slingCalc({ W: 1000, n: 2, beta: 65, hitch: 'straight' }), cg: G.cogCalc({ W: 2000, a: 600, b: 1400, h: 1500 }), ey: G.eyeCalc({ W: 500, n: 2, beta: 30, size: 2 }), ey0: G.eyeCalc({ W: 500, n: 2, beta: 0, size: 2 }),
+        tp: D.posCheck({ feat: 'hole', lo: 8.4, hi: 8.6, act: 8.52, tol: 0.2, mod: 'M', dx: 0.09, dy: -0.12 }), tpin: D.posCheck({ feat: 'pin', lo: 5.99, hi: 6.0, act: 5.995, tol: 0.02, mod: 'M', dx: 0, dy: 0 }), tps: D.posCheck({ feat: 'hole', lo: 8.4, hi: 8.6, act: 8.52, tol: 0.2, mod: 'S', dx: 0.09, dy: -0.12 }),
+        st: H.steelCalc({ steel: 'c4140', q: 'oil', sec: 40, temp: 550 }), thick: H.steelCalc({ steel: 'c45', q: 'oil', sec: 60, temp: 550 }), wq: H.steelCalc({ steel: 'c4140', q: 'water', sec: 20, temp: 550 }), al: H.ageCalc({ alloy: 'a6082', at: 170, ah: 9 }), un: H.ageCalc({ alloy: 'a7075', at: 120, ah: 4 }), ov: H.ageCalc({ alloy: 'a6082', at: 200, ah: 24 }) }; });
+    const BA = Math.PI / 2 * (2 + 0.325 * 2);
+    ok('Sheet: DIN 6935 K at R/t = 1 is 0.325, capped at 0.5 for large radii', c.k1 + c.k5, 0.825, 1e-9); ok('Sheet: bend allowance θ(R + Kt) (mm)', c.b.BA, BA, 1e-9);
+    ok('Sheet: flat length = L1 + L2 − (2·OSSB − BA) (mm)', c.b.flat, 70 - (2 * 4 - BA), 1e-9); ok('Sheet: air bending force 1.33·Rm·t²·L/V with V = 8t (N)', c.br.F, 1.33 * 400 * 9 * 150 / 24, 1e-9); ok('Sheet: bottoming about 4 × air bending', c.bb.F / c.br.F, 4, 1e-9);
+    ok('Rigging: 2-leg leg tension W/(2 cos β) (kg)', c.sl.T, 1200 / (2 * Math.cos(Math.PI / 6)), 1e-9); ok('Rigging: 2 legs within 45° mode factor 1.4, WLL each ≥ W/1.4', c.sl.need, 1200 / 1.4, 1e-9);
+    ok('Rigging: 4-leg choke between 45° and 60° is 1.5 × 0.8', c.s4.M, 1.2, 1e-9); ok('Rigging: over 60° from vertical is not allowed', c.s70.M, 0, 0);
+    ok('Rigging: off-centre load, vertical share of the near leg = W·b/(a+b)', c.cg.T1 * Math.cos(c.cg.t1), 1400, 1e-9); ok('Rigging: off-centre legs balance sideways', c.cg.T1 * Math.sin(c.cg.t1) - c.cg.T2 * Math.sin(c.cg.t2), 0, 1e-9);
+    ok('Rigging: M12 pair at an angle allowed 0.7 × 340 kg, straight 2 × 340 kg', c.ey.allow + c.ey0.allow, 0.7 * 340 + 680, 1e-9);
+    ok('GD&T: position = 2√(dx² + dy²)', c.tp.pos, 0.3, 1e-9); ok('GD&T: hole bonus at MMC = actual − smallest size', c.tp.bonus, 0.12, 1e-9); ok('GD&T: hole virtual condition = MMC − tol', c.tp.vc, 8.2, 1e-9);
+    ok('GD&T: pin virtual condition = MMC + tol', c.tpin.vc, 6.02, 1e-9); ok('GD&T: no modifier, no bonus: 0.3 fails a Ø0.2 zone', +(!c.tps.posOk && c.tps.bonus === 0), 1, 0);
+    ok('Heat treatment: 4140 tempered at 550 °C ≈ 36 HRC', c.st.hrc, 36, 1e-9); ok('Heat treatment: soak 1 h per 25 mm (min)', c.st.soak, 96, 1e-9);
+    ok('Heat treatment: 60 mm C45 in oil does not through-harden', +c.thick.core, 1, 0); ok('Heat treatment: water quench of an alloy steel is flagged', +c.wq.crack, 1, 0);
+    ok('Heat treatment: 6082 at 170 °C for 9 h reaches T6 yield', c.al.y, 260, 1e-9); ok('Heat treatment: 7075 for 4 h at 120 °C is under-aged', +(c.un.state === 'under-aged'), 1, 0); ok('Heat treatment: 6082 for 24 h at 200 °C is over-aged', +(c.ov.state === 'over-aged'), 1, 0); }
   // Thermal figures move: flow dots, heat-loss waves and spinning rotors on every heat tab; still drawings in sketches
   { await p.click('.modes [data-mode=heat]'); const cnt = {};
     for (const v of ['cond', 'conv', 'trans', 'hx', 'psy', 'thermo']) { await tab(v); await p.waitForTimeout(250);
@@ -463,7 +504,7 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Thermal: sketches drop the moving dots', still, 0, 0); }
   // App-wide motion: figures on these tabs move; mechanisms get a Run button that swaps the still drawing for the moving one
   { const SEL = ':is(.th-dot, .th-rise, .th-spin, .th-flow, .th-glow, .spin, .fan-spin, animate, animateMotion, animateTransform)', moving = [];
-    for (const [m, views] of [['mechanical', ['gears', 'belts', 'linkage', 'fluid', 'vib', 'pvessel', 'plating', 'cnc']], ['electrical', ['diagrams']], ['radiation', ['light', 'infrared', 'gamma']], ['energy', ['wind', 'hydro', 'solar', 'nuclear', 'store']], ['systems', ['sdia']]]) {
+    for (const [m, views] of [['mechanical', ['gears', 'belts', 'linkage', 'fluid', 'vib', 'pvessel', 'plating', 'cnc', 'sheet', 'rigging', 'gdt', 'heattreat']], ['electrical', ['diagrams']], ['radiation', ['light', 'infrared', 'gamma']], ['energy', ['wind', 'hydro', 'solar', 'nuclear', 'store']], ['systems', ['sdia']]]) {
       await p.click(`.modes [data-mode=${m}]`);
       for (const v of views) { await tab(v); await p.waitForTimeout(250); moving.push([v, await p.evaluate(([v, S]) => document.querySelectorAll(`#view-${v} svg ${S}`).length, [v, SEL])]); } }
     ok('Motion: every animated tab has moving parts in its figures', moving.filter(([, n]) => !n).map(([v]) => v).length, 0, 0);

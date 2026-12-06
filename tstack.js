@@ -134,28 +134,6 @@ function shareSvg(c) {
 }
 
 // ---------- position tolerance for fasteners ----------
-function posCalc(s) {
-  const F = s.F, H = s.H;
-  const floating = H - F, fixed = s.mode === 'fixed' ? H - F - s.T2 : null, T = s.mode === 'fixed' ? fixed : floating, bonus = s.Hmax - H;
-  return { floating, fixed, T, bonus, lmc: T + bonus, proj: s.mode === 'fixed' };
-}
-function posCard() {
-  const st = state('mech.tp', { mode: 'floating', F: 8, H: 9, Hmax: 9.2, T2: 0.2 });
-  const I = { mode: sel(st.mode, [['floating', 'Floating: clearance holes in both parts, bolt and nut'], ['fixed', 'Fixed: one part tapped or has a pressed pin']]), F: num(st.F, { min: 0.1 }), H: num(st.H, { min: 0.1 }), Hmax: num(st.Hmax, { min: 0.1 }), T2: num(st.T2, { min: 0 }) };
-  const ctl = el('div'), out = el('div');
-  function render() {
-    const c = posCalc(st);
-    ctl.replaceChildren(controls(field('Fastener type', I.mode), field('Fastener largest Ø F (mm)', I.F, 'thread major Ø'), field('Clearance hole smallest Ø H (mm)', I.H, 'at maximum material'), field('Clearance hole largest Ø (mm)', I.Hmax, 'at least material'),
-      st.mode === 'fixed' ? field('Position tolerance of the tapped hole (mm)', I.T2) : null));
-    out.replaceChildren(tiles(tile(st.mode === 'fixed' ? 'Position tolerance, clearance hole' : 'Position tolerance, each part', fmt(c.T, 3), 'mm Ø', st.mode === 'fixed' ? 'T1 = H − F − T2' : 'T = H − F'), tile('Bonus at least material', fmt(c.bonus, 3), 'mm', 'hole larger than its smallest size'), tile('Total at least material', fmt(c.lmc, 3), 'mm Ø', 'when the hole is at its largest')),
-      c.T <= 0 ? verdict('No room for position error: use a larger clearance hole or a smaller fastener.', 'bad') : null,
-      c.proj ? note('Fixed fasteners: specify a projected tolerance zone (Ⓟ) on the tapped hole at least as high as the clamped part, or a tilted thread can still clash with the clearance hole.') : null,
-      note('Write it on the drawing as ⌖ Ø T Ⓜ with datum references: the Ⓜ (maximum material) modifier gives the bonus tolerance automatically as the hole grows.'));
-  }
-  bind('mech.tp', st, I, render); render();
-  return card('Fastener position tolerance', 'floating and fixed fastener formulas', ctl, out);
-}
-
 function refCard() {
   return card('Stack-up reference', 'methods, process capability and typical tolerances',
     h4('Methods'),
@@ -167,10 +145,10 @@ function refCard() {
     h4('Good practice'),
     list(['Draw the loop: start at a datum, go round the parts and end at the gap; the shortest loop is the best design.', 'Fewer parts in the loop means a tighter gap for the same tolerances: dimension parts from the faces that touch.', 'Adjust instead of tolerance: shims, slots or a set screw take a stack out of the loop entirely.',
       'RSS assumes independent, centred processes: parts from one batch or one tool are not independent.', 'Include temperature: different expansion of aluminium and steel can use up the whole gap.']),
-    note('RSS and statistical methods as in ASME Y14.5 practice and Fortini, Quality Control and Tolerancing; position formulas from ASME Y14.5 (floating and fixed fastener).'));
+    note('RSS and statistical methods as in ASME Y14.5 practice and Fortini, Quality Control and Tolerancing; position formulas from ASME Y14.5. Floating and fixed fastener position tolerances, and true position with bonus, are on the GD&T & position tab.'));
 }
 
-$('#view-tstack')?.replaceChildren(grid(col(stackCard()), col(posCard(), refCard())));
-window.CMS.tstack = { stackCalc, monteCarlo, posCalc, Phi };
+$('#view-tstack')?.replaceChildren(grid(col(stackCard()), col(refCard())));
+window.CMS.tstack = { stackCalc, monteCarlo, Phi };
 
 })();

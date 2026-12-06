@@ -1,4 +1,4 @@
-// Reference tabs (one per section): look-up tables, formula book, quick conversions, galvanic checker,
+// Reference tabs (one per section): look-up tables, formula book, quick conversions, links to tables kept on topic tabs,
 // code decoders, drawing practice, ply notation, process diagrams and fault-finding guides.
 (() => {
 const { el, sv, fmt, store } = window.CMS;
@@ -70,26 +70,16 @@ function quickCard() {
   return U.card('Quick conversions', 'the ones used most', el('div', { class: 'quick' }, QUICK.map(([a, b]) => el('div', { class: 'qc' }, el('b', { text: a }), el('span', { text: '= ' + b })))));
 }
 
-// ---------- galvanic compatibility ----------
-function galvanicCard(G, def, key) {
-  const st = U.state(key, def), a = U.sel(st.a, G.map((g, i) => [i, g[0]])), b = U.sel(st.b, G.map((g, i) => [i, g[0]])), env = U.sel(st.env, [['0.15', 'Harsh: marine, outdoor, humid'], ['0.25', 'Normal: indoor, uncontrolled'], ['0.5', 'Controlled: dry, indoor']]);
-  const out = el('div'), box = el('div', { class: 'chart-wrap' });
-  function draw() {
-    const A = G[st.a], B = G[st.b], d = Math.abs(A[1] - B[1]), lim = +st.env, anode = A[1] > B[1] ? A : B, cath = anode === A ? B : A;
-    out.replaceChildren(U.tiles(tile('Potential difference', fmt(d, 2), 'V', 'anodic index'), tile('Corrodes (anode)', anode[0].split(/[,(]/)[0].trim(), '', d === 0 ? 'same metal' : 'the more active metal'), tile('Limit for environment', fmt(lim, 2), 'V')),
-      d <= lim ? U.verdict(`${fmt(d, 2)} V ≤ ${fmt(lim, 2)} V: acceptable for this environment.`, 'good') : U.verdict(`${fmt(d, 2)} V > ${fmt(lim, 2)} V: ${anode[0]} will corrode against ${cath[0]}. Isolate them (glass ply, sealant, barrier coat, nylon washers) or change one material.`, 'bad'));
-    const H = 18 * G.length + 30, s = sv('svg', { viewBox: `0 0 600 ${H}`, role: 'img', 'aria-label': 'Galvanic series' }), k = [];
-    k.push(sv('text', { x: 8, y: 14, fill: DIM, 'font-size': 11, text: 'noble (cathodic) ↑' }), sv('text', { x: 8, y: H - 4, fill: DIM, 'font-size': 11, text: 'active (anodic) ↓' }));
-    G.forEach((g, i) => { const y = 26 + i * 18, on = i === +st.a || i === +st.b;
-      k.push(sv('rect', { x: 250, y: y - 10, width: Math.max(2, g[1] / 1.8 * 300), height: 12, rx: 2, fill: on ? 'var(--series-2)' : '#3a3f47' }),
-        sv('text', { x: 244, y, 'text-anchor': 'end', fill: on ? INK : DIM, 'font-size': 11, 'font-weight': on ? 700 : null, text: g[0] }),
-        sv('text', { x: 256 + Math.max(2, g[1] / 1.8 * 300), y, fill: DIM, 'font-size': 10, text: fmt(g[1], 2) + ' V' })); });
-    s.append(...k); box.replaceChildren(s);
-  }
-  U.bind(key, st, { a, b, env }, draw); draw();
-  return U.card('Galvanic compatibility', 'dissimilar metals and carbon fibre', U.controls(field('Material A', a), field('Material B', b), field('Environment', env)), out, box,
-    U.note('Anodic index in volts (MIL-STD-889 style grouping). Carbon fibre acts like a noble metal: in contact with aluminium or steel it drives corrosion of the metal, so add a glass ply or barrier. A small anode against a large cathode is worst. Approximate values for seawater-type electrolytes.'));
+// ---------- links to tables that live on a topic tab (kept in one place, not repeated here) ----------
+function goCard(mode, view, title) {
+  document.querySelector(`.modes [data-mode=${mode}]`)?.click();
+  setTimeout(() => { document.querySelector(`.tabs button[data-view="${view}"]`)?.click();
+    requestAnimationFrame(() => { const c = [...document.querySelectorAll(`#view-${view} .card`)].find(x => x.querySelector('h2')?.textContent === title); if (c) { c.classList.remove('collapsed'); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1200); } }); }, 30);
 }
+function seeCard(title, hint, links, text) {
+  return U.card(title, hint, el('ul', { class: 'list ref-links' }, links.map(([m, v, t, d]) => el('li', { class: 'item search-hit', onclick: () => goCard(m, v, t) }, el('div', {}, el('div', { class: 'name', text: t + ' →' }), d ? el('div', { class: 'meta', text: d }) : null)))), text ? U.note(text) : null);
+}
+const GALV_LINK = ['mechanical', 'plating', 'Galvanic corrosion and finish choice', 'Mechanical › Plating & finishes: the series, area ratio and a finish that bridges two metals'];
 
 // ---------- ISO 2768 lookup ----------
 function iso2768Card(T) {
@@ -455,16 +445,21 @@ Promise.all(['data/reference.json', 'data/formulas.json', 'data/troubleshoot.jso
       tableGroup('Stock sizes', 'sheet gauges, preferred numbers', [short('sheet', 'Sheet gauges'), short('preferred', 'Preferred sizes')], 'stock'), fastenerInstallCard()),
     sec('Drawings, tolerances and finish', drawingCard(), iso2768Card(T), tableGroup('Surface finish', 'Ra, N grades and processes', [t('finish')], 'finish')),
     sec('Materials', tableGroup('Material equivalents', 'EN, BS, AISI, JIS', [short('equiv-steel', 'Steels'), short('equiv-stainless', 'Stainless'), short('equiv-al', 'Aluminium & others'), short('al-tempers', 'Al tempers')], 'equiv'),
-      galvanicCard(R.galvanic, { a: 13, b: 7, env: '0.25' }, 'ref.galvm')));
+      seeCard('Galvanic compatibility', 'dissimilar metals and carbon fibre', [GALV_LINK])));
   page('refe', ff('electrical'),
     sec('Protection and enclosures', tableGroup('Protection devices', 'MCB curves, RCD types, fuses', [t('protection')], 'prot'), tableGroup('Enclosure ratings', 'IP and NEMA', [short('ip', 'IP code'), short('nema', 'NEMA types')], 'encl')),
     sec('Wiring and components', tableGroup('Cable colours', 'UK, EU, US, DC, control', [t('colours')], 'colours'), tableGroup('Component markings', 'capacitor and resistor codes', [t('cap-codes')], 'marks'), decoderCard(), tableGroup('Connector pinouts', 'sensors, Ethernet, serial, USB, mains', [t('pinouts')], 'pins')));
   page('refc', ff('composite'),
     sec('Lay-up notation', plyNotationCard(), U.card('Warp clock', 'ply orientation convention', el('div', { class: 'chart-wrap' }, warpClockSvg()))),
     sec('Process', bondEnvCard(), bagCard(), cureProfileCard()),
-    sec('Materials', galvanicCard(R.galvanic, { a: 0, b: 13, env: '0.15' }, 'ref.galvc')));
+    sec('Materials', seeCard('Galvanic compatibility', 'carbon fibre against metals', [GALV_LINK], 'Carbon fibre acts like a noble metal: against aluminium or steel it drives corrosion of the metal. Add a glass ply or barrier film and wet-install the fasteners.')));
+  // tables that sit beside their calculators; Reference links to them rather than showing them twice
+  const ON_TABS = {
+    refr: [['radiation', 'spectrum', 'Bands of the spectrum', 'Spectrum'], ['radiation', 'light', 'Suggested light levels', 'Light'], ['radiation', 'infrared', 'Emissivity of common surfaces', 'Infrared'],
+      ['radiation', 'uv', 'UV bands', 'UV'], ['radiation', 'gamma', 'Common gamma sources', 'Gamma'], ['radiation', 'radio', 'Common radio bands', 'Radio']],
+    refs: [['systems', 'batt', 'Cell chemistries', 'Batteries'], ['systems', 'fuel', 'Fuels', 'Fuel & engines']] };
   for (const [id, m, mod] of [['refa', 'aero', 'aero'], ['refs', 'systems', 'systems'], ['refn', 'energy', 'energy'], ['reft', 'heat', 'heat'], ['refr', 'radiation', 'radiation']])
-    page(id, ff(m), sec('Tables and typical values', window.CMS[mod]?.refCards() || []));
+    page(id, ff(m), sec('Tables and typical values', window.CMS[mod]?.refCards() || [], ON_TABS[id] ? seeCard('Tables on the topic tabs', 'kept beside the calculators that use them', ON_TABS[id]) : null));
   const units = $('#view-units'); if (units) units.prepend(quickCard());
   window.CMS.reference = { tables: T, formulas: F, trouble: Tr.items };
 }).catch(e => { (window.__errs = window.__errs || []).push('Reference: ' + e.message); });

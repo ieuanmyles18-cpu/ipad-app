@@ -905,5 +905,5 @@ function sysDiagramCard() {
 }
 const textTable = (head, rows) => el('div', { class: 'table-wrap' }, el('table', { class: 'data' }, el('thead', {}, el('tr', {}, head.map(h => el('th', { text: h })))), el('tbody', {}, rows.map(r => el('tr', {}, r.map(c => el('td', { text: String(c) })))))));
 $('#view-sdia')?.replaceChildren(grid(el('div', { class: 'tk-col sy-wide' }, sysDiagramCard())));
-window.CMS.systems = { CHEM, FUELS, ENGINES, packCalc, rowsEditor, refCards: () => [cellTableCard(), fuelTableCard(), engineTableCard(), crrTableCard()] };
+window.CMS.systems = { CHEM, FUELS, ENGINES, packCalc, rowsEditor, refCards: () => [engineTableCard(), crrTableCard()] };
 })();

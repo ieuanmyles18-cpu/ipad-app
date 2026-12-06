@@ -453,6 +453,9 @@ details.tr summary { cursor: pointer; font-weight: 600; font-size: 14px; padding
 .bk-cardnote { margin: 6px 0 10px; padding: 8px 10px; border-left: 3px solid #fbb315; background: rgba(251,179,21,.08); border-radius: 6px; font-size: 13px; white-space: pre-wrap; cursor: pointer; }
 .bk-cardnote.editing { cursor: auto; }
 .bk-cardnote textarea, .bk-body textarea, .bk-body > input[type=text] { width: 100%; box-sizing: border-box; font: inherit; color: var(--text-primary); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin: 4px 0; }
+.bk-ord { display: flex; gap: 6px; flex: none; }
+.bk-ord .chip { min-width: 40px; }
+.bk-ord .chip[disabled] { opacity: 0.35; }
 .bk-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
 .bk-body { margin-top: 10px; }
 .bk-body h4 { margin: 14px 0 6px; }

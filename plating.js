@@ -319,11 +319,21 @@ function galvCalc(s) {
   const forB = fin.filter(g => Math.abs(g[1] - A[1]) <= lim && g !== A).map(g => g[0]), forA = fin.filter(g => Math.abs(g[1] - B[1]) <= lim && g !== B).map(g => g[0]);
   return { A, B, lim, d, an, ca, ratio, ok: d <= lim, bridge, forA, forB };
 }
+// the whole series as bars, with the chosen pair picked out and the allowed band around the anode
+function galvSeriesSvg(st, c) {
+  const n = GALV.length, H = 18 * n + 40, k = [title(16, 18, 'The galvanic series (anodic index)')], X = v => 300 + v / 1.8 * 250;
+  k.push(T(16, 36, 'noble (cathodic) ↑', { a: 'start', s: 10 }), T(16, H - 6, 'active (anodic) ↓', { a: 'start', s: 10 }));
+  const lo = c.an[1] - c.lim; k.push(sv('rect', { x: X(Math.max(0, lo)), y: 26, width: X(c.an[1]) - X(Math.max(0, lo)), height: 18 * n + 2, fill: GREEN, 'fill-opacity': 0.08 }));
+  GALV.forEach((g, i) => { const y = 42 + i * 18, on = i === st.a || i === st.b;
+    k.push(sv('rect', { x: 300, y: y - 10, width: Math.max(2, X(g[1]) - 300), height: 12, rx: 2, fill: on ? (g === c.an ? RED : BLUE) : '#3a3f47' }),
+      T(292, y, g[0].length > 44 ? g[0].slice(0, 42) + '…' : g[0], { a: 'end', s: 10, c: on ? INK : '#9aa4b2', w: on ? 700 : null }), T(X(g[1]) + 6, y, fmt(g[1], 2), { a: 'start', s: 9.5 })); });
+  return mk(600, H, 'Galvanic series with the chosen pair', k);
+}
 function galvCard() {
   const st = state('mech.galvp', Object.assign({ preset: 'ss', env: '0.25' }, GPRE.ss));
   const opts = GALV.map((g, i) => [i, `${g[0]} (${fmt(g[1], 2)} V)`]);
   const I = { a: sel(st.a, opts), b: sel(st.b, opts), ra: num(st.ra, { min: 0.001 }), env: sel(st.env, GENV) };
-  const ctl = el('div'), out = el('div'), fig = figBox();
+  const ctl = el('div'), out = el('div'), fig = figBox(), ser = figBox();
   function render() {
     st.a = +st.a; st.b = +st.b; const c = galvCalc(st), nm = g => g[0].split(/[;(,]/)[0].trim();
     ctl.replaceChildren(controls(field('Metal or finish A', I.a), field('Metal or finish B', I.b), field('Wetted area A ÷ B', I.ra, 'a screw in a sheet is about 0.05'), field('Environment', I.env)));
@@ -331,11 +341,11 @@ function galvCard() {
       c.ok ? verdict(`Compatible for this environment (${fmt(c.d, 2)} V ≤ ${fmt(c.lim, 2)} V).`, 'good') : verdict(`Not compatible: ${fmt(c.d, 2)} V apart. ${nm(c.an)} will corrode${c.ratio > 3 ? ', quickly because the cathode is much larger' : ''}.`, c.ratio > 3 ? 'bad' : 'warn'),
       !c.ok ? note(c.bridge.length ? `A finish within ${fmt(c.lim, 2)} V of both: ${c.bridge.join('; ')}.` : `No single finish is within ${fmt(c.lim, 2)} V of both. Plate B to match A with: ${c.forB.join('; ') || 'none'}. Or plate A to match B with: ${c.forA.join('; ') || 'none'}. Otherwise insulate the joint (sleeves, washers, sealant, primer) and keep water out.`) : null,
       note('Make the fastener the noble (cathodic) part and the big sheet the anode, never the reverse. Paint or seal the cathode too: painting only the anode concentrates the attack at its scratches.'));
-    fig.replaceChildren(galvSvg(st, c));
+    fig.replaceChildren(galvSvg(st, c)); ser.replaceChildren(galvSeriesSvg(st, c));
   }
   bind('mech.galvp', st, I, render); render();
-  return card('Galvanic corrosion and finish choice', 'dissimilar metals, area ratio and a coating that bridges them', presetRow('mech.galvp', st, I, GPRE, render, 'Joint (sets both metals and the area ratio; the environment is chosen below)'), ctl, fig, out,
-    note('Anodic index in volts, MIL-STD-889 style grouping, for seawater-type electrolytes. Allowed difference: 0.15 V harsh, 0.25 V normal, 0.50 V controlled. The anode loses metal at a rate set by the current the cathode can draw, so a large cathode on a small anode is the worst case.'));
+  return card('Galvanic corrosion and finish choice', 'dissimilar metals, area ratio and a coating that bridges them', presetRow('mech.galvp', st, I, GPRE, render, 'Joint (sets both metals and the area ratio; the environment is chosen below)'), ctl, fig, out, ser,
+    note('The green band shows the metals within the allowed difference of the anode. Carbon fibre behaves like a noble metal: against aluminium or steel add a glass ply or barrier film, and wet-install the fasteners. Anodic index in volts, MIL-STD-889 style grouping, for seawater-type electrolytes. Allowed difference: 0.15 V harsh, 0.25 V normal, 0.50 V controlled. The anode loses metal at a rate set by the current the cathode can draw, so a large cathode on a small anode is the worst case.'));
 }
 function galvSvg(st, c) {
   const k = [title(16, 18, `Wet joint: ${c.d === 0 ? 'same potential' : `${c.an[0].split(/[;(,]/)[0].trim()} is the anode`}`)], y = 130, x0 = 40, x1 = 560;
