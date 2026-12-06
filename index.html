@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <script>window.__errs=[];addEventListener("error",function(e){__errs.push(e.message+" ("+String(e.filename||"").split("/").pop()+":"+e.lineno+")")});</script>
-<link rel="stylesheet" href="styles.css?v=72">
+<link rel="stylesheet" href="styles.css?v=73">
 </head>
 <body>
 <header class="topbar">
@@ -21,7 +21,7 @@
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,3 28.4,12 23.6,26.5 8.4,26.5 3.6,12" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="16,9 23,14 20,22 12,22 9,14" fill="currentColor" opacity=".35"/></svg>
     <div>
       <h1>The Engineer Handbook</h1>
-      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v72</span></p>
+      <p class="sub">Supplier data, typical values, not design allowables · <span class="ver">v73</span></p>
     </div>
   </div>
   <div class="navs">
@@ -119,6 +119,7 @@
       <button role="tab" data-view="wind" data-sub="gnsrc" data-mode="energy" aria-selected="false" hidden>Wind</button>
       <button role="tab" data-view="hydro" data-sub="gnsrc" data-mode="energy" aria-selected="false" hidden>Hydro</button>
       <button role="tab" data-view="solar" data-sub="gnsrc" data-mode="energy" aria-selected="false" hidden>Solar</button>
+      <button role="tab" data-view="nuclear" data-sub="gnsrc" data-mode="energy" aria-selected="false" hidden>Nuclear</button>
       <button role="tab" data-view="store" data-mode="energy" aria-selected="false" hidden>Storage &amp; balance</button>
       <button role="tab" data-view="payback" data-mode="energy" aria-selected="false" hidden>Cost &amp; payback</button>
       <button role="tab" data-view="gnref" data-group="gnref" data-mode="energy" aria-selected="false" hidden>Reference</button>
@@ -139,6 +140,11 @@
       <button id="adh-import" class="ghost addcustom" type="button">+ Import a data sheet (PDF or text)</button>
     </aside>
     <div class="stage">
+      <div class="card prio-card">
+        <div class="card-head"><h2>Your priorities</h2><button class="ghost" id="adh-reset">Reset</button></div>
+        <p class="note">Weight each property. The list is ranked by weighted score over the axes each product has data for.</p>
+        <div id="adh-weights" class="weights"></div>
+      </div>
       <div class="card chart-card">
         <div class="card-head">
           <h2>Property pentagon</h2>
@@ -150,11 +156,6 @@
           <span class="dotkey"><i class="dot"></i>data sheet <i class="dot hollow"></i>estimate</span>
         </div>
         <p class="note">Each axis is scaled to the range shown under its name. Further out is always better (faster cure = shorter handling time). Estimates come from the product's own data (for example its hot-strength curve) or from similar adhesives here; tap a point or open the details to see how each was made. With estimates off, a dashed edge to the centre means the data sheet gives no value.</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><h2>Your priorities</h2><button class="ghost" id="adh-reset">Reset</button></div>
-        <p class="note">Weight each property. The list is ranked by weighted score over the axes each product has data for.</p>
-        <div id="adh-weights" class="weights"></div>
       </div>
       <div class="card wide">
         <div class="card-head"><h2>Comparison table</h2></div>
@@ -311,6 +312,7 @@
   <section id="view-wind" class="view tool" data-view="wind" hidden></section>
   <section id="view-hydro" class="view tool" data-view="hydro" hidden></section>
   <section id="view-solar" class="view tool" data-view="solar" hidden></section>
+  <section id="view-nuclear" class="view tool" data-view="nuclear" hidden></section>
   <section id="view-store" class="view tool" data-view="store" hidden></section>
   <section id="view-payback" class="view tool" data-view="payback" hidden></section>
   <section id="view-refn" class="view tool" data-view="refn" hidden></section>
@@ -335,35 +337,36 @@
 
 <dialog id="sheet"><div class="sheet-body"><button class="close" id="sheet-close" aria-label="Close">✕</button><div id="sheet-content"></div></div></dialog>
 <div id="tip" class="tip" role="status" hidden></div>
-<script src="app.js?v=72"></script>
-<script src="kit.js?v=72"></script>
-<script src="info.js?v=72"></script>
-<script src="mech.js?v=72"></script>
-<script src="thermal.js?v=72"></script>
-<script src="electrical.js?v=72"></script>
-<script src="process.js?v=72"></script>
-<script src="cnc.js?v=72"></script>
-<script src="struct.js?v=72"></script>
-<script src="buckling.js?v=72"></script>
-<script src="fshear.js?v=72"></script>
-<script src="cjoint.js?v=72"></script>
-<script src="gears.js?v=72"></script>
-<script src="inserts.js?v=72"></script>
-<script src="weld.js?v=72"></script>
-<script src="btens.js?v=72"></script>
-<script src="fatigue.js?v=72"></script>
-<script src="shapes.js?v=72"></script>
-<script src="aero.js?v=72"></script>
-<script src="systems.js?v=72"></script>
-<script src="energy.js?v=72"></script>
-<script src="radiation.js?v=72"></script>
-<script src="heat.js?v=72"></script>
-<script src="symbols.js?v=72"></script>
-<script src="reference.js?v=72"></script>
-<script src="glossary.js?v=72"></script>
-<script src="shell.js?v=72"></script>
-<script src="book.js?v=72"></script>
-<script src="sketch.js?v=72"></script>
-<script src="tds.js?v=72"></script>
+<script src="app.js?v=73"></script>
+<script src="kit.js?v=73"></script>
+<script src="info.js?v=73"></script>
+<script src="mech.js?v=73"></script>
+<script src="thermal.js?v=73"></script>
+<script src="electrical.js?v=73"></script>
+<script src="process.js?v=73"></script>
+<script src="cnc.js?v=73"></script>
+<script src="struct.js?v=73"></script>
+<script src="buckling.js?v=73"></script>
+<script src="fshear.js?v=73"></script>
+<script src="cjoint.js?v=73"></script>
+<script src="gears.js?v=73"></script>
+<script src="nuclear.js?v=73"></script>
+<script src="inserts.js?v=73"></script>
+<script src="weld.js?v=73"></script>
+<script src="btens.js?v=73"></script>
+<script src="fatigue.js?v=73"></script>
+<script src="shapes.js?v=73"></script>
+<script src="aero.js?v=73"></script>
+<script src="systems.js?v=73"></script>
+<script src="energy.js?v=73"></script>
+<script src="radiation.js?v=73"></script>
+<script src="heat.js?v=73"></script>
+<script src="symbols.js?v=73"></script>
+<script src="reference.js?v=73"></script>
+<script src="glossary.js?v=73"></script>
+<script src="shell.js?v=73"></script>
+<script src="book.js?v=73"></script>
+<script src="sketch.js?v=73"></script>
+<script src="tds.js?v=73"></script>
 </body>
 </html>

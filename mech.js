@@ -49,16 +49,16 @@ function compare(root, cfg) {
     el('aside', { class: 'side card' }, ui.search, ui.chips,
       el('div', { class: 'list-head' }, ui.count, el('span', { class: 'hint', text: 'Tap to compare (max 3)' })), ui.list),
     el('div', { class: 'stage' },
+      el('div', { class: 'card prio-card' },
+        el('div', { class: 'card-head' }, el('h2', { text: 'Your priorities' }),
+          el('button', { class: 'ghost', text: 'Reset', onclick: () => { cfg.axes.forEach(a => { S.w[a.key] = 2; }); store.set(cfg.key + '.w', S.w); renderWeights(); renderList(); } })),
+        el('p', { class: 'note', text: 'Weight each property. The list is ranked by the weighted score.' }), ui.weights),
       el('div', { class: 'card chart-card' },
         el('div', { class: 'card-head' }, el('h2', { text: cfg.title }), ui.legend),
         el('div', { class: 'chart-wrap' }, ui.svg),
         hasEst ? el('div', { class: 'chart-foot' }, el('label', { class: 'toggle' }, ui.estBox, ' Fill gaps with estimates'),
           el('span', { class: 'dotkey' }, el('i', { class: 'dot' }), 'standard / data ', el('i', { class: 'dot hollow' }), 'estimate')) : null,
         el('p', { class: 'note', text: cfg.chartNote })),
-      el('div', { class: 'card' },
-        el('div', { class: 'card-head' }, el('h2', { text: 'Your priorities' }),
-          el('button', { class: 'ghost', text: 'Reset', onclick: () => { cfg.axes.forEach(a => { S.w[a.key] = 2; }); store.set(cfg.key + '.w', S.w); renderWeights(); renderList(); } })),
-        el('p', { class: 'note', text: 'Weight each property. The list is ranked by the weighted score.' }), ui.weights),
       el('div', { class: 'card wide' }, el('div', { class: 'card-head' }, el('h2', { text: 'Comparison table' })), el('div', { class: 'table-wrap' }, ui.table)),
       ui.extra));
 
@@ -138,10 +138,10 @@ function compare(root, cfg) {
   }
   function renderWeights() {
     ui.weights.replaceChildren(...cfg.axes.map(ax => {
-      const out = el('output', { text: S.w[ax.key] });
+      const wTxt = v => v <= 0 ? 'off' : (+v).toFixed(1), out = el('output', { text: wTxt(S.w[ax.key]) });
       return el('div', { class: 'weight' }, el('span', { text: ax.label }),
-        el('input', { type: 'range', min: 0, max: 3, step: 1, value: S.w[ax.key], 'aria-label': `${ax.label} weight`,
-          oninput: e => { S.w[ax.key] = +e.target.value; out.textContent = e.target.value; store.set(cfg.key + '.w', S.w); renderList(); } }), out);
+        el('input', { type: 'range', min: 0, max: 3, step: 0.05, value: S.w[ax.key], 'aria-label': `${ax.label} weight`,
+          oninput: e => { S.w[ax.key] = +e.target.value; out.textContent = wTxt(+e.target.value); store.set(cfg.key + '.w', S.w); renderList(); } }), out);
     }));
   }
   function renderTable() {

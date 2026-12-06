@@ -14,9 +14,9 @@ LAYOUT = {
  'heat': [('ghtr', 'Heat transfer', 'Transfer', ['cond', 'conv', 'trans']), ('ghex', 'Exchangers & cooling', 'Exchangers', ['hx', 'psy']), 'thermo', ('ghref', 'Reference', 'Ref', ['reft', 'glt'])],
  'aero': ['shapes', 'atmos', 'thrust', 'perf', ('garef', 'Reference', 'Ref', ['refa', 'gla'])],
  'systems': [('gypow', 'Power & propulsion', 'Power', ['batt', 'motors', 'fuel', 'hybrid']), ('gyel', 'Electrical', 'Electrical', ['ebudget', 'sdia']), ('gymass', 'Mass & mission', 'Mass', ['mass', 'mission']), ('gyref', 'Reference', 'Ref', ['refs', 'gls'])],
- 'energy': [('gnsrc', 'Sources', 'Sources', ['wind', 'hydro', 'solar']), 'store', 'payback', ('gnref', 'Reference', 'Ref', ['refn', 'gln'])],
+ 'energy': [('gnsrc', 'Sources', 'Sources', ['wind', 'hydro', 'solar', 'nuclear']), 'store', 'payback', ('gnref', 'Reference', 'Ref', ['refn', 'gln'])],
 }
-RENAME = {'gears': 'Gears', 'fasteners': 'Choosing fasteners', 'toolkit': 'Threads, fits & torque', 'struct': 'Beams & bonded joints', 'cnc': 'CNC machining'}
+RENAME = {'gears': 'Gears', 'nuclear': 'Nuclear', 'fasteners': 'Choosing fasteners', 'toolkit': 'Threads, fits & torque', 'struct': 'Beams & bonded joints', 'cnc': 'CNC machining'}
 ORDER = ['composite', 'mechanical', 'electrical', 'radiation', 'heat', 'aero', 'systems', 'energy']
 s = open('index.html').read()
 nav = re.search(r'(    <nav class="tabs" role="tablist">\n)(.*?)(    </nav>)', s, re.S)

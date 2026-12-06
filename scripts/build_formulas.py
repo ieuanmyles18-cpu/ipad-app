@@ -357,6 +357,16 @@ mechanical | Gears & drives | Planetary ratio (ring held) | i = 1 + zr / zs | su
 mechanical | Gears & drives | Planetary assembly | zp = (zr − zs)/2; (zs + zr)/n whole number | n planets equally spaced |
 mechanical | Gears & drives | Worm efficiency | η = tan γ / tan(γ + φ) | γ lead angle, φ = atan(μ / cos αn) | self-locking when γ ≤ φ
 mechanical | Gears & drives | Worm lead angle | tan γ = z1·m / d1 | z1 starts, d1 worm pitch Ø |
+energy | Nuclear | Electric output | Pe = Pt·η | Pt thermal power (MWt), η plant efficiency | water reactors η ≈ 0.33
+energy | Nuclear | Energy per fission | ≈ 200 MeV; 1 g fissioned ≈ 0.95 MWd | | 82 TJ per kg of U-235
+energy | Nuclear | Fuel used per year | m = Pt·365·CF / burnup | burnup in MWd per tonne of heavy metal, CF capacity factor |
+energy | Nuclear | Enrichment feed | F = P·(xp − xt) / (xf − xt) | P product, x assays (U-235 fraction) | natural feed xf = 0.711%
+energy | Nuclear | Separative work | SWU = P·V(xp) + W·V(xt) − F·V(xf) | V(x) = (2x − 1)·ln(x/(1 − x)), W = F − P tails |
+energy | Nuclear | Decay heat (Way–Wigner) | P/P₀ = 0.0622·[t^−0.2 − (t + T)^−0.2] | t seconds after shutdown, T seconds at power | ±30%, 10 s to 100 days
+energy | Nuclear | Reactivity | ρ = (k − 1) / k | k multiplication factor | 1 pcm = 10⁻⁵; 1 $ = β
+energy | Nuclear | Reactor period | τ ≈ (β − ρ) / (λ·ρ) | β delayed fraction (U-235 ≈ 0.0065), λ ≈ 0.08 /s | for 0 < ρ < β
+energy | Nuclear | Prompt jump | P₁/P₀ = β / (β − ρ) | |
+energy | Nuclear | Start-up rate | SUR = 26.06 / τ decades per minute | τ period (s) |
 '''
 F = []
 for ln in SRC.strip().splitlines():

@@ -776,3 +776,7 @@ input.bad { border-color: #d65a5a !important; box-shadow: 0 0 0 2px rgba(214,90,
 .cnc-h { margin: 12px 0 2px; font-size: 13px; color: var(--text-secondary); font-weight: 600; }
 .card > .chips + .tk-controls, .card > .chips + .chips { margin-top: 10px; }
 .sy-wide { grid-column: 1 / -1; max-width: 980px; }
+/* "Your priorities" comes first: top of the page in one column, top right beside the chart when there is room */
+@media (min-width: 1101px) { .stage > .prio-card { grid-column: 2; grid-row: 1; } .stage > .chart-card { grid-column: 1; grid-row: 1; } }
+@media (max-width: 900px) { .view:has(> .stage > .prio-card) > .stage { display: contents; } .view > .stage > .prio-card { order: -1; } }
+.prio-card .weight { grid-template-columns: minmax(64px, 110px) minmax(80px, 1fr) 30px; gap: 8px; }

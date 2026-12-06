@@ -476,7 +476,7 @@ function costCard() {
 function compareCard() {
   return card('Typical figures by source', 'for a first comparison', table(['Source', 'Capacity factor', 'Life (yr)', 'Typical scale'], [
     ['Solar PV (UK)', '9–11%', '25–35', '3 kW roof to 100 MW+'], ['Solar PV (sunny regions)', '18–25%', '25–35', ''], ['Onshore wind', '25–35%', '20–25', '1 kW to 6 MW per turbine'], ['Offshore wind', '40–50%', '25', '8–15 MW per turbine'],
-    ['Small wind (urban)', '5–15%', '15–20', ''], ['Run-of-river hydro', '35–60%', '40–80', '1 kW to 50 MW'], ['Storage hydro / dam', '30–50%', '80+', 'to GW'], ['Battery (LFP)', 'n/a', '10–15', 'kWh to GWh']]),
+    ['Small wind (urban)', '5–15%', '15–20', ''], ['Run-of-river hydro', '35–60%', '40–80', '1 kW to 50 MW'], ['Storage hydro / dam', '30–50%', '80+', 'to GW'], ['Nuclear (large)', '80–93%', '60–80', '1–1.6 GW per reactor'], ['Nuclear (small modular)', '90–95%', '60', '50–300 MW'], ['Battery (LFP)', 'n/a', '10–15', 'kWh to GWh']]),
     note('Ranges from published industry statistics; individual sites vary widely.'));
 }
 

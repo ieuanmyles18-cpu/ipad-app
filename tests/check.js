@@ -98,7 +98,7 @@ const ROOT = path.resolve(__dirname, '..');
       const a = window.CMS.tds.analyse(L, '', 'adh'); return { ls: a.pick.lapShear_MPa?.v, tg: a.pick.tg_C?.v, wl: a.pick.workLife_min?.v, mix: a.info.mix.v }; });
     ok('TDS paste: lap shear 3,000 psi → MPa', r.ls, 20.68, 2e-3); ok('TDS paste: Tg (°C)', r.tg, 68, 0); ok('TDS paste: pot life (min)', r.wl, 45, 0); ok('TDS paste: mix ratio A', r.mix?.[0], 2, 0); }
   // Typing must never move the focused box (iPad hides the keyboard when it does): cards that redraw their own fields
-  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)'], ['mechanical', 'buck', 'Length L (mm)'], ['mechanical', 'fshear', 'Load on the joint (kN)'], ['mechanical', 'fatigue', 'Maximum nominal stress (MPa)'], ['mechanical', 'shaft', 'Bending moment M (N·m)'], ['mechanical', 'weld', 'Design load F (kN)'], ['mechanical', 'btens', 'Axial working load FA per bolt (kN)'], ['mechanical', 'insert', 'Engaged length Le (mm)'], ['composite', 'cjoint', 'Laminate thickness t (mm)'], ['mechanical', 'gears', 'Face width b (mm)']]) {
+  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)'], ['mechanical', 'buck', 'Length L (mm)'], ['mechanical', 'fshear', 'Load on the joint (kN)'], ['mechanical', 'fatigue', 'Maximum nominal stress (MPa)'], ['mechanical', 'shaft', 'Bending moment M (N·m)'], ['mechanical', 'weld', 'Design load F (kN)'], ['mechanical', 'btens', 'Axial working load FA per bolt (kN)'], ['mechanical', 'insert', 'Engaged length Le (mm)'], ['composite', 'cjoint', 'Laminate thickness t (mm)'], ['mechanical', 'gears', 'Face width b (mm)'], ['energy', 'nuclear', 'Thermal power (MWt)']]) {
     await p.click(`.modes [data-mode=${m}]`); await tab(v); await p.waitForTimeout(150);
     const box = p.locator(`#view-${v} label.field`, { hasText: lab }).first().locator('input'); await box.focus(); await p.keyboard.press('End'); await p.keyboard.press('1'); await p.keyboard.press('Backspace');
     ok(`Keeps focus while typing: ${lab}`, +(await box.evaluate(i => document.activeElement === i)), 1, 0);
@@ -269,6 +269,21 @@ const ROOT = path.resolve(__dirname, '..');
     const g = Math.atan(2.5 / 25), ph = Math.atan(0.05 / Math.cos(a20));
     ok('Worm: efficiency tan γ / tan(γ + φ)', r.w.eta, Math.tan(g) / Math.tan(g + ph), 1e-12); ok('Worm: not self-locking at γ 5.7°, μ 0.05', +r.w.lock, 0, 0);
     ok('Gear ⓘ markers explained', r.miss.length, 0, 0); }
+  // Nuclear: plant output and fuel, enrichment balance and SWU, decay heat, kinetics; under Energy › Sources; every ⓘ explained
+  { await p.click('.modes [data-mode=energy]'); await tab('nuclear'); await p.waitForTimeout(200);
+    const r = await p.evaluate(async () => { const N = window.CMS.nuclear, miss = new Set();
+      for (const b of document.querySelectorAll('#view-nuclear .chip')) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+      document.querySelectorAll('#view-nuclear .ifo').forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
+      return { miss: [...miss], grp: document.querySelector('.tabs button[data-view=nuclear]').dataset.sub, pc: N.plantCalc({ Pt: 3000, eta: 33, cf: 90, bu: 50, enr: 4.5, tails: 0.25 }),
+        e: N.enrichCalc(1, 4.5, 0.25), d: N.decay(3600, 365 * 86400), k: N.kinCalc({ rho: 100, beta: 650, l: 20, lam: 0.08 }), kp: N.kinCalc({ rho: 700, beta: 650, l: 20, lam: 0.08 }), v: N.Vf(0.045) }; });
+    const V = x => (2 * x - 1) * Math.log(x / (1 - x)), F = (0.045 - 0.0025) / (0.00711 - 0.0025);
+    ok('Nuclear sits under Energy › Sources', +(r.grp === 'gnsrc'), 1, 0);
+    ok('Nuclear: electric = thermal × efficiency (MWe)', r.pc.Pe, 990, 1e-9); ok('Nuclear: fuel per year = MWd ÷ burnup (t)', r.pc.fuel, 3000 * 365 * 0.9 / 50000, 1e-12);
+    ok('Nuclear: fissioned mass at 0.95 MWd/g (kg)', r.pc.fiss, 3000 * 365 * 0.9 / 0.95 / 1000, 1e-9);
+    ok('Enrichment: feed per kg 4.5% at 0.25% tails', r.e.F, F, 1e-12); ok('Enrichment: SWU per kg', r.e.swu, V(0.045) + (F - 1) * V(0.0025) - F * V(0.00711), 1e-12); ok('Enrichment: SWU per kg ≈ 6.9', r.e.swu, 6.9, 0.1);
+    ok('Decay heat 1 h after a year at power (Way–Wigner)', r.d, 0.0622 * (3600 ** -0.2 - (3600 + 365 * 86400) ** -0.2), 1e-15); ok('Decay heat 1 h ≈ 1%', r.d * 100, 1.0, 0.1);
+    ok('Kinetics: 100 pcm period (β − ρ)/(λρ) + l/ρ (s)', r.k.tau, 550e-5 / (0.08 * 100e-5) + 20e-6 / 100e-5, 1e-9); ok('Kinetics: prompt jump β/(β − ρ)', r.k.jump, 650 / 550, 1e-12); ok('Kinetics: 700 pcm is prompt critical', +r.kp.prompt, 1, 0);
+    ok('Nuclear ⓘ markers explained', r.miss.length, 0, 0); }
   // Figures: the Sketch and enlarge buttons sit in their own strip above the figure; enlarge opens and closes; ⓘ pop-up never covers its marker
   { await p.click('.modes [data-mode=heat]'); await tab('hx'); await p.waitForTimeout(250);
     const r = await p.evaluate(() => { const w = document.querySelector('#view-hx .chart-wrap.has-sk'), s = w.querySelector('svg').getBoundingClientRect(), b = [...w.querySelectorAll('.sk-copy, .sk-zoom')].map(x => x.getBoundingClientRect());
