@@ -95,18 +95,23 @@ function wallCalc(s) {
   return { L, R, Rt, Q, temps, U: 1 / (Rt * s.A) };
 }
 function wallCard() {
-  const st = state('heat.wall', Object.assign({ preset: 'house' }, WALLS.house));
+  const st = state('heat.wall', Object.assign({ preset: 'house', Tt: 50, chart: 'q' }, WALLS.house)); if (st.Tt == null) st.Tt = 50; if (!st.chart) st.chart = 'q';
   const MO = [['none', '—'], ...MAT_OPTS];
   const I = { geo: sel(st.geo, [['flat', 'Flat wall or panel'], ['pipe', 'Pipe (layers outside)']]), m1: sel(st.m1, MO), t1: num(st.t1, { min: 0 }), m2: sel(st.m2, MO), t2: num(st.t2, { min: 0 }), m3: sel(st.m3, MO), t3: num(st.t3, { min: 0 }), m4: sel(st.m4, MO), t4: num(st.t4, { min: 0 }),
-    Ti: num(st.Ti), To: num(st.To), hi: num(st.hi, { min: 0.1 }), ho: num(st.ho, { min: 0.1 }), A: num(st.A, { min: 0.001 }), d: num(st.d, { min: 1 }) };
-  const out = el('div'), fig = figBox(), ch = chartBox(), ctl = el('div');
+    Ti: num(st.Ti), To: num(st.To), hi: num(st.hi, { min: 0.1 }), ho: num(st.ho, { min: 0.1 }), A: num(st.A, { min: 0.001 }), d: num(st.d, { min: 1 }), Tt: num(st.Tt) };
+  const out = el('div'), fig = figBox(), ch = chartBox(), ctl = el('div'), chs = el('div');
   function render() {
-    const pipe = st.geo === 'pipe', c = wallCalc(st), ts = c.temps, Tsurf = ts[ts.length - 2], flux = pipe ? c.Q / st.A : c.Q / st.A;
+    const pipe = st.geo === 'pipe', c = wallCalc(st), ts = c.temps, Tsurf = ts[ts.length - 2], flux = pipe ? c.Q / st.A : c.Q / st.A, hot = st.Ti > st.To;
+    // the best insulating layer: its thickness is what the chart varies and what the touch-safe target solves for
+    const used = [1, 2, 3, 4].filter(i => st['m' + i] !== 'none' && MATS[st['m' + i]] && +st['t' + i] > 0), li = c.L.length ? c.L.reduce((b, [m], i) => MATS[m][1] < MATS[c.L[b][0]][1] ? i : b, 0) : -1, key = li >= 0 ? 't' + used[li] : null;
+    const surfAt = t => { const r = wallCalc({ ...st, [key]: t }).temps; return r[r.length - 2]; };
+    const canT = hot && key && st.Tt > st.To && st.Tt < st.Ti, lo = canT ? surfAt(0) : 0, need = canT && lo > st.Tt && surfAt(1000) < st.Tt ? bisect(t => surfAt(t) - st.Tt, 0, 1000) : canT && lo <= st.Tt ? 0 : NaN;
     ctl.replaceChildren(controls(field('Shape', I.geo), field('Layer 1 (inside)', I.m1), field('Thickness 1 (mm)', I.t1), field('Layer 2', I.m2), field('Thickness 2 (mm)', I.t2), field('Layer 3', I.m3), field('Thickness 3 (mm)', I.t3), field('Layer 4 (outside)', I.m4), field('Thickness 4 (mm)', I.t4),
-      field('Inside temperature (°C)', I.Ti), field('Outside temperature (°C)', I.To), field('Inside film h (W/m²K)', I.hi, 'still air 8, liquid 500–5000'), field('Outside film h (W/m²K)', I.ho, 'indoors 8–10, outdoors 25'), field(pipe ? 'Pipe length (m)' : 'Area (m²)', I.A), pipe ? field('Pipe bore (mm)', I.d) : null));
+      field('Inside temperature (°C)', I.Ti), field('Outside temperature (°C)', I.To), field('Inside film h (W/m²K)', I.hi, 'still air 8, liquid 500–5000'), field('Outside film h (W/m²K)', I.ho, 'indoors 8–10, outdoors 25'), field(pipe ? 'Pipe length (m)' : 'Area (m²)', I.A), pipe ? field('Pipe bore (mm)', I.d) : null, hot ? field('Touch-safe surface target (°C)', I.Tt, 'about 48–55 for brief touch on metal') : null));
     out.replaceChildren(tiles(tile('Heat flow', ...kW(c.Q), pipe ? `${fmt(c.Q / st.A, 1)} W per metre` : `${fmt(flux, 1)} W/m²`), tile(pipe ? 'Loss per metre per K' : 'U-value', fmt(c.U, pipe ? 3 : 3), pipe ? 'W/(m·K)' : 'W/(m²·K)', `R total ${fmt(pipe ? c.Rt * st.A : c.Rt * st.A, 3)} ${pipe ? 'm·K/W' : 'm²·K/W'}`), tile('Outer surface', fT(Tsurf), '', `inner surface ${fT(ts[1])}`),
-      tile('Energy per day', fmt(Math.abs(c.Q) * 24 / 1000, 2), 'kWh', 'if it runs all day')),
-      Tsurf > 60 ? verdict(`Outer surface ${fT(Tsurf)}: a burn risk on contact. Add insulation or a guard.`, 'warn') : null, Tsurf < st.To - 1 && st.To > 15 ? note('The outer surface is colder than the air: check the dew point on the Air, steam & cooling tab for condensation.') : null);
+      tile('Energy per day', fmt(Math.abs(c.Q) * 24 / 1000, 2), 'kWh', 'if it runs all day'),
+      canT ? tile(`${MATS[c.L[li][0]][0].split(' (')[0]} for ${fmt(st.Tt, 0)} °C`, isNaN(need) ? '—' : fmt(need, need < 10 ? 1 : 0), 'mm', isNaN(need) ? 'not reachable with this layer' : need === 0 ? 'already below the target' : `you have ${fmt(+st[key], 0)} mm`) : null),
+      canT && !isNaN(need) && need > +st[key] + 0.05 ? verdict(`Outer surface ${fT(Tsurf)} is above the ${fmt(st.Tt, 0)} °C touch target: make the ${MATS[c.L[li][0]][0].toLowerCase()} ${fmt(need, need < 10 ? 1 : 0)} mm thick, or fit a guard.`, Tsurf > 60 ? 'bad' : 'warn') : Tsurf > 60 ? verdict(`Outer surface ${fT(Tsurf)}: a burn risk on contact. Add insulation or a guard.`, 'warn') : null, Tsurf < st.To - 1 && st.To > 15 ? note('The outer surface is colder than the air: check the dew point on the Air, steam & cooling tab for condensation.') : null);
     // diagram: layers to scale (minimum width) coloured by temperature, the profile, heat crossing (slow where the resistance is high) and leaving the far face
     const k = [title(16, 18, `Temperature through the ${pipe ? 'pipe wall and lagging' : 'wall'}`)], x0 = 70, x1 = 530, fw = 46, tot = c.L.reduce((a, [, t]) => a + t, 0) || 1;
     const avail = x1 - x0 - 2 * fw, ws = c.L.map(([, t]) => Math.max(16, t / tot * avail)), sc = avail / ws.reduce((a, b) => a + b, 0), xs = [x0, x0 + fw];
@@ -135,49 +140,36 @@ function wallCard() {
     const iy = Y(ts[1]) < 120 ? 150 : 74; k.push(ii(x0 + fw / 2, iy, 'filmcoef'), ii(xs[1] + 12, iy, 'conduction'), ii(x1 - fw / 2, 74, 'uvalue'));
     if (!still()) k.push(T(300, 238, 'dots carry the heat across: they slow down in the layers that resist it most', { s: 9.5 }));
     fig.replaceChildren(mk(600, still() ? 230 : 244, 'Layers and temperature profile', k));
-    // heat flow against thickness of the best insulating layer
-    const li = c.L.length ? c.L.reduce((b, [m], i) => MATS[m][1] < MATS[c.L[b][0]][1] ? i : b, 0) : -1;
-    if (li >= 0) { const key = 't' + ([1, 2, 3, 4].filter(i => st['m' + i] !== 'none' && +st['t' + i] > 0)[li]), t0 = +st[key], tm = Math.max(10, t0 * 3), xsx = Array.from({ length: 40 }, (_, i) => tm * i / 39);
-      lineChart(ch.svg, [{ label: 'Heat flow', pts: xsx.map(t => [t, Math.abs(wallCalc({ ...st, [key]: t }).Q)]) }], { xlab: `${MATS[c.L[li][0]][0]} thickness (mm)`, ylab: st.Ti >= st.To ? 'Heat loss (W)' : 'Heat gain (W)', unit: 'W', ylo: 0, H: 190, points: [{ x: t0, y: Math.abs(c.Q), label: 'you' }] }); }
+    // heat flow, or the outer surface temperature, against thickness of the best insulating layer
+    chs.replaceChildren(chips(st, 'chart', [['q', 'Heat flow'], ['ts', 'Outer surface temperature']], () => { store.set('heat.wall', st); render(); }));
+    if (key) { const t0 = +st[key], tm = Math.max(10, t0 * 3, isNaN(need) ? 0 : need * 1.6), xsx = Array.from({ length: 40 }, (_, i) => tm * i / 39), lab = `${MATS[c.L[li][0]][0]} thickness (mm)`;
+      if (st.chart === 'ts') lineChart(ch.svg, [{ label: 'Outer surface', pts: xsx.map(t => [t, surfAt(t)]) }], { xlab: lab, ylab: 'Outer surface (°C)', unit: '°C', H: 190, hlines: hot ? [{ y: st.Tt, label: 'touch target', color: AMBER }] : [], points: [{ x: t0, y: Tsurf, label: 'you' }].concat(canT && need > 0 ? [{ x: need, y: st.Tt, label: 'needed' }] : []) });
+      else lineChart(ch.svg, [{ label: 'Heat flow', pts: xsx.map(t => [t, Math.abs(wallCalc({ ...st, [key]: t }).Q)]) }], { xlab: lab, ylab: st.Ti >= st.To ? 'Heat loss (W)' : 'Heat gain (W)', unit: 'W', ylo: 0, H: 190, points: [{ x: t0, y: Math.abs(c.Q), label: 'you' }] }); }
   }
   bind('heat.wall', st, I, render); render();
-  return card('Heat through walls, panels and pipes', 'layers, U-value, surface temperatures', presetRow('heat.wall', st, I, WALLS, render), ctl, fig, out, h4('Heat flow against insulation thickness'), ch.node,
-    note('Each layer and each surface film is a thermal resistance in series: R = t / k for a flat layer, ln(r₂/r₁) / (2πk) per metre for a pipe layer, 1 / h for a film. The first few millimetres of insulation do the most good.'),
+  return card('Heat through walls, panels and pipes', 'layers, U-value, surface temperatures', presetRow('heat.wall', st, I, WALLS, render), ctl, fig, out, h4('Against insulation thickness'), chs, ch.node,
+    note('Each layer and each surface film is a thermal resistance in series: R = t / k for a flat layer, ln(r₂/r₁) / (2πk) per metre for a pipe layer, 1 / h for a film. The first few millimetres of insulation do the most good. For a hot surface, set a touch-safe target to get the thickness that reaches it.'),
     related(['composite', 'process', 'Heater blanket'], ['electrical', 'heaters', 'Heating elements']));
 }
-function touchCard() {
-  const st = state('heat.touch', { geo: 'pipe', Th: 180, Ta: 20, mat: 'mwool', Ts: 50, ho: 10, D: 60 });
-  const I = { geo: sel(st.geo, [['pipe', 'Pipe'], ['flat', 'Flat surface']]), Th: num(st.Th), Ta: num(st.Ta), mat: sel(st.mat, MAT_OPTS.filter(([k]) => MATS[k][1] < 0.3)), Ts: num(st.Ts), ho: num(st.ho, { min: 1 }), D: num(st.D, { min: 5 }) };
-  const out = el('div'), fig = figBox(), ch = chartBox();
-  const surf = (t, s) => { const k = MATS[s.mat][1]; if (s.geo === 'flat') { const R = t / 1000 / k + 1 / s.ho; return { Ts: s.Ta + (s.Th - s.Ta) / R / s.ho, q: (s.Th - s.Ta) / R }; } const r1 = s.D / 2000, r2 = r1 + t / 1000, R = Math.log(r2 / r1) / (2 * Math.PI * k) + 1 / (s.ho * 2 * Math.PI * r2), q = (s.Th - s.Ta) / R; return { Ts: s.Ta + q / (s.ho * 2 * Math.PI * r2), q }; };
-  function render() {
-    const ok = st.Ts > st.Ta && st.Ts < st.Th, t = ok ? bisect(x => surf(x, st).Ts - st.Ts, 0, 1000) : NaN, bare = surf(0, st), ins = ok ? surf(t, st) : bare, un = st.geo === 'flat' ? 'W/m²' : 'W/m';
-    out.replaceChildren(tiles(tile('Insulation needed', ok ? fmt(t, t < 10 ? 1 : 0) : '—', 'mm', `${MATS[st.mat][0]} for ${st.Ts} °C outside`), tile('Bare surface loses', fmt(bare.q, 0), un, `at ${st.Th} °C`), tile('Insulated loses', fmt(ins.q, 0), un, ok ? `saves ${fmt((1 - ins.q / bare.q) * 100, 0)}%` : '')),
-      !ok ? verdict('The target surface temperature must lie between the air and the hot surface.', 'warn') : t > 200 ? verdict('That needs a very thick layer: use a better insulant, a guard cage or a lower surface target.', 'warn') : null);
-    const k = [title(16, 18, st.geo === 'pipe' ? 'Lagged pipe, cross-section' : 'Insulated hot surface')], cx = 140, cy = 122, tt = ok ? t : 0, f = (st.Ts - st.Ta) / ((st.Th - st.Ta) || 1), q = lim(ins.q / (bare.q || 1), 0, 1);
-    if (st.geo === 'pipe') { const r1 = 30, rf = 24, r2 = r1 + lim(tt / (st.D / 2) * r1, 6, 58), gi = 'tp' + (++gid);
-      k.push(sv('defs', {}, sv('radialGradient', { id: gi, cx, cy, r: r2, gradientUnits: 'userSpaceOnUse' }, sv('stop', { offset: `${r1 / r2 * 100}%`, 'stop-color': tcol(0.97) }), sv('stop', { offset: '100%', 'stop-color': tcol(f) }))));
-      k.push(...glow('circle', { cx, cy, r: r2 + 4 }, tcol(f), { blur: 7, op: 0.35 }), sv('circle', { cx, cy, r: r2, fill: `url(#${gi})`, 'fill-opacity': 0.85 }));
-      for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 + 0.2, p = rr => `${(cx + rr * Math.cos(a)).toFixed(1)} ${(cy + rr * Math.sin(a)).toFixed(1)}`, m = (r1 + r2) / 2; if (r2 - r1 > 12) k.push(sv('path', { d: `M${p(r1 + 3)} Q${(cx + m * Math.cos(a + 0.12)).toFixed(1)} ${(cy + m * Math.sin(a + 0.12)).toFixed(1)} ${p(r2 - 3)}`, fill: 'none', stroke: '#0d0f12', 'stroke-opacity': 0.18 })); }
-      k.push(sv('circle', { cx, cy, r: r2, fill: 'none', stroke: '#c9d2de', 'stroke-width': 1.6 }), sv('circle', { cx, cy, r: r1, fill: '#7f8b99', stroke: STEEL }), sv('circle', { cx, cy, r: rf, fill: tcol(1) }), ...glow('circle', { cx, cy, r: rf - 3 }, '#ffd08a', { blur: 4, op: 0.5 }));
-      k.push(...dots(`M${cx - 12} ${cy} A12 12 0 1 1 ${cx + 12} ${cy} A12 12 0 1 1 ${cx - 12} ${cy}`, { n: 3, dur: 2.4, r: 1.8, c: '#fff4d6' }));
-      const L = Math.min(10 + 22 * Math.sqrt(q), 104 - r2); for (let i = 0; i < 8; i++) { const a = i * 45 + 22.5, ar = a * Math.PI / 180; k.push(wave(cx + (r2 + 5) * Math.cos(ar), cy + (r2 + 5) * Math.sin(ar), a, { len: L, c: tcol(Math.max(0.55, f)), op: 0.4 + 0.6 * Math.sqrt(q), delay: i * 0.3 })); }
-      k.push(dimL(cx + r1, cy, cx + r2, cy, '', {}), T(cx + (r1 + r2) / 2, cy - 8, `${fmt(tt, 0)} mm`, { c: INK, s: 10.5, h: 1 }), ii(cx - r2 - 12, cy - r2 + 8, 'insulation'));
-    } else { const bw = lim(tt * 1.2, 8, 110), [gd, g] = lgrad([[0, tcol(0.97)], [1, tcol(f)]], 90, 0, 90 + bw, 0);
-      k.push(...glow('rect', { x: 52, y: 50, width: 30, height: 140 }, tcol(1), { blur: 6, op: 0.4 }), sv('rect', { x: 60, y: 50, width: 30, height: 140, fill: '#7f8b99' }), gd, sv('rect', { x: 90, y: 50, width: bw, height: 140, fill: MATCOL(st.mat), 'fill-opacity': 0.5 }), sv('rect', { x: 90, y: 50, width: bw, height: 140, fill: g, 'fill-opacity': 0.6, stroke: STEEL }), texture(st.mat, 90, 50, bw, 140));
-      k.push(...waves(90 + bw + 5, 66, 90 + bw + 5, 174, 4, 0, { len: 10 + 22 * Math.sqrt(q), c: tcol(Math.max(0.55, f)), op: 0.4 + 0.6 * Math.sqrt(q) }), T(75, 205, 'hot', { s: 10 }), T(90 + bw / 2, 205, `${fmt(tt, 0)} mm`, { s: 10, c: INK }), ii(90 + bw + 12, 44, 'insulation')); }
-    k.push(T(330, 64, `hot side ${st.Th} °C`, { a: 'start', c: HOT, w: 600 }), T(330, 86, `outside surface ${st.Ts} °C`, { a: 'start', c: tcol(f), w: 600 }), T(330, 108, `air ${st.Ta} °C`, { a: 'start', c: COLD }), ii(318, 82, 'touchtemp'));
-    // heat lost: insulated against bare, to scale
-    const bwid = 200;
-    k.push(T(330, 140, `insulated: ${fmt(ins.q, 0)} ${un}`, { a: 'start', c: INK, s: 10.5 }), sv('rect', { x: 330, y: 146, width: Math.max(2, bwid * q), height: 9, rx: 3, fill: AMBER, 'fill-opacity': 0.85 }),
-      T(330, 176, `bare: ${fmt(bare.q, 0)} ${un}`, { a: 'start', s: 10.5 }), sv('rect', { x: 330, y: 182, width: bwid, height: 9, rx: 3, fill: RED, 'fill-opacity': 0.6 }));
-    fig.replaceChildren(mk(600, 216, 'Insulation for a touch-safe surface', k));
-    const tm = Math.max(20, (ok ? t : 50) * 2.5), xs = Array.from({ length: 40 }, (_, i) => tm * i / 39);
-    lineChart(ch.svg, [{ label: 'Surface temperature', pts: xs.map(x => [x, surf(x, st).Ts]) }], { xlab: 'Insulation thickness (mm)', ylab: 'Surface (°C)', unit: '°C', H: 180, hlines: [{ y: st.Ts, label: 'target', color: AMBER }], points: ok ? [{ x: t, y: st.Ts, label: 'needed' }] : [] });
-  }
-  bind('heat.touch', st, I, render); render();
-  return card('Insulation for a safe surface', 'thickness for a touch-safe temperature', controls(field('Shape', I.geo), field('Hot surface (°C)', I.Th), field('Air (°C)', I.Ta), field('Insulation', I.mat), field('Surface target (°C)', I.Ts, 'about 48–55 for brief touch'), field('Outside h (W/m²K)', I.ho, 'convection + radiation, 8–12 indoors'), field('Pipe outside diameter (mm)', I.D)), fig, out, h4('Surface temperature against thickness'), ch.node,
-    note('Burn thresholds (EN ISO 13732-1) depend on the material and contact time: bare metal burns in about 1 s above roughly 65 °C, 10 s above about 55 °C; insulation jackets can safely be hotter because they conduct heat away from the skin slowly.'));
+function insulCard() {
+  // where each insulant fits, then how hot a surface can be before brief contact burns (EN ISO 13732-1, rounded)
+  return card('Choosing insulation and touch temperatures', 'which insulant for which job, and burn thresholds', h4('Insulation materials'),
+    table(['Material', 'k (W/m·K) · service (°C)', 'Use it for · watch for'], [
+      ['PIR / phenolic foam board', '0.020–0.025 · −50 to 120', 'Panels, cold stores, battery boxes. Not for hot pipes; burns and smokes.'],
+      ['Polystyrene (EPS / XPS)', '0.030–0.038 · up to 75', 'Floors, below ground, packaging. Melts; dissolved by solvents and fuel.'],
+      ['Elastomeric foam (nitrile)', '0.033–0.040 · −50 to 110', 'Chilled-water and fridge pipes. Seal every joint or it condenses.'],
+      ['Glass wool', '0.032–0.040 · up to 250', 'Walls, ducts, low-pressure steam. Keep dry: wet wool barely insulates.'],
+      ['Mineral (rock) wool', '0.035–0.045 · up to 650', 'Hot pipes, tools, ovens, fire stops. k rises with temperature; needs cladding.'],
+      ['Calcium silicate', '0.055–0.065 · up to 1000', 'Hard high-temperature lagging, supports. Brittle; heavier than wool.'],
+      ['Ceramic fibre blanket', '0.06–0.25 · up to 1260', 'Furnaces, kilns, exhausts. k doubles by 600 °C; fibre dust: wear a mask.'],
+      ['Aerogel blanket', '0.014–0.021 · −200 to 650', 'Thin lagging where space is tight. Expensive; dusty when cut.'],
+      ['Cellular glass', '0.038–0.050 · −260 to 430', 'Cryogenic and load-bearing lagging. Rigid, needs careful joints.']]),
+    h4('Hottest surface for a given contact time'),
+    table(['Surface (°C)', '1 s', '10 s', '1 min', '10 min +'], [
+      ['Bare metal', '65', '55', '51', '48'], ['Coated metal (paint, powder)', '68', '58', '51', '48'],
+      ['Ceramic, glass, stone', '75', '64', '56', '48'], ['Plastics', '83', '71', '60', '48'], ['Wood', '110', '90', '60', '48']]),
+    note('Approximate values based on the burn thresholds in EN ISO 13732-1; check the standard for a safety case. A low-conductivity surface can be hotter because it gives up its heat to the skin slowly. Past about 10 minutes every material settles near 48 °C. To size the thickness for one of these targets, use the touch-safe target on the walls, panels and pipes card.'),
+    related(['heat', 'reft', 'Thermal properties'], ['heat', 'psy', 'Dew point']));
 }
 
 // =====================================================================
@@ -886,7 +878,7 @@ function hTableCard() { return card('Typical heat transfer coefficients', 'h in 
 function steamTableCard() { return card('Saturated steam', 'by pressure', table(['bar abs', 'bar g', 'T sat (°C)', 'hf (kJ/kg)', 'hfg (kJ/kg)', 'vg (m³/kg)'], STEAM.map(r => [r[0], fmt(r[0] - 1.013, 1), r[1], r[2], r[3], r[4]]))); }
 
 // ---------- assemble ----------
-$('#view-cond').replaceChildren(grid(col(wallCard()), col(touchCard())));
+$('#view-cond').replaceChildren(grid(col(wallCard()), col(insulCard())));
 $('#view-conv').replaceChildren(grid(col(convCard(), finCard()), col(sinkCard())));
 $('#view-hx').replaceChildren(grid(col(hxCard()), col(uCard(), hxTypesCard())));
 $('#view-thermo').replaceChildren(grid(col(gasCard(), compCard()), col(cycleCard(), hpCard())));

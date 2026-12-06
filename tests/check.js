@@ -159,6 +159,14 @@ const ROOT = path.resolve(__dirname, '..');
     ok('Thermal: dew point of 20 °C, 60% RH', r.dew, 12.0, 0.01); ok('Thermal: saturated steam at 8 bar abs (°C)', r.st, 170.4, 2e-3);
     ok('Thermal: adiabatic compression 8:1 from 20 °C (K)', r.T2, 293.15 * 8 ** 0.4, 1e-9); ok('Thermal: Otto efficiency at r = 10', r.oe, 1 - 1 / 10 ** 0.4, 1e-6);
     ok('Thermal ⓘ markers explained', r.miss, 0, 0); ok('Thermal ⓘ markers', +(r.n >= 40), 1, 0); ok('Thermal reference cards', +(r.refs >= 5), 1, 0); }
+  // Conduction & insulation: one calculator (no repeated touch-safe card); the touch target solves the insulation thickness
+  { await p.click('.modes [data-mode=heat]'); await tab('cond'); await p.waitForTimeout(200);
+    const r = await p.evaluate(async () => { [...document.querySelectorAll('#view-cond .chip')].find(b => b.textContent.trim() === 'Heated tool').click(); await new Promise(r => setTimeout(r, 80));
+      const tl = [...document.querySelectorAll('#view-cond .tile')].find(t => /for 50 °C/.test(t.textContent)), t = tl ? parseFloat(tl.querySelector('.v').textContent) : NaN;
+      const w = window.CMS.heat.wallCalc({ geo: 'flat', m1: 'alu', t1: 20, m2: 'cfb', t2: t, m3: 'none', t3: 0, m4: 'none', t4: 0, Ti: 180, To: 20, hi: 1000, ho: 8, A: 1, d: 50 });
+      const titles = [...document.querySelectorAll('#view-cond .card h2')].map(h => h.textContent);
+      return { t, Ts: w.temps[w.temps.length - 2], dup: titles.some(x => /safe surface/.test(x)) }; });
+    ok('Conduction: touch-safe target gives the thickness for a 50 °C outer surface (°C)', r.Ts, 50, 0.03); ok('Conduction: the repeated touch-safe card is gone', +r.dup, 0, 0); }
   // Buckling: Euler, Johnson, plate k, shell knockdown and long-cylinder collapse by hand; every marker explained
   { await p.click('.modes [data-mode=mechanical]'); await tab('buck'); await p.waitForTimeout(200);
     const r = await p.evaluate(() => { const B = window.CMS.buckling, v = [...document.querySelectorAll('#view-buck .ifo')], col = { shape: 'round', d: 20, E: 200, sy: 250, ends: 'pp', kb: 'theory', P: 5, e: 0 };
