@@ -64,7 +64,7 @@ function interp(pts, x) {
   for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return x1 === x0 ? y1 : y0 + (y1 - y0) * (x - x0) / (x1 - x0); }
   return pts[pts.length - 1][1];
 }
-// line chart: series [{pts:[[x,y]], label, color, dash, fill}], o {xlab, ylab, marks:[{x,label}], hlines:[{y,label}], unit, xunit, H, y0}
+// line chart: series [{pts:[[x,y]], label, color, dash, fill}], o {xlab, ylab, marks:[{x,label}], hlines:[{y,label,left}], unit, xunit, H, y0}
 function lineChart(svg, series, o = {}) {
   const W = 600, H = o.H || 250, R = 14, Tp = 16, B = 34; let L = 52;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -92,7 +92,7 @@ function lineChart(svg, series, o = {}) {
     sv('line', { x1: L, x2: L, y1: Tp, y2: H - B, stroke: '#3a3f47' }), sv('line', { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: '#3a3f47' }));
   const labs = []; // reference-line labels go on top of the data, with a halo so a line under them never hides them
   for (const m of o.marks || []) { g.push(sv('line', { x1: X(m.x), x2: X(m.x), y1: Tp, y2: H - B, stroke: '#555b64', 'stroke-dasharray': '4 4' })); labs.push(sv('text', { x: X(m.x) + 4, y: Tp + 10, class: 'halo', fill: 'var(--text-secondary)', 'font-size': 10, text: m.label })); }
-  for (const h of o.hlines || []) { g.push(sv('line', { x1: L, x2: W - R, y1: Y(h.y), y2: Y(h.y), stroke: h.color || 'var(--critical)', 'stroke-width': 1.2, 'stroke-dasharray': '6 4' })); labs.push(sv('text', { x: W - R - 4, y: Y(h.y) - 5, 'text-anchor': 'end', class: 'halo', fill: 'var(--text-secondary)', 'font-size': 10, text: h.label })); }
+  for (const h of o.hlines || []) { g.push(sv('line', { x1: L, x2: W - R, y1: Y(h.y), y2: Y(h.y), stroke: h.color || 'var(--critical)', 'stroke-width': 1.2, 'stroke-dasharray': '6 4' })); labs.push(sv('text', { x: h.left ? L + 4 : W - R - 4, y: Y(h.y) - 5, 'text-anchor': h.left ? 'start' : 'end', class: 'halo', fill: 'var(--text-secondary)', 'font-size': 10, text: h.label })); }
   series.forEach((s, i) => {
     const c = s.color || SERIES[i % SERIES.length], pts = s.pts.map(p => `${X(p[0])},${Y(p[1])}`);
     if (s.fill) g.push(sv('polygon', { points: [`${X(s.pts[0][0])},${Y(Math.max(lo, 0))}`, ...pts, `${X(s.pts[s.pts.length - 1][0])},${Y(Math.max(lo, 0))}`].join(' '), fill: c, 'fill-opacity': 0.12 }));
@@ -171,5 +171,17 @@ document.addEventListener('click', e => { const g = e.target.closest?.('.ifo'); 
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hideInfo(); else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.ifo')) { e.preventDefault(); showInfo(e.target.closest('.ifo')); } });
 addEventListener('scroll', () => popFor && hideInfo(), true);
 
-window.CMS.ui = { opt, tile, field, card, verdict, note, num, sel, controls, tiles, chips, bind, state, lineChart, chartBox, interp, niceStep, stressStrain, span, ii, infoDefs, info: INFO };
+// ---------- links between pages: a calculator publishes its results; others offer a chip to use them ----------
+const LINKS = Object.assign({}, store.get('links', {}));
+function linkPut(key, data) { const old = JSON.stringify(LINKS[key]?.d); if (old === JSON.stringify(data)) return; LINKS[key] = { d: data, at: Date.now() }; store.set('links', LINKS); document.dispatchEvent(new CustomEvent('cms:link', { detail: key })); }
+const linkGet = key => LINKS[key]?.d || null;
+// srcs: [[key, label, d => summary text, d => apply]]; hidden until one of them has results
+function linkRow(srcs, text = 'Use results from another page') {
+  const box = el('div', { class: 'link-row' });
+  const draw = () => { const av = srcs.filter(s => LINKS[s[0]]); box.hidden = !av.length;
+    box.replaceChildren(el('div', { class: 'chips-label', text }), el('div', { class: 'chips' }, av.map(([k, lab, desc, apply]) => el('button', { class: 'chip link-chip', type: 'button', title: 'Copies these values into the fields below',
+      onclick: e => { apply(LINKS[k].d); const b = e.currentTarget; b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 900); } }, el('b', { text: '↳ ' + lab }), ' ' + desc(LINKS[k].d))))); };
+  document.addEventListener('cms:link', draw); draw(); return box;
+}
+window.CMS.ui = { opt, tile, field, card, verdict, note, num, sel, controls, tiles, chips, bind, state, lineChart, chartBox, interp, niceStep, stressStrain, span, ii, infoDefs, info: INFO, linkPut, linkGet, linkRow };
 })();

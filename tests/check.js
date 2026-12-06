@@ -98,7 +98,7 @@ const ROOT = path.resolve(__dirname, '..');
       const a = window.CMS.tds.analyse(L, '', 'adh'); return { ls: a.pick.lapShear_MPa?.v, tg: a.pick.tg_C?.v, wl: a.pick.workLife_min?.v, mix: a.info.mix.v }; });
     ok('TDS paste: lap shear 3,000 psi → MPa', r.ls, 20.68, 2e-3); ok('TDS paste: Tg (°C)', r.tg, 68, 0); ok('TDS paste: pot life (min)', r.wl, 45, 0); ok('TDS paste: mix ratio A', r.mix?.[0], 2, 0); }
   // Typing must never move the focused box (iPad hides the keyboard when it does): cards that redraw their own fields
-  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)'], ['mechanical', 'buck', 'Length L (mm)'], ['mechanical', 'fshear', 'Load on the joint (kN)'], ['mechanical', 'fatigue', 'Maximum nominal stress (MPa)'], ['mechanical', 'shaft', 'Bending moment M (N·m)'], ['mechanical', 'weld', 'Design load F (kN)'], ['mechanical', 'btens', 'Axial working load FA per bolt (kN)'], ['mechanical', 'insert', 'Engaged length Le (mm)'], ['composite', 'cjoint', 'Laminate thickness t (mm)'], ['mechanical', 'gears', 'Face width b (mm)'], ['energy', 'nuclear', 'Thermal power (MWt)']]) {
+  for (const [m, v, lab] of [['electrical', 'cables', 'Load current Ib'], ['electrical', 'sensors', 'Heater power'], ['systems', 'mission', 'Take-off mass'], ['aero', 'thrust', 'Mass flow'], ['mechanical', 'struct', 'Depth h'], ['energy', 'wind', 'Rotor diameter'], ['energy', 'hydro', 'Gross head'], ['radiation', 'radio', 'Distance (km)'], ['radiation', 'infrared', 'Surface temperature'], ['radiation', 'gamma', 'Activity (GBq)'], ['heat', 'cond', 'Thickness 1 (mm)'], ['heat', 'conv', 'Power dissipated (W)'], ['heat', 'psy', 'Air temperature (°C)'], ['heat', 'trans', 'Target (°C)'], ['mechanical', 'buck', 'Length L (mm)'], ['mechanical', 'fshear', 'Load on the joint (kN)'], ['mechanical', 'fatigue', 'Maximum nominal stress (MPa)'], ['mechanical', 'shaft', 'Bending moment M (N·m)'], ['mechanical', 'weld', 'Design load F (kN)'], ['mechanical', 'btens', 'Axial working load FA per bolt (kN)'], ['mechanical', 'insert', 'Engaged length Le (mm)'], ['composite', 'cjoint', 'Laminate thickness t (mm)'], ['mechanical', 'gears', 'Face width b (mm)'], ['energy', 'nuclear', 'Thermal power (MWt)'], ['mechanical', 'springs', 'Wire diameter d (mm)'], ['mechanical', 'belts', 'Centre distance (mm)'], ['composite', 'sandwich', 'Core thickness c (mm)']]) {
     await p.click(`.modes [data-mode=${m}]`); await tab(v); await p.waitForTimeout(150);
     const box = p.locator(`#view-${v} label.field`, { hasText: lab }).first().locator('input'); await box.focus(); await p.keyboard.press('End'); await p.keyboard.press('1'); await p.keyboard.press('Backspace');
     ok(`Keeps focus while typing: ${lab}`, +(await box.evaluate(i => document.activeElement === i)), 1, 0);
@@ -269,6 +269,64 @@ const ROOT = path.resolve(__dirname, '..');
     const g = Math.atan(2.5 / 25), ph = Math.atan(0.05 / Math.cos(a20));
     ok('Worm: efficiency tan γ / tan(γ + φ)', r.w.eta, Math.tan(g) / Math.tan(g + ph), 1e-12); ok('Worm: not self-locking at γ 5.7°, μ 0.05', +r.w.lock, 0, 0);
     ok('Gear ⓘ markers explained', r.miss.length, 0, 0); }
+  // Springs: compression rate, Wahl, solid length, buckling, extension and torsion by hand; under Machine elements; every ⓘ explained
+  { await tab('springs'); await p.waitForTimeout(200);
+    const r = await p.evaluate(async () => { const S = window.CMS.springs, miss = new Set();
+      for (const b of document.querySelectorAll('#view-springs .chip')) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+      document.querySelectorAll('#view-springs .ifo').forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
+      const w = { A: 2211, mexp: 0.145, G: 81700, E: 206000, rho: 7850 };
+      return { miss: [...miss], grp: document.querySelector('.tabs button[data-view=springs]').dataset.sub,
+        c: S.compCalc({ ...w, d: 2, D: 16, na: 8, ends: 'cg', L0: 50, L1: 40, L2: 30, peen: 'no', seat: 'ff' }), lng: S.compCalc({ ...w, d: 2, D: 16, na: 30, ends: 'cg', L0: 150, L1: 140, L2: 130, peen: 'no', seat: 'pp' }),
+        e: S.extCalc({ ...w, d: 1.6, D: 12, na: 24, Fi: 15, x: 25 }), t: S.torCalc({ ...w, d: 2, D: 20, na: 6, th: 90 }), wa: S.wahl(8) }; });
+    const k = 81700 * 16 / (8 * 4096 * 8), K = (31 / 28) + 0.615 / 8;
+    ok('Springs sit under Mechanical › Machine elements', +(r.grp === 'gdrive'), 1, 0);
+    ok('Springs: Wahl factor at C = 8', r.wa, K, 1e-12); ok('Springs: rate Gd⁴/(8D³Na) (N/mm)', r.c.k, k, 1e-9);
+    ok('Springs: solid length (Na + 2)·d, closed and ground', r.c.Ls, 20, 1e-9); ok('Springs: working force k·(L0 − L2) (N)', r.c.F2, k * 20, 1e-9);
+    ok('Springs: stress Kw·8FD/(πd³) (MPa)', r.c.t2, K * 8 * k * 20 * 16 / (Math.PI * 8), 1e-9); ok('Springs: wire strength A/d^m', r.c.rm, 2211 / 2 ** 0.145, 1e-9);
+    ok('Springs: short spring on flat plates is stable', +r.c.stable, 1, 0); ok('Springs: long pivoted spring buckles (L0 > 2.63D/ν)', +r.lng.stable, 0, 0);
+    ok('Extension spring: force = Fi + k·x (N)', r.e.F, 15 + 81700 * 1.6 ** 4 / (8 * 1728 * 24) * 25, 1e-9);
+    ok('Torsion spring: rate d⁴E/(10.8DN) per turn ÷ 360 (N·mm/°)', r.t.k, 16 * 206000 / (10.8 * 20 * 6) / 360, 1e-12); ok('Torsion spring: moment at 90° (N·m)', r.t.M, r.t.k * 90 / 1000, 1e-12);
+    ok('Spring ⓘ markers explained', r.miss.length, 0, 0); }
+  // Belts & chains: belt length, wrap, capstan tensions, shaft load; chain sprocket size, links, ripple; every ⓘ explained
+  { await tab('belts'); await p.waitForTimeout(200);
+    const r = await p.evaluate(async () => { const B = window.CMS.belts, miss = new Set();
+      for (const b of document.querySelectorAll('#view-belts .chip')) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+      document.querySelectorAll('#view-belts .ifo').forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
+      return { miss: [...miss], grp: document.querySelector('.tabs button[data-view=belts]').dataset.sub,
+        b: B.beltCalc({ sec: 'flat', d1: 200, d2: 400, C: 1500, P: 7.5, n1: 960, mu: 0.4, sf: 1 }), v: B.beltCalc({ sec: 'spa', d1: 125, d2: 125, C: 450, P: 5.5, n1: 1450, mu: 0.25, sf: 1 }),
+        c: B.chainCalc({ ch: '16B', strands: 1, z1: 17, z2: 51, C: 800, P: 4, n1: 120, sf: 1 }) }; });
+    const a = Math.asin(200 / 3000), th = Math.PI - 2 * a, v = Math.PI * 0.2 * 960 / 60, Fe = 7500 / v, q = Math.exp(0.4 * th), T1 = Fe * q / (q - 1), T2 = Fe / (q - 1);
+    ok('Belts & chains sit under Mechanical › Machine elements', +(r.grp === 'gdrive'), 1, 0);
+    ok('Belt: exact open length (mm)', r.b.L, 3000 * Math.cos(a) + Math.PI * 300 + a * 200, 1e-9); ok('Belt: wrap π − 2·asin((D − d)/2C)', r.b.th1, th, 1e-12);
+    ok('Belt: effective pull P/v (N)', r.b.Fe, Fe, 1e-9); ok('Belt: capstan T1/T2 = e^μθ', r.b.T1 / r.b.T2, q, 1e-9);
+    ok('Belt: shaft load √(T1² + T2² − 2T1T2cos θ) (N)', r.b.Fshaft, Math.sqrt(T1 ** 2 + T2 ** 2 - 2 * T1 * T2 * Math.cos(th)), 1e-9);
+    ok('V-belt: wedge raises μ to μ/sin 19°', r.v.mu, 0.25 / Math.sin(19 * Math.PI / 180), 1e-12); ok('V-belt: equal pulleys give 180° wrap and shaft load T1 + T2', r.v.Fshaft, r.v.T1 + r.v.T2, 1e-6);
+    const Cp = 800 / 25.4, Lr = 2 * Cp + 34 + (34 / (2 * Math.PI)) ** 2 / Cp;
+    ok('Chain: sprocket PCD p/sin(180°/z) (mm)', r.c.d1, 25.4 / Math.sin(Math.PI / 17), 1e-9); ok('Chain: links rounded up to even', r.c.links, 2 * Math.ceil(Lr / 2), 0);
+    ok('Chain: speed ripple 1 − cos(180°/z) (%)', r.c.ripple, (1 - Math.cos(Math.PI / 17)) * 100, 1e-12); ok('Chain: pull P/v (N)', r.c.F, 4000 / (17 * 25.4 * 120 / 60000), 1e-9);
+    ok('Belt and chain ⓘ markers explained', r.miss.length, 0, 0); }
+  // Linking: results from Gears fill the shaft card when its link chip is tapped
+  { await tab('gears'); await p.waitForTimeout(150); const g = await p.evaluate(() => window.CMS.ui.linkGet('gear'));
+    await tab('shaft'); await p.waitForTimeout(150);
+    ok('Link: gear results offered on Shafts & bearings', await p.locator('#view-shaft .link-chip', { hasText: 'Gears, pinion shaft' }).count() >= 1 ? 1 : 0, 1, 0);
+    await p.locator('#view-shaft .link-chip', { hasText: 'Gears, pinion shaft' }).first().click(); await p.waitForTimeout(100);
+    const T = await p.locator('#view-shaft label.field', { hasText: 'Steady torque T' }).first().locator('input').inputValue();
+    ok('Link: tapping the chip copies the pinion torque (N·m)', +T, g.T1, Math.max(0.06, g.T1 * 0.002)); }
+  // Sandwich panels: rigidity, shear stiffness, deflection, skin and core stress, wrinkling; under Composite › Design; ⓘ explained
+  { await p.click('.modes [data-mode=composite]'); await tab('sandwich'); await p.waitForTimeout(200);
+    const r = await p.evaluate(async () => { const W = window.CMS.sandwich, miss = new Set();
+      for (const b of document.querySelectorAll('#view-sandwich .chip:not(.link-chip)')) { b.click(); await new Promise(r => setTimeout(r, 20)); }
+      document.querySelectorAll('#view-sandwich .ifo').forEach(x => !window.CMS.ui.info[x.dataset.k] && miss.add(x.dataset.k));
+      return { miss: [...miss], grp: document.querySelector('.tabs button[data-view=sandwich]').dataset.sub,
+        c: W.swCalc({ tf: 1, c: 20, b: 100, L: 500, P: 1000, sup: 'ss3', Ef: 60000, sf: 450, rf: 1550, Gc: 40, tc: 1.2, Ec: 140, sc: 2.2, rc: 48, pad: 50 }) }; });
+    const d = 21, D = 60000 * d * d * 100 / 2 + 60000 * 100 / 6, S = 40 * 100 * d * d / 20;
+    ok('Sandwich panels sit under Composite › Design', +(r.grp === 'gcdes'), 1, 0);
+    ok('Sandwich: D = Ef·tf·d²·b/2 + Ef·tf³·b/6', r.c.D, D, 1e-6); ok('Sandwich: S = Gc·b·d²/c', r.c.S, S, 1e-9);
+    ok('Sandwich: deflection PL³/48D + PL/4S (mm)', r.c.defl, 1000 * 500 ** 3 / (48 * D) + 1000 * 500 / (4 * S), 1e-12);
+    ok('Sandwich: skin stress M/(tf·d·b) (MPa)', r.c.sf, 1000 * 500 / 4 / (d * 100), 1e-9); ok('Sandwich: core shear V/(d·b) (MPa)', r.c.tau, 500 / (d * 100), 1e-12);
+    ok('Sandwich: wrinkling 0.5·∛(Ef·Ec·Gc) (MPa)', r.c.swr, 0.5 * Math.cbrt(60000 * 140 * 40), 1e-9); ok('Sandwich: areal mass (kg/m²)', r.c.mass, (2 * 1550 + 48 * 20) / 1000, 1e-12);
+    ok('Sandwich: far stiffer than a solid skin of the same mass', +(r.c.gain > 10), 1, 0);
+    ok('Sandwich ⓘ markers explained', r.miss.length, 0, 0); }
   // Nuclear: plant output and fuel, enrichment balance and SWU, decay heat, kinetics; under Energy › Sources; every ⓘ explained
   { await p.click('.modes [data-mode=energy]'); await tab('nuclear'); await p.waitForTimeout(200);
     const r = await p.evaluate(async () => { const N = window.CMS.nuclear, miss = new Set();

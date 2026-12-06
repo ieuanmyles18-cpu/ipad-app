@@ -73,6 +73,7 @@ function plantCard() {
       st.type !== 'htgr' && st.tHot > 345 ? verdict('Water-cooled reactors run below about 345 °C: hotter needs supercritical pressures or a gas, metal or salt coolant.', 'warn') : null,
       note(`Efficiency is limited by the steam temperature: the Carnot limit at ${fmt(st.tSteam, 0)} °C with a 30 °C condenser is ${fmt((1 - 303.15 / (st.tSteam + 273.15)) * 100, 0)}%.`));
     fig.replaceChildren(plantSvg(st, c));
+    window.CMS.energy?.publish('nuc', { kwh: c.Ee * 1000, kw: c.Pe * 1000, label: `Nuclear ${fmt(c.Pe, c.Pe < 100 ? 1 : 0)} MWe` });
     decayRedraw();
   }
   bind('en.nuc', st, I, render); render();

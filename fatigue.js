@@ -230,7 +230,11 @@ const SPRE = {
   pulley: { name: 'Belt pulley shaft', mat: 'c45', fam: 'steel', su: 620, sy: 340, E: 210, surf: 'machined', rel: 90, d: 30, M: 180, T: 150, Ta: 0, kf: 2.14, kfs: 3, n: 2 },
   drive: { name: 'Drive shaft, reversing', mat: '34crnimo6', fam: 'steel', su: 1100, sy: 900, E: 210, surf: 'ground', rel: 99, d: 25, M: 40, T: 300, Ta: 150, kf: 1.5, kfs: 1.4, n: 2 },
 };
-const SST = state('mech.shaft', Object.assign({ preset: 'gear' }, SPRE.gear));
+const SST = state('mech.shaft', Object.assign({ preset: 'gear', span: 150 }, SPRE.gear));
+// loads from the Gears, Belts and Chains pages: the force acts midway between two bearings
+const fres = d => d.Ft != null ? Math.hypot(d.Ft, d.Fr) : d.F;
+const LSRC = (shaftSide) => [['gear', 'Gears, pinion shaft', d => `${d.label}: ${fmt(d.T1, 1)} N·m, ${fmt(fres(d), 0)} N at ${fmt(d.n1, 0)} rpm`, d => shaftSide(d.T1, fres(d), d.n1, d.Fa)], ['gear', 'Gears, wheel shaft', d => `${fmt(d.T2, 1)} N·m at ${fmt(d.n2, 0)} rpm`, d => shaftSide(d.T2, fres(d), d.n2, d.Fa)],
+  ['belt', 'Belt drive, driven shaft', d => `${d.label}: ${fmt(d.Tdvn, 1)} N·m, ${fmt(d.F, 0)} N at ${fmt(d.n2, 0)} rpm`, d => shaftSide(d.Tdvn, d.F, d.n2, 0)], ['chain', 'Chain drive, driven shaft', d => `${d.label}: ${fmt(d.Tdvn, 1)} N·m, ${fmt(d.F, 0)} N at ${fmt(d.n2, 1)} rpm`, d => shaftSide(d.Tdvn, d.F, d.n2, 0)]];
 function shaftCalc(s, d = s.d) {
   const e = endurance(s, d, 'bend'), Ma = s.M * 1000, Tm = s.T * 1000, Ta = s.Ta * 1000; // N·mm
   const A = Math.sqrt(4 * (s.kf * Ma) ** 2 + 3 * (s.kfs * Ta) ** 2), B = Math.sqrt(3 * (s.kfs * Tm) ** 2);
@@ -242,10 +246,12 @@ function shaftNeed(s) { let lo = 1, hi = 1000; for (let i = 0; i < 60; i++) { co
 function shaftCard() {
   const st = SST;
   const I = { fam: sel(st.fam, FAMS), su: num(st.su, { min: 1 }), sy: num(st.sy, { min: 1 }), E: num(st.E, { min: 1 }), surf: sel(st.surf, Object.entries(SURF).map(([k, v]) => [k, v[2]])), rel: sel(st.rel, Object.keys(REL).map(r => [r, `${r}%`])),
-    d: num(st.d, { min: 1 }), M: num(st.M, { min: 0 }), T: num(st.T, { min: 0 }), Ta: num(st.Ta, { min: 0 }), kf: num(st.kf, { min: 1 }), kfs: num(st.kfs, { min: 1 }), n: num(st.n, { min: 1 }) };
+    d: num(st.d, { min: 1 }), M: num(st.M, { min: 0 }), T: num(st.T, { min: 0 }), Ta: num(st.Ta, { min: 0 }), kf: num(st.kf, { min: 1 }), kfs: num(st.kfs, { min: 1 }), n: num(st.n, { min: 1 }), span: num(st.span, { min: 1 }) };
   const mp = matPick(st, I, 'mech.shaft', () => render());
+  const set = (k, v) => { st[k] = +v.toPrecision(4); I[k].value = st[k]; };
+  const link = U.linkRow(LSRC((Tq, F, n) => { set('T', Tq); set('M', F * st.span / 4 / 1000); store.set('mech.shaft', st); render(); }), 'Use loads from another page (force midway between the bearings)');
   const ctl = controls(field('Material', mp), field('Tensile strength Su (MPa)', I.su), field('Yield Sy (MPa)', I.sy), field('Surface', I.surf), field('Reliability', I.rel), field('Diameter at the section d (mm)', I.d),
-    field('Bending moment M (N·m)', I.M, 'reverses every turn'), field('Steady torque T (N·m)', I.T), field('Alternating torque (N·m)', I.Ta, 'reversing or pulsing drives'), field('Kf bending', I.kf, 'fillet, keyseat or groove'), field('Kf torsion', I.kfs), field('Target safety factor', I.n));
+    field('Bending moment M (N·m)', I.M, 'reverses every turn'), field('Steady torque T (N·m)', I.T), field('Alternating torque (N·m)', I.Ta, 'reversing or pulsing drives'), field('Kf bending', I.kf, 'fillet, keyseat or groove'), field('Kf torsion', I.kfs), field('Target safety factor', I.n), field('Bearing span (mm)', I.span, 'used with linked loads: M = F·span ÷ 4'));
   const out = el('div'), fig = figBox();
   function render() {
     const c = shaftCalc(st), need = shaftNeed(st), sf = Math.min(c.nf, c.ny);
@@ -272,7 +278,7 @@ function shaftCard() {
     subs2.forEach(f => f());
   }
   bind('mech.shaft', st, I, render); render();
-  return card('Shaft size', 'rotating shaft: bending reverses each turn, torque mostly steady', presetRow('mech.shaft', st, I, SPRE, render), ctl, fig, out,
+  return card('Shaft size', 'rotating shaft: bending reverses each turn, torque mostly steady', presetRow('mech.shaft', st, I, SPRE, render), link, ctl, fig, out,
     note('DE-Goodman (Shigley): 1/n = 16/(πd³)·[√(4(Kf·Ma)² + 3(Kfs·Ta)²)/Se + √(4(Kf·Mm)² + 3(Kfs·Tm)²)/Su], with the rotating bending moment fully alternating and the steady torque as mean. The endurance strength includes surface, size and reliability factors. Check each section where diameter changes or there is a keyseat or groove, using its own moment and Kf.'));
 }
 const subs2 = [];
@@ -336,6 +342,8 @@ function bearingCard() {
   const I = { type: sel(st.type, [['ball', 'Ball bearing'], ['roller', 'Roller bearing']]), C: num(st.C, { min: 0.01 }), C0: num(st.C0, { min: 0.01 }), Fr: num(st.Fr, { min: 0 }), Fa: num(st.Fa, { min: 0 }), X: num(st.X, { min: 0 }), Y: num(st.Y, { min: 0 }), e: num(st.e, { min: 0 }), rpm: num(st.rpm, { min: 0.01 }), rel: sel(st.rel, [[90, '90%'], [95, '95%'], [96, '96%'], [97, '97%'], [98, '98%'], [99, '99%']]) };
   const ctl = controls(field('Type', I.type), field('Dynamic rating C (kN)', I.C, 'from the bearing table'), field('Static rating C0 (kN)', I.C0), field('Radial load Fr (kN)', I.Fr), field('Axial load Fa (kN)', I.Fa), field('Limit e', I.e, 'X and Y apply above Fa/Fr = e'), field('X', I.X), field('Y', I.Y), field('Speed (rpm)', I.rpm), field('Reliability', I.rel));
   const out = el('div'), ch = chartBox(), leg = el('div');
+  const set = (k, v) => { st[k] = +(+v).toPrecision(4); I[k].value = st[k]; };
+  const link = U.linkRow(LSRC((Tq, F, n, Fa) => { set('Fr', F / 2 / 1000); set('Fa', (Fa || 0) / 1000); set('rpm', n); store.set('mech.brg', st); render(); }), 'Use loads from another page (each bearing carries half the force)');
   const A1 = { 90: 1, 95: 0.64, 96: 0.55, 97: 0.47, 98: 0.37, 99: 0.25 };
   function render() {
     const P = st.Fr > 0 && st.Fa / st.Fr <= st.e ? st.Fr : st.X * st.Fr + st.Y * st.Fa, p = st.type === 'ball' ? 3 : 10 / 3, L10 = (st.C / Math.max(P, 1e-6)) ** p, h = L10 * 1e6 / (60 * st.rpm) * A1[st.rel];
@@ -347,7 +355,7 @@ function bearingCard() {
     leg.replaceChildren(lineChart(ch.svg, [{ label: 'Rating life', pts: Ps.map(x => [x, (st.C / x) ** p * 1e6 / (60 * st.rpm) * A1[st.rel]]) }], { xlab: 'Equivalent load P (kN)', ylab: 'Life (hours)', logy: true, H: 190, points: [{ x: P, y: h, label: 'yours' }] }) || '');
   }
   bind('mech.brg', st, I, render); render();
-  return card('Rolling bearing life', 'ISO 281 basic rating life', ctl, out, h4('Life falls steeply with load'), ch.node, leg,
+  return card('Rolling bearing life', 'ISO 281 basic rating life', link, ctl, out, h4('Life falls steeply with load'), ch.node, leg,
     note('L10 = (C/P)^p million revolutions, p = 3 for ball and 10/3 for roller bearings; hours = L10·10⁶/(60·n), times the reliability factor a1 (ISO 281). P = Fr when Fa/Fr ≤ e, else X·Fr + Y·Fa, with X, Y and e from the bearing maker\'s table (single-row deep groove ball: X 0.56, Y 1.0–2.3 depending on Fa/C0). Contamination and poor lubrication can shorten life far more than load.'));
 }
 function shaftRefCard() {

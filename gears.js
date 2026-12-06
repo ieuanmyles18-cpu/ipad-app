@@ -121,6 +121,7 @@ function pairCard() {
       verdict(c.SF < 1 ? `Teeth break: bending stress ${fmt(c.sF, 0)} MPa is over the ${fmt(st.sFP, 0)} MPa allowed. Bigger module or wider face.` : `Bending safety ${fmt(c.SF, 2)}.`, sfCol(c.SF)),
       verdict(c.SH < 1 ? `Flanks pit: contact stress ${fmt(c.sH, 0)} MPa is over ${fmt(st.sHP, 0)} MPa. Larger pinion diameter, wider face or harder material.` : `Contact safety ${fmt(c.SH, 2)}.`, sfCol(c.SH)));
     fig.replaceChildren(pairSvg(st, c));
+    U.linkPut('gear', { label: `z${c.z1}/z${c.z2}, m ${fmt(st.m, 2)}`, T1: c.T1, T2: c.T2, n1: st.n1, n2: c.n2, Ft: c.Ft, Fr: c.Fr, Fa: c.Fa });
     blRedraw();
   }
   I.mat.addEventListener('change', () => { const M = MATS[I.mat.value]; if (M[1]) [['sFP', M[1]], ['sHP', M[2]], ['E', M[3]], ['cte', M[4]]].forEach(([k, v]) => { st[k] = v; if (I[k]) I[k].value = v; }); });

@@ -367,6 +367,30 @@ energy | Nuclear | Reactivity | ρ = (k − 1) / k | k multiplication factor | 1
 energy | Nuclear | Reactor period | τ ≈ (β − ρ) / (λ·ρ) | β delayed fraction (U-235 ≈ 0.0065), λ ≈ 0.08 /s | for 0 < ρ < β
 energy | Nuclear | Prompt jump | P₁/P₀ = β / (β − ρ) | |
 energy | Nuclear | Start-up rate | SUR = 26.06 / τ decades per minute | τ period (s) |
+mechanical | Springs | Compression spring rate | k = G·d⁴ / (8·D³·Na) | G shear modulus, d wire, D mean coil diameter, Na active coils | steel G ≈ 79 GPa
+mechanical | Springs | Spring index | C = D / d | | 4 to 12; 6 to 9 easiest to make
+mechanical | Springs | Wahl factor | Kw = (4C − 1)/(4C − 4) + 0.615/C | C spring index |
+mechanical | Springs | Spring shear stress | τ = Kw · 8·F·D / (π·d³) | |
+mechanical | Springs | Solid length (ground ends) | Ls = Nt · d | Nt total coils |
+mechanical | Springs | Wire tensile strength | Rm ≈ A / d^m | A, m from the wire grade (music wire A ≈ 2211, m ≈ 0.145) | d in mm, Rm in MPa
+mechanical | Springs | Spring surge frequency | f = (d / (2π·Na·D²))·√(G / (2ρ)) | both ends fixed | keep ≥ 13 × the operating frequency
+mechanical | Springs | Torsion spring rate | k = d⁴·E / (10.8·D·N) per turn | E Young's modulus, N body turns | N·mm per turn; ÷ 360 for per degree
+mechanical | Belts & chains | Belt length (exact, open) | L = 2C·cos φ + π(D + d)/2 + φ(D − d) | sin φ = (D − d)/(2C) | φ in radians
+mechanical | Belts & chains | Wrap on small pulley | θ = π − 2·asin((D − d)/(2C)) | | keep above 120°
+mechanical | Belts & chains | Capstan equation | T1 / T2 = e^(μθ) | μ friction, θ wrap (rad) | V-belt: use μ/sin(19°)
+mechanical | Belts & chains | Effective pull | Fe = T1 − T2 = P / v | P power, v belt speed |
+mechanical | Belts & chains | Centrifugal tension | Fc = m·v² | m mass per metre | adds to both spans
+mechanical | Belts & chains | Shaft load | Fs = √(T1² + T2² − 2·T1·T2·cos θ) | |
+mechanical | Belts & chains | Sprocket pitch diameter | d = p / sin(180° / z) | p chain pitch, z teeth |
+mechanical | Belts & chains | Chain length in pitches | L/p = 2C/p + (z1 + z2)/2 + ((z2 − z1)/(2π))²·p/C | round up to an even number |
+mechanical | Belts & chains | Chordal speed ripple | Δv/v = 1 − cos(180° / z) | z teeth on the small sprocket | 17 teeth ≈ 1.7%
+composite | Sandwich panels | Flexural rigidity | D = Ef·tf·d²·b / 2 + Ef·tf³·b / 6 | tf skin, d skin centre spacing, b width | thin skins: first term
+composite | Sandwich panels | Shear stiffness | S = Gc·b·d² / c | c core thickness |
+composite | Sandwich panels | Sandwich deflection | δ = P·L³ / (kb·D) + P·L / (ks·S) | simply supported centre load kb = 48, ks = 4 |
+composite | Sandwich panels | Skin stress | σf = M / (tf·d·b) | M bending moment |
+composite | Sandwich panels | Core shear stress | τc = V / (d·b) | V shear force |
+composite | Sandwich panels | Face wrinkling | σwr ≈ 0.5·∛(Ef·Ec·Gc) | Ec, Gc core moduli | lower bound
+composite | Sandwich panels | Core indentation | P ≤ σc·a·b | a load pad length, σc crush strength |
 '''
 F = []
 for ln in SRC.strip().splitlines():

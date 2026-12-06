@@ -17,7 +17,7 @@ const money = v => Math.abs(v) >= 1e6 ? `${fmt(v / 1e6, 2)} M` : Math.abs(v) >= 
 const grid = (...c) => el('div', { class: 'tk-grid' }, ...c), col = (...k) => el('div', { class: 'tk-col' }, ...k);
 const table = (head, rows) => el('div', { class: 'table-wrap' }, el('table', { class: 'data' }, el('thead', {}, el('tr', {}, head.map(h => el('th', { text: h })))), el('tbody', {}, rows.map(r => el('tr', {}, r.map((c, i) => el('td', { class: i ? 'num' : null, text: String(c) })))))));
 // results the other tabs can use (balance and payback)
-const OUT = Object.assign({ wind: null, hydro: null, pv: null }, store.get('en.out', {}));
+const OUT = Object.assign({ wind: null, hydro: null, pv: null, nuc: null }, store.get('en.out', {}));
 const publish = (k, v) => { OUT[k] = v; store.set('en.out', OUT); document.dispatchEvent(new CustomEvent('en:out', { detail: k })); };
 
 // scale presets: chips that load typical values into the card's inputs
@@ -372,25 +372,25 @@ const LOAD_P = {
   farm: [{ n: 'Milking and cooling', w: 15000, h: 6, q: 1 }, { n: 'Workshop', w: 5000, h: 3, q: 1 }, { n: 'Lighting', w: 1500, h: 8, q: 1 }, { n: 'Pumps', w: 4000, h: 6, q: 2 }, { n: 'Houses', w: 400, h: 24, q: 4 }],
   utility: [{ n: 'Homes (average)', w: 310, h: 24, q: 20000 }, { n: 'Businesses', w: 8000, h: 10, q: 300 }],
 };
-const SEASON = { wind: lat => m => 1 + 0.3 * Math.cos(2 * Math.PI * (m - (lat >= 0 ? 1 : 7)) / 12), hydro: lat => m => 1 + 0.35 * Math.cos(2 * Math.PI * (m - (lat >= 0 ? 1.5 : 7.5)) / 12), pv: lat => m => monthShape(lat, m) };
+const SEASON = { nuc: () => () => 1, wind: lat => m => 1 + 0.3 * Math.cos(2 * Math.PI * (m - (lat >= 0 ? 1 : 7)) / 12), hydro: lat => m => 1 + 0.35 * Math.cos(2 * Math.PI * (m - (lat >= 0 ? 1.5 : 7.5)) / 12), pv: lat => m => monthShape(lat, m) };
 function balanceCard() {
   const st = state('en.bal', { scale: 'home', rows: LOAD_P.home.map(r => ({ ...r })), wind: false, hydro: false, pv: true, heat: 0 });
   const out = el('div'), ch = chartBox(), leg = el('div'), fig = figBox();
   const save = () => { store.set('en.bal', st); render(); };
   const ed = window.CMS.systems.rowsEditor(st.rows, [{ k: 'n', label: 'Load', type: 'text' }, { k: 'w', label: 'W each', type: 'num', w: '84px' }, { k: 'h', label: 'Hours/day', type: 'num', w: '78px' }, { k: 'q', label: 'Qty', type: 'num', w: '70px' }], save, { n: 'New load', w: 100, h: 1, q: 1 });
   const srcBox = el('div', { class: 'chips' });
-  function srcChips() { srcBox.replaceChildren(...['pv', 'wind', 'hydro'].map(k => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(!!st[k]), text: `${{ pv: 'Solar', wind: 'Wind', hydro: 'Hydro' }[k]}${OUT[k] ? ': ' + etxt(OUT[k].kwh) + '/yr' : ''}`, onclick: () => { st[k] = !st[k]; srcChips(); save(); } }))); }
+  function srcChips() { srcBox.replaceChildren(...['pv', 'wind', 'hydro', 'nuc'].map(k => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(!!st[k]), text: `${{ pv: 'Solar', wind: 'Wind', hydro: 'Hydro', nuc: 'Nuclear' }[k]}${OUT[k] ? ': ' + etxt(OUT[k].kwh) + '/yr' : ''}`, onclick: () => { st[k] = !st[k]; srcChips(); save(); } }))); }
   function render() {
     const day = st.rows.reduce((a, r) => a + (+r.w || 0) * (+r.h || 0) * (+r.q || 0), 0) / 1000, year = day * 365, lat = OUT.pv?.lat ?? 51;
-    const src = ['pv', 'wind', 'hydro'].filter(k => st[k] && OUT[k]), gen = src.reduce((a, k) => a + OUT[k].kwh, 0);
+    const src = ['pv', 'wind', 'hydro', 'nuc'].filter(k => st[k] && OUT[k]), gen = src.reduce((a, k) => a + OUT[k].kwh, 0);
     const mo = m => src.reduce((a, k) => { const s = SEASON[k](lat), tot = Array.from({ length: 12 }, (_, i) => s(i + 1)).reduce((x, y) => x + y, 0); return a + OUT[k].kwh * s(m) / tot; }, 0);
     const months = Array.from({ length: 12 }, (_, i) => mo(i + 1)), dem = year / 12, short = months.filter(g => g < dem).length, worst = Math.min(...months.map(g => g - dem));
     store.set('en.daily', day);
     out.replaceChildren(tiles(tile('Demand', ...nrg(day), 'per day'), tile('Demand per year', ...nrg(year)), tile('Generation per year', ...nrg(gen), src.length ? src.map(k => OUT[k].label).join(' + ') : 'tick a source above'),
       tile('Cover', fmt(year ? gen / year * 100 : 0, 0), '%', 'generation ÷ demand over the year'), tile('Months short', String(short), 'of 12', short ? `worst month ${etxt(-worst)} short` : 'surplus every month')),
       !src.length ? note('Set up the Wind, Hydro or Solar tabs, then tick them here to compare with the demand.') : gen < year ? verdict('Generation is below demand over the year: the grid or another source must make up the rest.', 'warn') : short ? verdict('Enough over the year, but not every month: export the summer surplus and import in winter, or add a source that peaks in winter (wind, hydro).', 'warn') : verdict('Generation covers demand every month (on average): storage then only has to bridge days and nights.', 'good'));
-    const big = Math.max(year, gen) >= 1e5 ? 1000 : 1, COL = { pv: 'var(--series-1)', wind: 'var(--series-3)', hydro: '#c58cff' };
-    leg.replaceChildren(lineChart(ch.svg, [...src.map(k => { const s = SEASON[k](lat), tot = Array.from({ length: 12 }, (_, i) => s(i + 1)).reduce((x, y) => x + y, 0); return { label: { pv: 'Solar', wind: 'Wind', hydro: 'Hydro' }[k], color: COL[k], dash: '5 4', pts: Array.from({ length: 12 }, (_, i) => [i + 1, OUT[k].kwh * s(i + 1) / tot / big]) }; }),
+    const big = Math.max(year, gen) >= 1e5 ? 1000 : 1, COL = { pv: 'var(--series-1)', wind: 'var(--series-3)', hydro: '#c58cff', nuc: '#ffb84d' };
+    leg.replaceChildren(lineChart(ch.svg, [...src.map(k => { const s = SEASON[k](lat), tot = Array.from({ length: 12 }, (_, i) => s(i + 1)).reduce((x, y) => x + y, 0); return { label: { pv: 'Solar', wind: 'Wind', hydro: 'Hydro', nuc: 'Nuclear' }[k], color: COL[k], dash: '5 4', pts: Array.from({ length: 12 }, (_, i) => [i + 1, OUT[k].kwh * s(i + 1) / tot / big]) }; }),
       ...(src.length > 1 ? [{ label: 'All sources', color: GREEN, pts: months.map((g, i) => [i + 1, g / big]) }] : []), { label: 'Demand', color: 'var(--series-2)', pts: months.map((_, i) => [i + 1, dem / big]) }],
       { xlab: 'Month', ylab: big > 1 ? 'MWh per month' : 'kWh per month', unit: big > 1 ? 'MWh' : 'kWh', ylo: 0, H: 210, xfmt: m => MONTHS[Math.round(m) - 1] || '' }) || '');
     fig.replaceChildren(systemSvg(src, gen, year));
@@ -467,7 +467,7 @@ function costCard() {
       field('Price rise (% / yr)', I.infl), field('Discount rate (%)', I.disc), field('Life (years)', I.life), field('Output loss (% / yr)', I.deg), field('Grid CO₂ (kg/kWh)', I.co2, 'UK about 0.2')));
   }
   bind('en.cost', st, I, render);
-  const src = chips(st, 'src', [['pv', 'Solar tab'], ['wind', 'Wind tab'], ['hydro', 'Hydro tab'], ['own', 'Enter energy']], () => { store.set('en.cost', st); render(); });
+  const src = chips(st, 'src', [['pv', 'Solar tab'], ['wind', 'Wind tab'], ['hydro', 'Hydro tab'], ['nuc', 'Nuclear tab'], ['own', 'Enter energy']], () => { store.set('en.cost', st); render(); });
   document.addEventListener('en:out', render);
   render();
   return card('Cost and payback', 'savings, payback, NPV, cost per kWh and CO₂', scaleRow('en.cost', st, I, COST_P, render), src, srcBox, out, h4('Cumulative cash flow'), ch.node,
@@ -504,5 +504,5 @@ $('#view-hydro').replaceChildren(grid(col(hydroCard()), col(flowCard())));
 $('#view-solar').replaceChildren(grid(col(pvCard()), col(stringCard())));
 $('#view-store').replaceChildren(grid(col(balanceCard()), col(batteryCard())));
 $('#view-payback').replaceChildren(grid(col(costCard()), col(compareCard())));
-window.CMS.energy = { windCalc, hydroCalc, pvCalc, gamma, refCards: () => [turbineTableCard(), pipeTableCard(), sunTableCard()] };
+window.CMS.energy = { publish, OUT, windCalc, hydroCalc, pvCalc, gamma, refCards: () => [turbineTableCard(), pipeTableCard(), sunTableCard()] };
 })();

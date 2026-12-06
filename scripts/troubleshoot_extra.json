@@ -2156,6 +2156,194 @@
      "Scuffing: oil film broken. Correct grade, EP oil, better cooling"
     ]
    ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Springs",
+   "problem": "Spring breaking or losing load",
+   "causes": [
+    "stress too high for the wire: breaks in the first coils or at the hooks",
+    "fatigue: cyclic stress range too large, or no shot peening",
+    "worked to solid or close to it: takes a set",
+    "corrosion pits or hydrogen embrittlement after plating",
+    "hot service: relaxation of the wire",
+    "surge: coils resonate near the operating frequency",
+    "buckling or rubbing on the guide: wear marks and early cracks"
+   ],
+   "fixes": [
+    "larger wire, larger D or more coils to cut stress; check with the Springs tab",
+    "shot-peened wire, lower stress range, better wire grade",
+    "leave 10–15% of the stroke unused before solid; preset the spring",
+    "stainless or coated wire; bake after plating to drive out hydrogen",
+    "chrome-silicon or stainless wire for heat; lower stress",
+    "raise the surge frequency: lighter, stiffer spring",
+    "guide in a bore or on a rod; keep L0/D under about 4"
+   ],
+   "flow": [
+    [
+     "Is the fracture at a hook or bent end?",
+     "Hook stress: larger bend radius, a different end type or a lower load",
+     "spwire"
+    ],
+    [
+     "Does the spring close up to solid in use?",
+     "Worked to solid: shorten the stroke, longer free length or more coils",
+     "spsolid"
+    ],
+    [
+     "Is the spring shorter than when new, with no break?",
+     "Set or relaxation: preset when made, lower stress, heat-resistant wire"
+    ],
+    [
+     "Are there rust pits or a plated finish?",
+     "Corrosion fatigue or hydrogen embrittlement: stainless or baked after plating"
+    ],
+    [
+     "Are there rub marks on the outside or inside of the coils?",
+     "Buckling or a tight guide: guide it, check the clearance, reduce L0/D"
+    ]
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Belts & chains",
+   "problem": "Belt slipping, squealing or wearing",
+   "causes": [
+    "tension too low: slips at start or under peak load",
+    "too little wrap on the small pulley",
+    "worn or wrong-size pulley grooves: belt bottoms in the groove",
+    "oil, grease or dust on the belt",
+    "pulleys misaligned: edge wear, belt rolls over",
+    "belt overloaded: too few belts for the power",
+    "mixed old and new belts in a set"
+   ],
+   "fixes": [
+    "re-tension to the maker's force or frequency; re-check after 24 h running",
+    "larger centres or an idler on the slack side",
+    "gauge the grooves; replace worn pulleys",
+    "clean the pulleys, fix the leak, guard the drive",
+    "laser or straight-edge alignment",
+    "add belts or change to a stronger section; check with the Belts & chains tab",
+    "replace the whole set together"
+   ],
+   "flow": [
+    [
+     "Does it squeal at start-up or under peak load?",
+     "Too little tension: re-tension, then check again after running in",
+     "bcslack"
+    ],
+    [
+     "Is the wrap on the small pulley under about 120°?",
+     "Too little grip: larger centres or an idler",
+     "bcwrap"
+    ],
+    [
+     "Is one side of the belt worn or glazed?",
+     "Misalignment: align the pulleys and check that the shafts are parallel"
+    ],
+    [
+     "Does the belt ride low in the groove?",
+     "Worn grooves or a worn belt: replace the pulleys or belt"
+    ],
+    [
+     "Is there oil or dust on the belt?",
+     "Contamination: clean, fix the leak, guard the drive"
+    ]
+   ]
+  },
+  {
+   "sec": "mechanical",
+   "area": "Belts & chains",
+   "problem": "Chain wearing, jumping teeth or noisy",
+   "causes": [
+    "chain elongated by pin and bush wear",
+    "sprocket teeth hooked or worn",
+    "too little or no lubrication",
+    "slack too large: chain whips and jumps",
+    "too few teeth on the small sprocket: chordal shock",
+    "sprockets out of line",
+    "overload or shock beyond the chain's rating"
+   ],
+   "fixes": [
+    "measure over 10 or more pitches; replace at 1–2% elongation",
+    "replace sprockets with the chain",
+    "oil by speed: manual, drip, bath or spray (see the Belts & chains tab)",
+    "set sag to about 2% of the centres; add a tensioner",
+    "17 or more teeth for smooth running",
+    "align with a straight edge; check that the shafts are parallel",
+    "larger pitch or duplex chain; add a shear pin or torque limiter"
+   ],
+   "flow": [
+    [
+     "Is the chain longer than 1% over its nominal length on a 10-pitch check?",
+     "Worn: replace the chain and usually the sprockets",
+     "bcchain"
+    ],
+    [
+     "Are the sprocket teeth hooked or sharp?",
+     "Worn sprockets: replace them with the chain"
+    ],
+    [
+     "Is the chain dry or rusty?",
+     "Lubrication: match the method to the chain speed"
+    ],
+    [
+     "Does the slack side whip or slap?",
+     "Too slack: tension it or add a tensioner on the slack side",
+     "bcslack"
+    ],
+    [
+     "Is the side plate wear on one side only?",
+     "Misalignment: align the sprockets"
+    ]
+   ]
+  },
+  {
+   "sec": "composite",
+   "area": "Sandwich panels",
+   "problem": "Sandwich panel disbonded, crushed or soft",
+   "causes": [
+    "poor skin-to-core bond: no fillet, contaminated core or out-of-date adhesive",
+    "impact or point load crushed the core",
+    "water in honeycomb cells: freezes and drives disbond",
+    "core shear failure near supports",
+    "skin wrinkling under compression",
+    "inserts pulled out of an un-potted core"
+   ],
+   "fixes": [
+    "clean, dry core; fresh adhesive film; correct pressure (not so high it crushes the core)",
+    "load pads, doublers or a denser core under point loads",
+    "seal edges and fasteners; use foam core in wet places",
+    "denser core or higher-shear core near supports",
+    "thicker skins or a stiffer core",
+    "pot the core locally; use bonded inserts"
+   ],
+   "flow": [
+    [
+     "Does a tap test sound dull over an area?",
+     "Disbond or crushed core: map it, then repair by core replacement",
+     "swskin"
+    ],
+    [
+     "Is there a dent with no skin damage?",
+     "Core crushed by a point load: spread the load, denser core",
+     "swindent"
+    ],
+    [
+     "Is the damage close to a support?",
+     "Core shear: higher-shear core or a solid insert at the support",
+     "swcore"
+    ],
+    [
+     "Is there a ripple in a skin in compression?",
+     "Wrinkling: thicker skin or stiffer core",
+     "swwrinkle"
+    ],
+    [
+     "Is there water or corrosion in honeycomb cells?",
+     "Water ingress: dry out, replace core, seal edges and fasteners"
+    ]
+   ]
   }
  ],
  "flows": {
