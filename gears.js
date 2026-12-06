@@ -135,7 +135,8 @@ function pairSvg(st, c) {
   const half = Math.min(Math.PI, Math.asin(Math.min(1, 170 / (r2 * sc))) + 0.12);
   // both gears turn at the true speed ratio (slowed down to watch), so the teeth stay in mesh; pinion clockwise
   const mv = !MO.still(), P1 = MO.lim(c.z1 * 0.45, 4, 16), P2 = P1 * c.z2 / c.z1;
-  k.push(MO.spin(sv('g', {}, gearPath(c.z2, c.mt, at, cx2, yc, sc, Math.PI + Math.PI / c.z2, { fill: G2, win: cx2 > 600 && !mv ? [Math.PI, half] : null })), cx2, yc, P2, -1));
+  const cid = 'grclip' + Math.random().toString(36).slice(2, 8); k.push(sv('defs', {}, sv('clipPath', { id: cid }, sv('rect', { x: 0, y: 0, width: 600, height: 276 }))));
+  k.push(sv('g', { 'clip-path': `url(#${cid})` }, MO.spin(sv('g', {}, gearPath(c.z2, c.mt, at, cx2, yc, sc, Math.PI + Math.PI / c.z2, { fill: G2, win: cx2 > 600 && !mv ? [Math.PI, half] : null })), cx2, yc, P2, -1)));
   k.push(MO.spin(sv('g', {}, gearPath(c.z1, c.mt, at, cx1, yc, sc, 0, { fill: G1 })), cx1, yc, P1, 1));
   const circ = (cx, r, o) => sv('circle', { cx, cy: yc, r: r * sc, fill: 'none', stroke: o.c, 'stroke-width': 1, 'stroke-dasharray': o.d || null });
   k.push(circ(cx1, r1, { c: INK, d: '6 4' }), circ(cx2, r2, { c: INK, d: '6 4' }), circ(cx1, c.db1 / 2, { c: BLUE, d: '2 3' }), circ(cx2, c.db2 / 2, { c: BLUE, d: '2 3' }));
