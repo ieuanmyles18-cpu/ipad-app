@@ -41,5 +41,21 @@ const poly = (pts, X, Y) => pts.map(([a, b], i) => `${i ? 'L' : 'M'}${X(a).toFix
 const erf = x => { const s = Math.sign(x), a = Math.abs(x), t = 1 / (1 + 0.3275911 * a), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a); return s * y; };
 const phi = z => 0.5 * (1 + erf(z / Math.SQRT2)); // standard normal CDF (|error| < 1.5e-7)
 const dB = a => 10 * Math.log10(a), undB = L => 10 ** (L / 10);
-window.CMS.fk = { C, T, ln, head, arrow, dimL, rect, path, mk, figBox, title, h4, grid, col, table, list, results, presetRow, frame, poly, erf, phi, dB, undB };
+// drawing detail for machines and sections (v87): steel shading, hatched cut faces, sand, leader labels
+let did = 0;
+// a vertical (or horizontal) shaded fill, lighter on one edge: reads as a solid metal part
+function shade(c1, c2, x1, y1, x2, y2) { const id = 'fs' + (++did); return [sv('defs', {}, sv('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1, y1, x2, y2 }, sv('stop', { offset: '0%', 'stop-color': c1 }), sv('stop', { offset: '100%', 'stop-color': c2 }))), `url(#${id})`]; }
+// 45° hatch for a cut face (section), drawn over the base colour
+function hatch(o = {}) { const id = 'fh' + (++did), g = o.gap ?? 6; return [sv('defs', {}, sv('pattern', { id, patternUnits: 'userSpaceOnUse', width: g, height: g, patternTransform: `rotate(${o.ang ?? 45})` }, sv('line', { x1: 0, y1: 0, x2: 0, y2: g, stroke: o.c || '#ffffff', 'stroke-opacity': o.op ?? 0.16, 'stroke-width': o.w ?? 1 }))), `url(#${id})`]; }
+// speckled moulding sand
+function sand(o = {}) { const id = 'fd' + (++did), d = []; let q = 11; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 14; i++) d.push(sv('circle', { cx: (r() * 16).toFixed(1), cy: (r() * 16).toFixed(1), r: (0.5 + r() * 0.8).toFixed(2), fill: i % 3 ? '#a8936a' : '#43392a', 'fill-opacity': 0.7 }));
+  return [sv('defs', {}, sv('pattern', { id, patternUnits: 'userSpaceOnUse', width: 16, height: 16 }, sv('rect', { width: 16, height: 16, fill: o.c || '#6a5b42' }), ...d)), `url(#${id})`]; }
+// a sectioned block or path: base colour with hatching and a crisp edge
+const sect = (x, y, w, h, base, o = {}) => { const [hd, hu] = hatch(o); return [hd, rect(x, y, w, h, base, { s: o.s || '#8d99ab', sw: o.sw ?? 1.2 }), rect(x, y, w, h, hu)]; };
+const sectP = (d, base, o = {}) => { const [hd, hu] = hatch(o); return [hd, path(d, { f: base, c: o.s || '#8d99ab', w: o.sw ?? 1.2 }), path(d, { f: hu, c: 'none' })]; };
+// leader label: a dot on the part, a thin line out, the name at the end
+const lead = (x1, y1, x2, y2, text, o = {}) => [sv('circle', { cx: x1, cy: y1, r: 1.8, fill: o.c || C.DIM }), ln(x1, y1, x2, y2, { c: o.c || C.DIM, w: 0.8 }),
+  T(x2 + (o.a === 'end' ? -3 : o.a === 'middle' ? 0 : 3), y2 + (o.a === 'middle' ? (y2 > y1 ? 10 : -3) : 3.5), text, { a: o.a || 'start', s: o.s || 9.5, c: o.tc || C.INK, h: o.h })];
+window.CMS.fk = { shade, hatch, sand, sect, sectP, lead, C, T, ln, head, arrow, dimL, rect, path, mk, figBox, title, h4, grid, col, table, list, results, presetRow, frame, poly, erf, phi, dB, undB };
 })();

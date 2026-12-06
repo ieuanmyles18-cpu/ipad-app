@@ -5,7 +5,7 @@
 'use strict';
 const { el, sv, fmt } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox } = U;
-const { C, T, ln, arrow, dimL, rect, path, mk, figBox, title, h4, grid, col, table, list, results, presetRow } = window.CMS.fk;
+const { C, T, ln, arrow, dimL, rect, path, mk, figBox, title, h4, grid, col, table, list, results, presetRow, shade, lead } = window.CMS.fk;
 const MO = window.CMS.mo, ii = (...a) => U.ii(...a);
 const $ = s => document.querySelector(s);
 const g = 9.81;
@@ -47,29 +47,51 @@ function axisCalc(s) {
   const ncr = s.drive === 'belt' ? Infinity : FIX[s.fix][1] * s.d * 0.85 / s.L ** 2 * 1e7, dn = s.drive === 'ball' ? s.d * rpm : 0;
   return { F, Ff, Fg, v, a, ta, tc, eta, reff, Js, Jp, JL, Jm, Ta, TF, Th, seg, tot, Trms, Tpk, rpm, ratio, ncr, dn, self, lam, phi };
 }
+// a carriage block on a profile rail, side view, with its balls (or rollers) recirculating in a loop
+function railBlock(x, y, w, h, o = {}) {
+  const [gd, gu] = shade('#5b6f8c', '#34445a', 0, y, 0, y + h), loop = `M${x + 6} ${y + h - 4} L${x + w - 6} ${y + h - 4} A4 4 0 0 0 ${x + w - 6} ${y + h - 12} L${x + 6} ${y + h - 12} A4 4 0 0 0 ${x + 6} ${y + h - 4} Z`;
+  return [gd, rect(x, y, w, h, gu, { s: '#9aa6b8', sw: 1, rx: 2 }), rect(x - 3, y + 2, 3, h - 4, '#c0392b', { op: 0.8 }), rect(x + w, y + 2, 3, h - 4, '#c0392b', { op: 0.8 }), path(loop, { c: '#1d232c', w: 4 }),
+    ...MO.dots(loop, { n: o.roller ? 5 : 7, dur: o.dur ?? 3, r: o.roller ? 1.6 : 1.8, c: '#e6edf5', op: 0.95 })];
+}
 function axisSvg(s, c) {
-  const vert = s.orient === 'v', k = [title(16, 18, s.drive === 'belt' ? 'Belt axis: pulley, belt and carriage' : vert ? 'Vertical screw axis lifting a load' : 'Screw axis: motor, screw and carriage')];
-  const y = 104, x0 = 40, x1 = 420;
-  // motor and coupling
-  k.push(rect(x0, y - 22, 44, 44, '#56657c', { s: C.STEEL, rx: 4 }), T(x0 + 22, y + 36, 'motor', { s: 10 }), rect(x0 + 44, y - 7, 14, 14, '#7a8597'));
-  if (s.drive === 'belt') {
-    k.push(sv('circle', { cx: x0 + 72, cy: y, r: 14, fill: '#3a4556', stroke: C.STEEL }), sv('circle', { cx: x1 - 14, cy: y, r: 14, fill: '#3a4556', stroke: C.STEEL }));
-    const bp = `M${x0 + 72} ${y - 14} L${x1 - 14} ${y - 14} A14 14 0 0 1 ${x1 - 14} ${y + 14} L${x0 + 72} ${y + 14} A14 14 0 0 1 ${x0 + 72} ${y - 14}`;
-    k.push(path(bp, { c: '#2c2f36', w: 4 }), ...MO.dash(bp, { c: '#9aa4b2', speed: 60, w: 2 }));
+  const vert = s.orient === 'v', belt = s.drive === 'belt', still = MO.still();
+  const k = [title(16, 18, belt ? 'Belt axis, side view: motor, pulleys, belt and carriage' : `${s.drive === 'ball' ? 'Ballscrew' : 'Leadscrew'} axis, side view${vert ? ' (vertical axis drawn on its side)' : ''}`)];
+  const ys = 132, xa = 108, xb = 396, cx = (xa + xb) / 2, [gd, gu] = shade('#a3afbf', '#5d6878', 0, 98, 0, 110), [md, mu] = shade('#56657c', '#2f3846', 0, 110, 0, 154);
+  // base extrusion with T-slots, profile rail with its bolts
+  k.push(gd, md, rect(14, 158, 416, 14, '#3a4556', { s: '#8d99ab', sw: 1 }));
+  for (let x = 40; x < 420; x += 60) k.push(rect(x, 163, 18, 4, '#1d232c'));
+  k.push(rect(96, 148, 312, 10, '#8f9bad', { s: '#c3ccd8', sw: 0.8 }));
+  for (let x = 116; x < 400; x += 30) k.push(sv('circle', { cx: x, cy: 153, r: 2, fill: '#3a4556' }));
+  k.push(T(100, 156, 'rail', { a: 'start', s: 8, c: '#1d232c' }));
+  // motor: finned body, flange, connector and cable
+  k.push(rect(14, 112, 44, 40, mu, { s: '#9aa6b8', sw: 1, rx: 3 }), ...[0, 1, 2, 3, 4].map(i => ln(20 + i * 8, 114, 20 + i * 8, 150, { c: '#1d232c', w: 1.2 })), rect(58, 108, 7, 48, '#7e8a9c'), rect(22, 102, 14, 10, '#3a4556', { s: '#8d99ab', sw: 0.8 }), path('M29 102 Q29 90 14 88', { c: '#2a2f36', w: 3 }));
+  if (belt) {
+    const r = 16, p1 = 96, p2 = 404, yp = 122, tooth = (px) => Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8; return sv('circle', { cx: px + (r + 1) * Math.cos(a), cy: yp + (r + 1) * Math.sin(a), r: 1.6, fill: '#7e8a9c' }); });
+    k.push(ln(65, yp, p1, yp, { c: '#9aa6b8', w: 4 }), rect(p2 - 12, yp + 4, 24, 34, '#3a4556', { s: '#8d99ab', sw: 1 }), rect(p1 - 12, yp + 4, 24, 34, '#3a4556', { s: '#8d99ab', sw: 1 }));
+    const bp = `M${p1} ${yp - r - 2} L${p2} ${yp - r - 2} A${r + 2} ${r + 2} 0 0 1 ${p2} ${yp + r + 2} L${p1} ${yp + r + 2} A${r + 2} ${r + 2} 0 0 1 ${p1} ${yp - r - 2}`;
+    k.push(path(bp, { c: '#1f2329', w: 4 }), ...MO.dash(bp, { c: '#9aa4b2', speed: 60, w: 2, da: '2 4' }));
+    for (const px of [p1, p2]) k.push(MO.spin(sv('g', {}, sv('circle', { cx: px, cy: yp, r, fill: '#56657c', stroke: '#aab6c6', 'stroke-width': 1.2 }), ...tooth(px), ln(px - r + 3, yp, px + r - 3, yp, { c: '#2a313c', w: 2 }), sv('circle', { cx: px, cy: yp, r: 3, fill: '#2a313c' })), px, yp, 1.6));
+    k.push(...lead(p1, yp + r, 80, 196, `pulley Ø${fmt(2 * s.r, 1)}`, { a: 'start' }), ...lead(250, yp - r - 2, 250, 64, 'toothed belt', { a: 'middle' }));
   } else {
-    k.push(rect(x0 + 58, y - 10, 12, 20, '#7a8597'), rect(x1 - 12, y - 10, 12, 20, '#7a8597'), T(x0 + 64, y + 26, s.fix[0] === 'f' ? 'fixed' : 'simple', { s: 9 }), T(x1 - 6, y + 26, s.fix[1] === 'f' ? 'fixed' : s.fix[1] === 's' ? 'simple' : 'free', { s: 9 }));
-    const sp = []; for (let x = x0 + 72; x < x1 - 14; x += 8) sp.push(ln(x, y - 6, x + 6, y + 6, { c: '#9aa4b2', w: 1.2 }));
-    k.push(rect(x0 + 70, y - 6, x1 - x0 - 84, 12, '#4a5568'), ...sp);
+    // coupling, bearing blocks, screw with its thread
+    k.push(ln(65, ys, xa, ys, { c: '#aab6c6', w: 5 }), path(`M68 ${ys - 9} ${[0, 1, 2, 3, 4, 5].map(i => `L${70 + i * 2.6} ${ys + (i % 2 ? -9 : 9)}`).join(' ')} L84 ${ys - 9}`, { c: '#c3ccd8', w: 1.4 }), rect(66, ys - 10, 20, 20, 'none', { s: '#8d99ab', sw: 0.8, rx: 3 }));
+    for (const [x, fx] of [[84, s.fix[0]], [396, s.fix[1]]]) { k.push(rect(x, 112, 24, 46, mu, { s: '#9aa6b8', sw: 1, rx: 2 }), sv('circle', { cx: x + 12, cy: ys, r: 7, fill: '#1d232c', stroke: '#aab6c6' })); if (fx !== 'u') for (let i = 0; i < 6; i++) k.push(sv('circle', { cx: x + 12 + 5 * Math.cos(i * 1.05), cy: ys + 5 * Math.sin(i * 1.05), r: 1.4, fill: '#e6edf5' })); }
+    k.push(rect(xa, ys - 5, xb - xa, 10, '#77849a', { s: '#aab6c6', sw: 0.6 }));
+    for (let x = xa + 2; x < xb - 4; x += s.drive === 'ball' ? 6 : 4) k.push(ln(x, ys - 5, x + 4, ys + 5, { c: '#3a4556', w: 1.4 }));
+    k.push(...MO.dash(`M${xa} ${ys - 3} L${xb} ${ys - 3}`, { c: '#e6edf5', speed: 30 + c.rpm / 30, w: 1.2, da: '2 6', op: 0.6 }));
+    k.push(...lead(76, ys - 10, 76, 92, 'coupling', { a: 'middle' }), ...lead(96, 112, 118, 78, s.fix[0] === 'f' ? 'fixed bearing' : 'simple bearing'), ...lead(408, 112, 408, 80, s.fix[1] === 'f' ? 'fixed' : s.fix[1] === 's' ? 'support bearing' : 'free end', { a: 'middle' }));
   }
-  // carriage moving back and forth with the load
-  const cx = (x0 + x1) / 2, car = sv('g', {}, rect(cx - 34, y - 24, 68, 18, '#3a4f6b', { s: C.STEEL, rx: 3 }), rect(cx - 26, y - 56, 52, 32, '#b8862b', { s: C.AMBER, rx: 2, op: 0.85 }), T(cx, y - 36, `${s.m} kg`, { s: 10.5, c: C.INK, w: 600 }));
+  // carriage: table on two blocks, the nut (or belt clamp) under it, the load on top; moves through the stroke
+  const nut = belt ? [rect(-10, -24, 20, 12, '#7e8a9c', { s: '#aab6c6', sw: 0.8 })] : [rect(-8, -22, 16, 12, '#7e8a9c'), rect(-16, -10, 32, 20, '#c9a64a', { s: '#ffe08a', sw: 0.8, rx: 3 }), rect(-20, -14, 5, 28, '#b89640'), s.drive === 'ball' ? path('M-12 -10 Q0 -20 12 -10', { c: '#ffe08a', w: 2 }) : null];
+  const car = sv('g', {}, rect(cx - 62, 98, 124, 12, gu, { s: '#c3ccd8', sw: 0.8, rx: 2 }), ...railBlock(cx - 58, 112, 36, 36), ...railBlock(cx + 22, 112, 36, 36), sv('g', { transform: `translate(${cx} ${ys})` }, ...nut),
+    rect(cx - 28, 66, 56, 32, '#b8862b', { s: C.AMBER, rx: 2, op: 0.9 }), T(cx, 86, `${s.m} kg`, { s: 10.5, c: C.INK, w: 600 }));
   k.push(MO.sway(car, Math.min(110, s.s / 4), 0, s.t * 2 + s.dwell * 2));
-  if (vert) k.push(...arrow(cx + 50, y - 60, cx + 50, y - 30, C.RED, 1.8), T(cx + 56, y - 46, 'weight', { a: 'start', s: 10, c: C.RED }));
-  k.push(...dimL(x0 + 70, y + 46, x1 - 14, y + 46), T(cx, y + 60, s.drive === 'belt' ? `pulley Ø${fmt(2 * s.r, 1)} · stroke ${s.s} mm` : `L ${s.L} mm · lead ${s.lead} · Ø${s.d}`, { s: 10, c: C.INK }));
-  k.push(...results(450, 44, [['peak torque', `${fmt(c.Tpk, 2)} N·m`], ['RMS torque', `${fmt(c.Trms, 2)} N·m`], ['motor speed', `${fmt(c.rpm, 0)} rpm`, s.drive !== 'belt' && c.rpm > 0.8 * c.ncr ? C.RED : C.INK], ['inertia ratio', `${fmt(c.ratio, 1)} : 1`, c.ratio <= 10 ? C.GREEN : C.AMBER]], 15));
-  k.push(ii(x0 + 4, y - 40, 'lmmotor'), ii(x0 + 120, y + 8, 'lmscrew'), ii(cx + 30, y - 72, 'lmnut'), ii(574, 158, 'lmratio'));
-  if (s.drive !== 'belt') k.push(ii(x1 - 30, y - 30, 'lmcrit'));
-  return mk(600, 186, 'Linear axis drive', k);
+  if (vert) k.push(...arrow(cx + 80, 55, cx + 112, 55, C.RED, 1.8), T(cx + 74, 58, 'weight acts along the axis', { a: 'end', s: 9.5, c: C.RED }));
+  k.push(T(36, 190, 'motor', { s: 9.5, c: C.INK }), ...dimL(xa, 182, xb, 182), T(cx, 197, belt ? `stroke ${s.s} mm` : `L ${s.L} mm · lead ${s.lead} · Ø${s.d}`, { s: 10, c: C.INK }));
+  k.push(...results(452, 44, [['peak torque', `${fmt(c.Tpk, 2)} N·m`], ['RMS torque', `${fmt(c.Trms, 2)} N·m`], ['motor speed', `${fmt(c.rpm, 0)} rpm`, !belt && c.rpm > 0.8 * c.ncr ? C.RED : C.INK], ['inertia ratio', `${fmt(c.ratio, 1)} : 1`, c.ratio <= 10 ? C.GREEN : C.AMBER]], 15));
+  k.push(ii(50, 98, 'lmmotor'), ii(140, 120, 'lmscrew'), ii(cx + 76, 100, 'lmnut'), ii(574, 158, 'lmratio'));
+  if (!belt) k.push(ii(372, 112, 'lmcrit'));
+  return mk(600, 204, 'Linear axis drive', k);
 }
 function axisCard() {
   const st = state('mech.linax', Object.assign({ preset: 'ball' }, APRE.ball));
@@ -111,21 +133,23 @@ function railCalc(s) {
   return { n, W, Pmax, Pmin, p, L0, Lkm, hours, fs: s.C0 / Pmax };
 }
 function railSvg(s, c) {
-  const k = [title(16, 18, 'Carriages share the load; an offset loads one end more')];
-  const x0 = 50, x1 = 400, y = 140, cx = (x0 + x1) / 2, half = Math.min(140, s.D / 2 * 0.6), still = MO.still();
-  k.push(rect(x0, y, x1 - x0, 14, '#7a8597', { s: C.STEEL }), T(x0 + 6, y + 26, 'rail', { a: 'start', s: 10 }));
-  const ex = Math.max(-half, Math.min(half, s.e * 0.6)), sc = 50 / Math.max(c.Pmax, 1);
-  const g1 = sv('g', {}, rect(cx - half - 24, y - 16, 48, 16, '#3a4f6b', { s: C.STEEL, rx: 3 }), rect(cx + half - 24, y - 16, 48, 16, '#3a4f6b', { s: C.STEEL, rx: 3 }), rect(cx - half - 30, y - 28, 2 * half + 60, 12, '#56657c', { s: C.STEEL }),
-    rect(cx + ex - 30, y - 70, 60, 42, '#b8862b', { s: C.AMBER, rx: 2, op: 0.85 }), T(cx + ex, y - 46, `${s.m} kg`, { s: 10.5, c: C.INK, w: 600 }), ...arrow(cx + ex, y - 100, cx + ex, y - 72, C.RED, 2), ln(cx, y - 28, cx, y - 110, { c: '#5b6676', d: '3 3' }));
-  // reactions under each carriage pair: front heavier for a positive offset
-  const front = c.Pmax, rear = c.Pmin;
-  g1.append(...arrow(cx + Math.sign(s.e || 1) * half, y + 64, cx + Math.sign(s.e || 1) * half, y + 64 - front * sc, C.AMBER, 2), ...arrow(cx - Math.sign(s.e || 1) * half, y + 64, cx - Math.sign(s.e || 1) * half, y + 64 - Math.max(2, rear * sc), C.AMBER, 1.4));
+  const roller = s.type === 'roller', k = [title(16, 18, 'Carriages share the load; an offset loads one end more')];
+  const x0 = 40, x1 = 410, y = 150, cx = (x0 + x1) / 2, half = Math.min(130, s.D / 2 * 0.6);
+  const [gd, gu] = shade('#a3afbf', '#5d6878', 0, y - 52, 0, y - 40);
+  k.push(gd, rect(x0 - 10, y + 10, x1 - x0 + 20, 12, '#3a4556', { s: '#8d99ab', sw: 1 }), rect(x0, y, x1 - x0, 10, '#8f9bad', { s: '#c3ccd8', sw: 0.8 }));
+  for (let x = x0 + 15; x < x1; x += 30) k.push(sv('circle', { cx: x, cy: y + 5, r: 2, fill: '#3a4556' }));
+  k.push(T(x0 + 4, y + 8, 'rail', { a: 'start', s: 8, c: '#1d232c' }), T(x0 - 6, y + 34, 'machine bed', { a: 'start', s: 9.5 }));
+  const ex = Math.max(-half, Math.min(half, s.e * 0.6)), sc = 46 / Math.max(c.Pmax, 1), sg = Math.sign(s.e || 1);
+  const g1 = sv('g', {}, ...railBlock(cx - half - 22, y - 38, 44, 38, { roller }), ...railBlock(cx + half - 22, y - 38, 44, 38, { roller }), rect(cx - half - 30, y - 52, 2 * half + 60, 14, gu, { s: '#c3ccd8', sw: 0.8, rx: 2 }),
+    rect(cx + ex - 30, y - 94, 60, 42, '#b8862b', { s: C.AMBER, rx: 2, op: 0.9 }), T(cx + ex, y - 70, `${s.m} kg`, { s: 10.5, c: C.INK, w: 600 }), ...arrow(cx + ex, y - 120, cx + ex, y - 96, C.RED, 2), ln(cx, y - 52, cx, y - 118, { c: '#5b6676', d: '3 3' }));
+  // load on each carriage: the one under the offset load takes more
+  g1.append(...arrow(cx + sg * half, y + 70, cx + sg * half, y + 70 - c.Pmax * sc, C.AMBER, 2), ...arrow(cx - sg * half, y + 70, cx - sg * half, y + 70 - Math.max(2, c.Pmin * sc), C.AMBER, 1.4));
   k.push(MO.sway(g1, 30, 0, 4));
-  k.push(T(cx + Math.sign(s.e || 1) * half, y + 78, `${fmt(c.Pmax, 0)} N`, { s: 10, c: C.AMBER }), T(cx - Math.sign(s.e || 1) * half, y + 78, `${fmt(c.Pmin, 0)} N`, { s: 10, c: C.AMBER }));
-  if (s.e) k.push(T(cx + ex / 2, y - 112, `offset ${s.e} mm`, { s: 10 }));
-  k.push(...results(450, 44, [['life', `${fmt(c.Lkm, 0)} km`], ['in service', c.hours > 1e5 ? `${fmt(c.hours / 8760, 0)} years` : `${fmt(c.hours, 0)} h`, c.hours > 20000 ? C.GREEN : c.hours > 5000 ? C.AMBER : C.RED], ['static safety', fmt(c.fs, 1), c.fs >= 3 ? C.GREEN : c.fs >= 1.5 ? C.AMBER : C.RED]]));
-  k.push(ii(x1 - 20, y - 6, 'lmrail'), ii(cx + half + 30, y - 30, 'lmcar'));
-  return mk(600, 230, 'Linear guide carriage loads', k);
+  k.push(T(cx + sg * half, y + 84, `${fmt(c.Pmax, 0)} N`, { s: 10, c: C.AMBER }), T(cx - sg * half, y + 84, `${fmt(c.Pmin, 0)} N`, { s: 10, c: C.AMBER }));
+  if (s.e) k.push(T(cx + ex + 36, y - 108, `offset ${s.e} mm`, { a: 'start', s: 10 }));
+  k.push(...results(452, 44, [['life', `${fmt(c.Lkm, 0)} km`], ['in service', c.hours > 1e5 ? `${fmt(c.hours / 8760, 0)} years` : `${fmt(c.hours, 0)} h`, c.hours > 20000 ? C.GREEN : c.hours > 5000 ? C.AMBER : C.RED], ['static safety', fmt(c.fs, 1), c.fs >= 3 ? C.GREEN : c.fs >= 1.5 ? C.AMBER : C.RED]]));
+  k.push(ii(x1 - 16, y - 8, 'lmrail'), ii(cx + half + 34, y - 30, 'lmcar'));
+  return mk(600, 244, 'Linear guide carriage loads', k);
 }
 function railCard() {
   const st = state('mech.linrail', Object.assign({ preset: 'ball' }, RPRE.ball));

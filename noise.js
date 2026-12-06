@@ -5,7 +5,7 @@
 'use strict';
 const { el, sv, fmt } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox } = U;
-const { C, T, ln, arrow, dimL, rect, path, mk, figBox, title, h4, grid, col, table, list, results, presetRow, dB, undB } = window.CMS.fk;
+const { C, T, ln, arrow, dimL, rect, path, mk, figBox, title, h4, grid, col, table, list, results, presetRow, dB, undB, sect } = window.CMS.fk;
 const MO = window.CMS.mo, ii = (...a) => U.ii(...a);
 const $ = s => document.querySelector(s);
 
@@ -19,6 +19,19 @@ U.infoDefs({
   nsbar: { t: 'Barrier', d: 'A solid screen that breaks the line of sight; sound bends over the top, more easily at low frequency.', use: 'Works when close to the source or the listener, solid (10 kg/m² or more) and well past the line of sight. 5–15 dB is typical, about 20 dB at most.' },
   nsenc: { t: 'Enclosure', d: 'A box around the machine: its walls block sound by mass, absorbent lining stops it building up inside.', use: 'Gaps and openings dominate: 1% open area limits it to about 20 dB whatever the walls are. Seal, and use lined ducts for air.' },
 });
+
+// a machine on a skid (motor, fan grille), humming; and a person, optionally in ear defenders
+function machine(cx, by, sc = 1) {
+  const w = 46 * sc, h = 34 * sc, x = cx - w / 2, y = by - h, gx = x + w * 0.72, gy = y + h * 0.44;
+  const g = sv('g', {}, rect(x - 4 * sc, by - 4 * sc, w + 8 * sc, 4 * sc, '#3a4556'), rect(x, y, w, h - 4 * sc, '#56657c', { s: '#aab6c6', sw: 1, rx: 3 * sc }), rect(x + 4 * sc, y + 5 * sc, w * 0.4, h - 14 * sc, '#3f4b5e', { rx: 2 * sc }),
+    ...[0, 1, 2].map(i => ln(x + 7 * sc, y + (9 + i * 6) * sc, x + w * 0.4, y + (9 + i * 6) * sc, { c: '#2a313c', w: 1.2 })), sv('circle', { cx: gx, cy: gy, r: 9 * sc, fill: '#1d232c', stroke: '#aab6c6', 'stroke-width': 1 }), MO.rotor(gx, gy, 7 * sc, '#8d99ab', { blades: 5, dur: 0.4 }));
+  return MO.sway(g, 0.7, 0, 0.2, { mode: 'linear' });
+}
+function person(x, fy, sc = 1, muffs = false) {
+  const c = '#c9d2de', hy = fy - 58 * sc, out = [sv('circle', { cx: x, cy: hy, r: 7 * sc, fill: c }), path(`M${x} ${fy - 49 * sc} L${x} ${fy - 22 * sc} M${x} ${fy - 22 * sc} L${x - 7 * sc} ${fy} M${x} ${fy - 22 * sc} L${x + 7 * sc} ${fy} M${x - 11 * sc} ${fy - 30 * sc} L${x} ${fy - 45 * sc} L${x + 11 * sc} ${fy - 30 * sc}`, { c, w: 4.5 * sc })];
+  if (muffs) out.push(path(`M${x - 8 * sc} ${hy} A8.5 ${9 * sc} 0 0 1 ${x + 8 * sc} ${hy}`, { c: C.AMBER, w: 2 * sc }), rect(x - 10 * sc, hy - 3 * sc, 4 * sc, 8 * sc, C.AMBER, { rx: 1.5 * sc }), rect(x + 6 * sc, hy - 3 * sc, 4 * sc, 8 * sc, C.AMBER, { rx: 1.5 * sc }));
+  return out;
+}
 
 // ---------- levels and distance ----------
 const LPRE = {
@@ -38,7 +51,7 @@ function lvlSvg(s, c) {
   const sx = 70, y = 110, rx = 360, still = MO.still();
   if (s.mode === 'room') k.push(rect(30, 34, 400, 150, 'none', { s: '#5b6676', sw: 2 }), T(36, 178, `room: S ${s.S} m², α ${s.a}`, { a: 'start', s: 9.5 }));
   if (s.mode === 'line') k.push(rect(sx - 6, 40, 12, 140, '#56657c', { s: C.STEEL }));
-  else k.push(rect(sx - 18, y - 14, 36, 28, '#56657c', { s: C.STEEL, rx: 4 }));
+  else k.push(machine(sx, y + 16, 0.9));
   k.push(T(sx, s.mode === 'line' ? 194 : y + 30, `Lw ${fmt(c.Lw, 1)} dB`, { s: 10, c: C.INK }));
   // expanding wavefronts, clipped to the drawing area
   const cid = 'nsw' + Math.random().toString(36).slice(2, 8), wg = sv('g', { 'clip-path': `url(#${cid})` }); k.push(sv('defs', {}, sv('clipPath', { id: cid }, sv('rect', { x: 26, y: 30, width: 408, height: 158 }))), wg);
@@ -48,7 +61,7 @@ function lvlSvg(s, c) {
     wg.append(w); }
   if (s.mode === 'room' && !still) for (const [x1, y1, x2, y2] of [[sx, y, 200, 34], [200, 34, 330, 184], [sx, y, 160, 184], [160, 184, rx, y]]) k.push(...MO.dots(`M${x1} ${y1} L${x2} ${y2}`, { n: 1, dur: 1.6, r: 2, c: '#9fd3ff', op: 0.6 }));
   // listener with a level meter
-  k.push(sv('circle', { cx: rx, cy: y - 18, r: 9, fill: '#c9d2de' }), rect(rx - 8, y - 8, 16, 30, '#c9d2de', { rx: 4 }), ...dimL(sx + 22, y + 46, rx, y + 46), T((sx + rx) / 2, y + 60, `${s.r} m`, { s: 10, c: C.INK }));
+  k.push(...person(rx, y + 26, 0.85), ...dimL(sx + 22, y + 46, rx, y + 46), T((sx + rx) / 2, y + 60, `${s.r} m`, { s: 10, c: C.INK }));
   const lv = Math.max(0, Math.min(1, (c.Lp - 40) / 70)), bar = rect(rx + 24, y + 22 - 60 * lv, 10, 60 * lv, c.Lp >= 85 ? C.RED : c.Lp >= 80 ? C.AMBER : C.GREEN);
   k.push(rect(rx + 24, y - 38, 10, 60, '#1d232c', { s: '#39424f' }), MO.pulse(bar, 1.2), T(rx + 40, y - 26, `${fmt(c.Lp, 1)} dB`, { a: 'start', s: 11, c: C.INK, w: 600 }));
   k.push(...results(450, 44, [['sources combined', `${fmt(c.Lw, 1)} dB`], ['at the listener', `${fmt(c.Lp, 1)} dB`, c.Lp >= 85 ? C.RED : c.Lp >= 80 ? C.AMBER : C.GREEN], s.mode === 'room' ? ['room critical distance', `${fmt(c.rc, 1)} m`] : ['at 1 m', `${fmt(c.Lp1, 1)} dB`]]));
@@ -96,7 +109,7 @@ function expSvg(s, c) {
   x = x0; k.push(T(x0, y + 72, 'share of the dose', { a: 'start', s: 10 }));
   c.tasks.forEach(([L], i) => { const ww = c.share[i] * w; const r = rect(x, y + 78, Math.max(0, ww - 1), H, col(L), { op: 0.9 }); k.push(r, T(x + ww / 2, y + 97, ww > 40 ? `${fmt(c.share[i] * 100, 0)}%` : '', { s: 10, c: '#111' })); x += ww; });
   // ear with and without protection
-  k.push(MO.pulse(sv('circle', { cx: 470, cy: 150, r: 14, fill: 'none', stroke: '#c9d2de', 'stroke-width': 3 }), 1.5));
+  k.push(...person(462, 176, 0.95, true), ...MO.waves(500, 108, 500, 132, 2, 180, { len: 14, c: '#9fd3ff', op: 0.8 }));
   k.push(...results(450, 40, [['LEX,8h', `${fmt(c.lex, 1)} dB(A)`, c.lex >= 85 ? C.RED : c.lex >= 80 ? C.AMBER : C.GREEN], ['at the ear, protected', `${fmt(c.ear, 1)} dB(A)`, c.ear >= 87 ? C.RED : c.ear > 80 ? C.AMBER : C.GREEN]]));
   k.push(ii(x0 + w - 16, y - 18, 'nsday'), ii(490, 136, 'nsprot'));
   return mk(600, 180, 'Daily noise exposure', k);
@@ -140,17 +153,22 @@ function barSvg(s, c) {
   const k = [title(16, 18, s.mode === 'barrier' ? 'Sound bends over a barrier: path difference counts' : 'Enclosure: walls block, lining absorbs, gaps leak')];
   if (s.mode === 'barrier') {
     const sc = Math.min(28, 330 / (s.ds + s.dr)), gy = 176, X = x => 50 + x * sc, Y = h => gy - h * sc * 0.9, sx = X(0), bx = X(s.ds), rx = X(s.ds + s.dr);
-    k.push(ln(30, gy, 430, gy, { c: C.STEEL, w: 2 }), rect(sx - 14, Y(s.hs) - 6, 28, gy - Y(s.hs) + 6, '#56657c', { s: C.STEEL, rx: 3 }), rect(bx - 4, Y(s.hb), 8, gy - Y(s.hb), '#8d97a6'), sv('circle', { cx: rx, cy: Y(s.hr) - 4, r: 7, fill: '#c9d2de' }), rect(rx - 6, Y(s.hr) + 3, 12, gy - Y(s.hr) - 3, '#c9d2de', { rx: 3 }));
+    k.push(ln(30, gy, 430, gy, { c: C.STEEL, w: 2 }), machine(sx, gy, Math.max(0.5, (gy - Y(s.hs)) / 34)), rect(bx - 4, Y(s.hb), 8, gy - Y(s.hb), '#8d97a6', { s: '#c3ccd8', sw: 0.8 }), ...person(rx, gy, Math.max(0.4, (gy - Y(s.hr)) / 58)));
+    for (let yy = Y(s.hb) + 6; yy < gy; yy += 10) k.push(ln(bx - 4, yy, bx + 4, yy - 4, { c: '#5b6676', w: 0.8 }));
     k.push(path(`M${sx} ${Y(s.hs)} L${rx} ${Y(s.hr)}`, { c: '#5b6676', d: '4 4', w: 1.2 }), path(`M${sx} ${Y(s.hs)} L${bx} ${Y(s.hb)} L${rx} ${Y(s.hr)}`, { c: '#9fd3ff', w: 1.6 }));
     k.push(...MO.dots(`M${sx} ${Y(s.hs)} L${bx} ${Y(s.hb)} L${rx} ${Y(s.hr)}`, { n: 3, dur: 2.2, r: 2.4, c: '#9fd3ff' }));
     k.push(T(bx + 8, Y(s.hb) - 4, `barrier ${s.hb} m`, { a: 'start', s: 10, c: C.INK }), T((sx + rx) / 2, gy + 14, `δ = ${fmt(c.delta * 1000, 0)} mm path difference · λ = ${fmt(c.lam * 1000, 0)} mm`, { s: 10 }));
     k.push(ii(bx + 6, Y(s.hb) + 14, 'nsbar'));
   } else {
-    const x0 = 80, y0 = 50, w = 260, h = 120, gap = Math.max(2, Math.min(30, s.open * 6));
-    k.push(rect(x0, y0, w, h, 'none', { s: '#8d97a6', sw: 8 }), rect(x0 + 6, y0 + 6, w - 12, h - 12, '#4a4234', { op: 0.6 }), T(x0 + w / 2, y0 + 22, 'absorbent lining', { s: 9.5, c: '#c8b48a' }), rect(x0 + w / 2 - 30, y0 + 50, 60, 50, '#56657c', { s: C.STEEL, rx: 4 }), T(x0 + w / 2, y0 + 80, 'machine', { s: 10, c: C.INK }));
-    k.push(rect(x0 + w - 4, y0 + 40, 8, gap, '#1d232c'), ...MO.dots(`M${x0 + w / 2 + 30} ${y0 + 60} L${x0 + w + 60} ${y0 + 40 + gap / 2}`, { n: 3, dur: 1.6, r: 2.4, c: '#ffb35c' }));
-    k.push(...MO.dots(`M${x0 + w / 2 - 30} ${y0 + 70} L${x0 - 2} ${y0 + 80}`, { n: 2, dur: 1.6, r: 2, c: '#9fd3ff', op: 0.5 }), T(x0 + w + 12, y0 + 34, `gap ${s.open}%`, { a: 'start', s: 10, c: '#ffb35c' }), T(x0 + w / 2, y0 + h + 18, `walls ${s.m} kg/m²: ${fmt(c.TL, 0)} dB alone`, { s: 10 }));
-    k.push(ii(x0 - 22, y0 + 4, 'nsenc'));
+    const x0 = 60, y0 = 46, w = 250, h = 124, gap = Math.max(2, Math.min(30, s.open * 6)), still = MO.still();
+    k.push(ln(30, y0 + h + 4, 430, y0 + h + 4, { c: C.STEEL, w: 2 }), ...sect(x0, y0, w, 8, '#7e8a9c'), ...sect(x0, y0, 8, h, '#7e8a9c'), ...sect(x0 + w - 8, y0, 8, 40, '#7e8a9c'), ...sect(x0 + w - 8, y0 + 40 + gap, 8, h - 40 - gap, '#7e8a9c'));
+    const foam = (x1, y1, x2, y2, n) => path(Array.from({ length: n + 1 }, (_, i) => { const f = i / n, px = x1 + (x2 - x1) * f, py = y1 + (y2 - y1) * f, o = i % 2 ? 4 : 0; return `${i ? 'L' : 'M'}${(px + (x1 === x2 ? o : 0)).toFixed(1)} ${(py + (y1 === y2 ? o : 0)).toFixed(1)}`; }).join(' '), { c: '#c8b48a', w: 1.4 });
+    k.push(rect(x0 + 8, y0 + 8, w - 16, 6, '#6a5b42'), rect(x0 + 8, y0 + 8, 6, h - 8, '#6a5b42'), rect(x0 + w - 14, y0 + 8, 6, h - 8, '#6a5b42'), foam(x0 + 8, y0 + 14, x0 + w - 8, y0 + 14, 40), foam(x0 + 14, y0 + 14, x0 + 14, y0 + h, 18));
+    k.push(T(x0 + w / 2, y0 + 30, 'absorbent lining', { s: 9.5, c: '#c8b48a' }), machine(x0 + w / 2, y0 + h, 1.4), rect(x0 + w - 8, y0 + 40, 8, gap, '#1d232c'));
+    k.push(...person(390, y0 + h + 4, 0.85), ...MO.dots(`M${x0 + w / 2 + 20} ${y0 + 76} L${x0 + w + 4} ${y0 + 40 + gap / 2} L380 ${y0 + 70}`, { n: 3, dur: 1.8, r: 2.4, c: '#ffb35c' }));
+    // sound inside bounces and is soaked up by the lining
+    k.push(...MO.dots(`M${x0 + w / 2 - 20} ${y0 + 80} L${x0 + 16} ${y0 + 50} L${x0 + w / 2} ${y0 + 16}`, { n: 2, dur: 2, r: 2, c: '#9fd3ff', op: 0.6, fade: '1;1;0' }), T(x0 + w + 12, y0 + 30, `gap ${s.open}%`, { a: 'start', s: 10, c: '#ffb35c' }), T(x0 + w / 2, y0 + h + 20, `walls ${s.m} kg/m²: ${fmt(c.TL, 0)} dB alone`, { s: 10 }));
+    k.push(ii(x0 - 14, y0 + 4, 'nsenc'));
   }
   k.push(...results(450, 44, [['takes off', `${fmt(c.IL, 0)} dB`, c.IL >= 10 ? C.GREEN : C.AMBER], s.mode === 'barrier' ? ['Fresnel number', fmt(c.N, 2)] : ['walls alone', `${fmt(c.TL, 0)} dB`], s.mode === 'barrier' ? ['frequency', `${s.f} Hz`] : ['with the gap', `${fmt(c.TLe, 0)} dB`]]));
   return mk(600, 200, s.mode === 'barrier' ? 'Noise barrier' : 'Noise enclosure', k);

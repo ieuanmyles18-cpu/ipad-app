@@ -5,7 +5,7 @@
 'use strict';
 const { el, sv, fmt } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox } = U;
-const { C, T, ln, arrow, rect, path, mk, figBox, title, h4, grid, col, table, list, results, presetRow } = window.CMS.fk;
+const { C, T, ln, arrow, rect, path, mk, figBox, title, h4, grid, col, table, list, results, presetRow, shade, lead } = window.CMS.fk;
 const MO = window.CMS.mo, ii = (...a) => U.ii(...a);
 const $ = s => document.querySelector(s);
 const G = 9.81;
@@ -44,25 +44,37 @@ function opCalc(s) {
   return out;
 }
 function opSvg(s, c) {
-  const pump = s.kind === 'pump', k = [title(16, 18, pump ? 'Pump lifting from one tank to a higher one' : 'Fan drawing air through a duct system')];
-  const sp = Math.max(0.6, 2.8 / Math.max(0.15, c.Q / s.Qd)), still = MO.still();
+  const pump = s.kind === 'pump', k = [title(16, 18, pump ? 'Pump lifting from one tank to a higher one' : 'Extraction system: hood, filter, fan and stack')];
+  const sp = Math.max(0.6, 2.8 / Math.max(0.15, c.Q / s.Qd)), still = MO.still(), [md, mu] = shade('#56657c', '#2f3846', 0, 0, 0, 1), [cd, cu] = shade('#6b7a90', '#3a4556', 0, 30, 0, 100);
+  const surf = (x1, x2, y) => { const p = path(`M${x1} ${y} Q${(x1 * 3 + x2) / 4} ${y - 2} ${(x1 + x2) / 2} ${y} T${x2} ${y}`, { c: '#9fd3ff', w: 1.2 }); if (!still) p.append(sv('animate', { attributeName: 'd', values: [`M${x1} ${y} Q${(x1 * 3 + x2) / 4} ${y - 2} ${(x1 + x2) / 2} ${y} T${x2} ${y}`, `M${x1} ${y} Q${(x1 * 3 + x2) / 4} ${y + 2} ${(x1 + x2) / 2} ${y} T${x2} ${y}`].concat([`M${x1} ${y} Q${(x1 * 3 + x2) / 4} ${y - 2} ${(x1 + x2) / 2} ${y} T${x2} ${y}`]).join(';'), dur: '2.4s', repeatCount: 'indefinite' })); return p; };
   if (pump) {
-    k.push(rect(30, 150, 90, 40, '#2a5b8a', { op: 0.75 }), rect(28, 120, 94, 72, 'none', { s: '#6b7686', sw: 2 }), rect(300, 50, 90, 30, '#2a5b8a', { op: 0.75 }), rect(298, 30, 94, 52, 'none', { s: '#6b7686', sw: 2 }));
-    k.push(...MO.pipe('M80 176 L80 132 L170 132', '#3d7fc4', { w: 6, speed: 30 / sp }), ...MO.pipe('M210 132 L250 132 L250 40 L340 40 L340 54', '#3d7fc4', { w: 6, speed: 30 / sp }));
-    k.push(sv('circle', { cx: 190, cy: 132, r: 22, fill: '#2b2f36', stroke: C.STEEL, 'stroke-width': 2 }), MO.rotor(190, 132, 17, '#9fc3ea', { blades: 5, dur: 0.6 / c.n }));
-    k.push(ln(410, 66, 410, 166, { c: C.AMBER }), ...arrow(410, 100, 410, 68, C.AMBER, 1.2), ...arrow(410, 132, 410, 164, C.AMBER, 1.2), T(416, 120, `static ${fmt(s.Hs, 1)} m`, { a: 'start', s: 10, c: C.AMBER }));
-    k.push(ln(402, 66, 418, 66, { c: C.AMBER }), ln(402, 166, 418, 166, { c: C.AMBER }), T(190, 172, `${fmt(c.Q, 1)} m³/h`, { s: 10.5, c: C.INK, w: 600 }));
-    k.push(...results(470, 40, [['flow', `${fmt(c.Q, 1)} m³/h`], ['head', `${fmt(c.H, 1)} m`], ['shaft power', isFinite(c.P) ? `${fmt(c.P / 1000, 2)} kW` : '–'], ['NPSH margin', `${fmt(c.margin, 1)} m`, c.margin > 1 ? C.GREEN : c.margin > 0.5 ? C.AMBER : C.RED]], 15));
-    k.push(ii(204, 106, 'fnfan'), ii(392, 140, 'fnstat'), ii(60, 112, 'fnnpsh'));
-    return mk(600, 196, 'Pump system', k);
+    const yl = 150, yu = 58, pcx = 196, pcy = 150;
+    // tanks with water
+    k.push(rect(26, yl, 96, 38, '#2a5b8a', { op: 0.75 }), path('M24 120 L24 190 L124 190 L124 120', { c: '#8d99ab', w: 2.2 }), surf(26, 122, yl));
+    k.push(rect(298, yu, 92, 26, '#2a5b8a', { op: 0.75 }), path('M296 34 L296 86 L392 86 L392 34', { c: '#8d99ab', w: 2.2 }), surf(298, 390, yu));
+    // suction with a foot valve, delivery with a check valve, into the upper tank
+    k.push(...MO.pipe(`M84 182 L84 108 L150 108 L150 ${pcy} L172 ${pcy}`, '#3d7fc4', { w: 7, speed: 30 / sp }), rect(78, 180, 12, 8, '#7e8a9c'));
+    k.push(...MO.pipe(`M${pcx + 12} 120 L${pcx + 12} 40 L330 40 L330 52`, '#3d7fc4', { w: 7, speed: 30 / sp }), ...MO.dots('M330 50 L330 64', { n: 2, dur: 0.8, r: 1.8, c: '#cfe7ff' }));
+    k.push(path(`M${pcx + 4} 72 L${pcx + 20} 88 L${pcx + 20} 72 L${pcx + 4} 88 Z`, { f: '#7e8a9c', c: '#c3ccd8', w: 1 }));
+    // pump: volute casing with its outlet, coupled to a motor on a baseplate
+    k.push(rect(160, 176, 112, 6, '#3a4556', { s: '#8d99ab', sw: 0.8 }), rect(pcx + 2, 116, 20, 24, cu, { s: '#aab6c6', sw: 1 }), sv('circle', { cx: pcx, cy: pcy, r: 24, fill: cu, stroke: '#aab6c6', 'stroke-width': 1.4 }), sv('circle', { cx: pcx, cy: pcy, r: 18, fill: '#1d232c' }), MO.rotor(pcx, pcy, 15, '#9fc3ea', { blades: 5, dur: 0.6 / c.n }));
+    k.push(rect(220, pcy - 4, 6, 8, '#aab6c6'), rect(226, pcy - 14, 40, 28, mu, { s: '#9aa6b8', sw: 1, rx: 3 }), ...[0, 1, 2, 3].map(i => ln(232 + i * 8, pcy - 12, 232 + i * 8, pcy + 12, { c: '#1d232c', w: 1.2 })), rect(232, pcy + 14, 30, 12, '#3a4556'), rect(pcx - 10, pcy + 22, 20, 4, '#3a4556'));
+    k.push(ln(410, yu, 410, yl, { c: C.AMBER }), ln(400, yu, 418, yu, { c: C.AMBER }), ln(400, yl, 418, yl, { c: C.AMBER }), ...arrow(410, 100, 410, yu + 2, C.AMBER, 1.2), ...arrow(410, 110, 410, yl - 2, C.AMBER, 1.2), T(416, 108, `static ${fmt(s.Hs, 1)} m`, { a: 'start', s: 10, c: C.AMBER }));
+    k.push(...lead(84, 128, 44, 100, 'suction', { a: 'start' }), ...lead(pcx + 20, 80, 240, 80, 'check valve'), T(246, pcy + 40, 'motor', { s: 9.5, c: C.INK }), ...lead(78, 186, 40, 204, 'foot valve', { a: 'start' }), T(pcx, 198, `${fmt(c.Q, 1)} m³/h`, { s: 10.5, c: C.INK, w: 600 }));
+    k.push(...results(480, 40, [['flow', `${fmt(c.Q, 1)} m³/h`], ['head', `${fmt(c.H, 1)} m`], ['shaft power', isFinite(c.P) ? `${fmt(c.P / 1000, 2)} kW` : '–'], ['NPSH margin', `${fmt(c.margin, 1)} m`, c.margin > 1 ? C.GREEN : c.margin > 0.5 ? C.AMBER : C.RED]], 15));
+    k.push(ii(pcx - 28, 122, 'fnfan'), ii(392, 140, 'fnstat'), ii(60, 168, 'fnnpsh'));
+    return mk(600, 210, 'Pump system', k);
   }
-  k.push(rect(40, 96, 46, 50, '#3a4556', { s: '#6b7686' }), T(63, 160, 'hood', { s: 9.5 }));
-  for (let i = 0; i < 4; i++) k.push(ln(48, 102 + i * 12, 78, 102 + i * 12, { c: '#8d97a6', w: 0.8 }));
-  k.push(...MO.pipe('M86 121 L150 121 Q170 121 170 101 L170 74 Q170 54 190 54 L250 54', '#8fa3bb', { w: 14, speed: 40 / sp }), ...MO.pipe('M310 54 L380 54 L380 30', '#8fa3bb', { w: 14, speed: 40 / sp }));
-  k.push(rect(118, 106, 14, 30, '#c9a64a', { op: 0.85 }), T(125, 150, 'filter', { s: 9.5 }), sv('circle', { cx: 280, cy: 54, r: 28, fill: '#2b2f36', stroke: C.STEEL, 'stroke-width': 2 }), MO.rotor(280, 54, 22, '#b9c6d6', { blades: 6, dur: 0.5 / c.n }));
-  k.push(T(280, 100, `${fmt(c.Q, 0)} m³/h at ${fmt(c.H, 0)} Pa`, { s: 10.5, c: C.INK, w: 600 }), ...MO.dots('M44 121 L86 121', { n: 3, dur: sp, r: 2, c: '#d7dee8' }));
+  // capture hood, pleated filter, centrifugal fan with its scroll casing, discharge stack
+  k.push(path('M22 88 L62 108 L62 134 L22 154 Z', { f: '#3a4556', c: '#aab6c6', w: 1.4 }), ln(22, 84, 22, 158, { c: '#aab6c6', w: 3 }));
+  k.push(...MO.pipe('M62 121 L104 121', '#8fa3bb', { w: 14, speed: 40 / sp }), ...MO.pipe('M142 121 L160 121 Q170 121 170 111 L170 74 Q170 64 180 64 L250 64', '#8fa3bb', { w: 14, speed: 40 / sp }));
+  k.push(rect(104, 100, 38, 42, '#3a4556', { s: '#aab6c6', sw: 1.2 }), path(Array.from({ length: 11 }, (_, i) => `${i ? 'L' : 'M'}${108 + (i % 2) * 30} ${103 + i * 3.6}`).join(' '), { c: '#e2c25a', w: 1.4 }));
+  k.push(rect(262, 92, 36, 26, mu, { s: '#9aa6b8', sw: 1, rx: 3 }), ...MO.pipe('M318 42 L380 42 L380 26', '#8fa3bb', { w: 14, speed: 40 / sp }), rect(366, 18, 28, 4, '#aab6c6'));
+  k.push(rect(280, 34, 40, 16, cu, { s: '#aab6c6', sw: 1.2 }), sv('circle', { cx: 280, cy: 64, r: 30, fill: cu, stroke: '#aab6c6', 'stroke-width': 1.4 }), sv('circle', { cx: 280, cy: 64, r: 23, fill: '#1d232c' }), MO.rotor(280, 64, 20, '#b9c6d6', { blades: 8, dur: 0.5 / c.n }));
+  for (let i = 0; i < 3; i++) k.push(...MO.dots(`M${6} ${100 + i * 14} Q30 ${110 + i * 6} 60 ${116 + i * 5}`, { n: 2, dur: sp * 0.8, r: 1.8, c: '#ffd6a8', off: i * 0.4 }));
+  k.push(T(280, 136, `${fmt(c.Q, 0)} m³/h at ${fmt(c.H, 0)} Pa`, { s: 10.5, c: C.INK, w: 600 }), T(42, 172, 'hood', { s: 9.5, c: C.INK }), T(123, 156, 'filter', { s: 9.5, c: C.INK }), T(386, 60, 'stack', { a: 'start', s: 9.5, c: C.INK }), ...lead(250, 82, 216, 100, 'fan', { a: 'end' }));
   k.push(...results(440, 40, [['flow', `${fmt(c.Q, 0)} m³/h`], ['pressure', `${fmt(c.H, 0)} Pa`], ['shaft power', isFinite(c.P) ? `${fmt(c.P / 1000, 2)} kW` : '–'], ['efficiency', `${fmt(c.eta * 100, 0)}%`, c.ratio > 0.75 && c.ratio < 1.25 ? C.GREEN : C.AMBER]], 15));
-  k.push(ii(240, 24, 'fnfan'), ii(172, 130, 'fnsys'), ii(372, 96, 'fnop'));
+  k.push(ii(244, 30, 'fnfan'), ii(186, 128, 'fnsys'), ii(372, 96, 'fnop'));
   return mk(600, 196, 'Fan system', k);
 }
 function opCard() {
