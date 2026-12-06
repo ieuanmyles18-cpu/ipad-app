@@ -5,6 +5,7 @@
    First estimates: design codes, supplier data and tests take precedence. */
 (() => {
 'use strict';
+const MO = window.CMS.mo;
 const { el, sv, fmt, store } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox, chips } = U;
 const $ = s => document.querySelector(s);
@@ -97,10 +98,12 @@ function notchSvg(s, c) {
     const rx = s.geo === 'hole' ? Math.min(46, s.hd / s.W * ph / 2) : s.geo === 'ellipse' ? Math.min(40, 40 * s.eb / Math.max(s.ea, s.eb)) : 10, ry = s.geo === 'hole' ? rx : s.geo === 'ellipse' ? Math.min(48, 48 * s.ea / Math.max(s.ea, s.eb)) : 10;
     // flow lines bunch round the hole
     for (let i = 1; i < 8; i++) { const y = y0 + ph * i / 8, off = y - cy, bulge = Math.abs(off) < ry + 18 ? Math.sign(off || 1) * Math.max(0, ry + 8 - Math.abs(off)) * 0.9 : 0;
-      k.push(sv('path', { d: `M${x0 + 4} ${y} C ${cx - 60} ${y}, ${cx - 30} ${y + bulge}, ${cx} ${y + bulge} S ${cx + 60} ${y}, ${x1 - 4} ${y}`, fill: 'none', stroke: '#6f7f96', 'stroke-width': 1 })); }
+      const fd = `M${x0 + 4} ${y} C ${cx - 60} ${y}, ${cx - 30} ${y + bulge}, ${cx} ${y + bulge} S ${cx + 60} ${y}, ${x1 - 4} ${y}`; k.push(sv('path', { d: fd, fill: 'none', stroke: '#6f7f96', 'stroke-width': 1 }));
+      // stress flows along the lines, crowding (and hurrying) past the hole
+      k.push(...MO.dots(fd, { n: 2, dur: 3.2, r: 1.8, c: Math.abs(off) < ry + 18 ? '#ff9a85' : '#cfe3ff', op: 0.85, off: i * 0.37 })); }
     k.push(sv('ellipse', { cx, cy, rx, ry, fill: '#15181d', stroke: '#c9d2de', 'stroke-width': 1.4 }));
-    k.push(sv('circle', { cx, cy: cy - ry, r: 5, fill: RED }), sv('circle', { cx, cy: cy + ry, r: 5, fill: RED }));
-    for (let i = 0; i < 4; i++) { const y = y0 + ph * (i + 0.5) / 4; k.push(...arrow(x0 - 4, y, x0 - 30, y, RED, 1.5), ...arrow(x1 + 4, y, x1 + 30, y, RED, 1.5)); }
+    k.push(MO.pulse(sv('circle', { cx, cy: cy - ry, r: 5, fill: RED }), 1.8), MO.pulse(sv('circle', { cx, cy: cy + ry, r: 5, fill: RED }), 1.8));
+    for (let i = 0; i < 4; i++) { const y = y0 + ph * (i + 0.5) / 4; k.push(MO.tug(arrow(x0 - 4, y, x0 - 30, y, RED, 1.5), -3, 0), MO.tug(arrow(x1 + 4, y, x1 + 30, y, RED, 1.5), 3, 0)); }
     if (s.geo === 'hole') k.push(...dimL(cx - rx, cy, cx + rx, cy, `d ${fmt(s.hd, 1)}`, { ly: cy + 4 }), ...dimL(x1 + 40, y0, x1 + 40, y0 + ph, `W ${fmt(s.W, 0)}`));
     if (s.geo === 'ellipse') k.push(...dimL(cx + rx + 6, cy - ry, cx + rx + 6, cy + ry, `2a ${fmt(2 * s.ea, 1)}`), T(cx, y0 + ph + 18, `2b ${fmt(2 * s.eb, 1)} along the load`, { s: 10.5, c: INK }));
     k.push(T(cx + rx + 8, cy - ry - 6, 'peak stress', { a: 'start', s: 10, c: RED, h: 1 }), ii(cx - rx - 16, cy - ry - 6, 'ftpeak'), ii(x0 + 12, y0 + ph + 16, 'ftnom'));
@@ -108,9 +111,10 @@ function notchSvg(s, c) {
     const L = 270, x0 = 64, sc = Math.min(110 / s.D, 4), RD = s.D * sc / 2, Rd = s.d * sc / 2, rr = Math.max(3, Math.min(s.r * sc, RD - Rd + 6)), xs = x0 + 150;
     k.push(sv('path', { d: `M${x0} ${cy - Rd} H${xs - rr} Q ${xs} ${cy - Rd} ${xs} ${cy - Rd - Math.min(rr, RD - Rd)} V${cy - RD} H${x0 + L} V${cy + RD} H${xs} V${cy + Rd + Math.min(rr, RD - Rd)} Q ${xs} ${cy + Rd} ${xs - rr} ${cy + Rd} H${x0} Z`, fill: '#3a4556', stroke: STEEL, 'stroke-width': 1.3 }));
     k.push(ln(x0 - 8, cy, x0 + L + 8, cy, { c: '#5b6676', d: '8 3 2 3' }));
-    k.push(sv('circle', { cx: xs - rr * 0.3, cy: cy - Rd - rr * 0.3, r: 5, fill: RED }), sv('circle', { cx: xs - rr * 0.3, cy: cy + Rd + rr * 0.3, r: 5, fill: RED }));
+    k.push(MO.pulse(sv('circle', { cx: xs - rr * 0.3, cy: cy - Rd - rr * 0.3, r: 5, fill: RED }), 1.8), MO.pulse(sv('circle', { cx: xs - rr * 0.3, cy: cy + Rd + rr * 0.3, r: 5, fill: RED }), 1.8));
+    for (const f of [-0.6, 0.6]) k.push(...MO.dots(`M${x0 + 4} ${cy + f * Rd} L${xs - rr} ${cy + f * Rd} Q${xs} ${cy + f * Rd} ${xs + 6} ${cy + f * (Rd + (RD - Rd) * 0.5)} L${x0 + L - 4} ${cy + f * (Rd + (RD - Rd) * 0.5)}`, { n: 3, dur: 3, r: 1.8, c: '#ff9a85', op: 0.8, off: f > 0 ? 0.5 : 0 }));
     if (s.load === 'torsion') k.push(sv('path', { d: `M${x0 + 30} ${cy - Rd - 14} A 12 ${Rd + 14} 0 0 1 ${x0 + 30} ${cy + Rd + 14}`, fill: 'none', stroke: RED, 'stroke-width': 1.8 }), head(x0 + 34, cy + Rd + 6, x0 + 30, cy + Rd + 14, RED), T(x0 + 14, cy - Rd - 18, 'T', { c: RED, s: 12, w: 600 }));
-    else if (s.load === 'axial') k.push(...arrow(x0 - 2, cy, x0 - 30, cy, RED, 2), ...arrow(x0 + L + 2, cy, x0 + L + 30, cy, RED, 2));
+    else if (s.load === 'axial') k.push(MO.tug(arrow(x0 - 2, cy, x0 - 30, cy, RED, 2), -3, 0), MO.tug(arrow(x0 + L + 2, cy, x0 + L + 30, cy, RED, 2), 3, 0));
     else k.push(sv('path', { d: `M${x0 + 18} ${cy - Rd - 24} A 22 22 0 0 0 ${x0 + 18} ${cy + Rd + 24}`, fill: 'none', stroke: RED, 'stroke-width': 1.8 }), head(x0 + 10, cy + Rd + 18, x0 + 18, cy + Rd + 24, RED), T(x0 + 4, cy - Rd - 26, 'M', { c: RED, s: 12, w: 600 }));
     k.push(...dimL(x0 + 80, cy - Rd, x0 + 80, cy + Rd, `d ${fmt(s.d, 0)}`), ...dimL(x0 + L - 30, cy - RD, x0 + L - 30, cy + RD, `D ${fmt(s.D, 0)}`, { lx: x0 + L - 36, a: 'end' }));
     k.push(T(xs + 8, cy - RD - 8, `fillet r ${fmt(s.r, 1)}`, { a: 'start', s: 10.5, c: INK, h: 1 }), ii(xs - 28, cy - RD - 4, 'ftfillet'), ii(x0 + 120, cy + Rd + 24, 'ftnom'));
@@ -265,7 +269,9 @@ function shaftCard() {
       sv('polygon', { points: `${bx},${cy + (bx === x0 ? r1 : r2) + 12} ${bx - 12},${cy + (bx === x0 ? r1 : r2) + 30} ${bx + 12},${cy + (bx === x0 ? r1 : r2) + 30}`, fill: 'none', stroke: STEEL }));
     k.push(sv('rect', { x: xg - 14, y: cy - 46, width: 28, height: 92, rx: 3, fill: '#52617a', stroke: STEEL }));
     for (let i = 0; i < 9; i++) k.push(ln(xg - 14, cy - 42 + i * 10.5, xg + 14, cy - 42 + i * 10.5, { c: '#6f7f96' }));
-    k.push(...arrow(xg, cy - 70, xg, cy - 48, RED, 2), T(xg + 8, cy - 60, 'gear force', { a: 'start', s: 10, c: RED, h: 1 }));
+    // the shaft turning: marks run round its surface (seen side-on as streaks across it)
+    for (const [xa, xb, rr] of [[x0 - 20, xs, r1], [xs, x1 + 30, r2]]) for (const f of [-0.55, 0, 0.55]) k.push(...MO.dash(`M${xa + 4} ${cy + f * rr} L${xb - 4} ${cy + f * rr}`, { speed: 30, w: 1.2, op: 0.22, c: '#e6edf6', da: '2 16' }));
+    k.push(MO.tug(arrow(xg, cy - 70, xg, cy - 48, RED, 2), 0, 3), T(xg + 8, cy - 60, 'gear force', { a: 'start', s: 10, c: RED, h: 1 }));
     k.push(sv('path', { d: `M${x1 + 34} ${cy - 30} A 10 30 0 0 1 ${x1 + 34} ${cy + 30}`, fill: 'none', stroke: AMBER, 'stroke-width': 1.8 }), head(x1 + 38, cy + 22, x1 + 34, cy + 30, AMBER), T(x1 + 48, cy - 26, `T ${fmt(st.T, 0)} N·m`, { a: 'start', s: 10.5, c: INK, h: 1 }));
     k.push(T(xs - 4, cy - r2 - 8, 'shoulder', { a: 'end', s: 10, h: 1 }));
     // bending moment diagram
@@ -295,9 +301,11 @@ function critCard() {
       r > 0.7 && r < 1.4 ? verdict('Running close to the critical speed: vibration builds up sharply. Keep below 0.7 × critical, or run well above it and pass through quickly.', 'bad') : r >= 1.4 ? verdict('Running above the critical speed: acceptable if it passes through quickly on start-up and is well balanced.', 'warn') : verdict(`Running at ${fmt(r * 100, 0)}% of the first critical speed.`, 'good'));
     const k = [title(16, 18, 'Whirling: first bending mode')], x0 = 70, x1 = 430, cy = 80, a = Math.min(26, 26 * Math.min(1.5, r));
     const pts = Array.from({ length: 41 }, (_, i) => { const x = i / 40; return `${x0 + x * (x1 - x0)},${cy + a * Math.sin(Math.PI * x)}`; });
-    k.push(ln(x0, cy, x1, cy, { c: '#5b6676', d: '6 4' }), sv('polyline', { points: pts.join(' '), fill: 'none', stroke: r > 0.7 && r < 1.4 ? RED : STEEL, 'stroke-width': 5, 'stroke-linecap': 'round' }));
+    // whirling: the bowed shaft swings round, so side-on it sweeps from one side to the other
+    const bow = f => Array.from({ length: 41 }, (_, i) => { const x = i / 40; return `${(x0 + x * (x1 - x0)).toFixed(1)},${(cy + f * a * Math.sin(Math.PI * x)).toFixed(1)}`; }).join(' '), per = MO.lim(1.2 / Math.max(r, 0.15), 0.6, 4);
+    k.push(ln(x0, cy, x1, cy, { c: '#5b6676', d: '6 4' }), MO.anim(sv('polyline', { points: pts.join(' '), fill: 'none', stroke: r > 0.7 && r < 1.4 ? RED : STEEL, 'stroke-width': 5, 'stroke-linecap': 'round' }), 'points', [bow(1), bow(-1), bow(1)], per, { kt: '0;0.5;1', mode: 'spline' }));
     for (const bx of [x0, x1]) k.push(sv('polygon', { points: `${bx},${cy + 4} ${bx - 11},${cy + 22} ${bx + 11},${cy + 22}`, fill: 'none', stroke: STEEL, 'stroke-width': 1.4 }));
-    if (st.m > 0) k.push(sv('rect', { x: (x0 + x1) / 2 - 10, y: cy + a - 30, width: 20, height: 60, rx: 3, fill: '#52617a', stroke: STEEL }), T((x0 + x1) / 2 + 16, cy + a - 34, `${fmt(st.m, 1)} kg`, { a: 'start', s: 10.5, c: INK }));
+    if (st.m > 0) k.push(MO.tug(sv('rect', { x: (x0 + x1) / 2 - 10, y: cy + a - 30, width: 20, height: 60, rx: 3, fill: '#52617a', stroke: STEEL }), 0, -2 * a, per, { kt: '0;0.5;1' }), T((x0 + x1) / 2 + 16, cy + a - 34, `${fmt(st.m, 1)} kg`, { a: 'start', s: 10.5, c: INK }));
     k.push(...dimL(x0, cy + 46, x1, cy + 46, `L ${fmt(L, 0)} · d ${fmt(d, 0)}`, { ly: cy + 62 }));
     k.push(T(470, 64, 'Critical speed', { a: 'start', s: 10.5 }), T(470, 84, `${fmt(nc, 0)} rpm`, { a: 'start', c: INK, s: 15, w: 700 }), T(470, 106, `running ${fmt(st.rpm, 0)} rpm`, { a: 'start', s: 10.5 }));
     k.push(ii(x0 + 60, cy - 18, 'shcrit'));
@@ -325,8 +333,8 @@ function keyCard() {
     const k = [title(16, 18, 'Shaft, key and hub (section)')], cx = 150, cy = 118, R = 56, Rh = 92, sc = R / (st.d / 2), b = c.b * sc, h = c.h * sc, t1 = c.t1 * sc;
     k.push(sv('circle', { cx, cy, r: Rh, fill: '#46536a', stroke: STEEL }), sv('circle', { cx, cy, r: R, fill: '#3a4556', stroke: STEEL }));
     k.push(sv('rect', { x: cx - b / 2, y: cy - R - (h - t1), width: b, height: h, fill: AMBER, 'fill-opacity': 0.85, stroke: '#c9a23a' }));
-    k.push(...arrow(cx - b / 2 - 30, cy - R - (h - t1) / 2, cx - b / 2 - 2, cy - R - (h - t1) / 2, RED, 2), T(cx - b / 2 - 34, cy - R - (h - t1) / 2 - 8, 'hub pushes', { a: 'end', s: 10, c: RED, h: 1 }));
-    k.push(...arrow(cx + b / 2 + 30, cy - R + t1 / 2, cx + b / 2 + 2, cy - R + t1 / 2, RED, 2), T(cx + b / 2 + 34, cy - R + t1 / 2 + 4, 'shaft pushes', { a: 'start', s: 10, c: RED, h: 1 }));
+    k.push(MO.tug(arrow(cx - b / 2 - 30, cy - R - (h - t1) / 2, cx - b / 2 - 2, cy - R - (h - t1) / 2, RED, 2), 3, 0), T(cx - b / 2 - 34, cy - R - (h - t1) / 2 - 8, 'hub pushes', { a: 'end', s: 10, c: RED, h: 1 }));
+    k.push(MO.tug(arrow(cx + b / 2 + 30, cy - R + t1 / 2, cx + b / 2 + 2, cy - R + t1 / 2, RED, 2), -3, 0), T(cx + b / 2 + 34, cy - R + t1 / 2 + 4, 'shaft pushes', { a: 'start', s: 10, c: RED, h: 1 }));
     k.push(ln(cx - b / 2 - 4, cy - R, cx + b / 2 + 4, cy - R, { c: RED, w: 2, d: '4 2' }));
     k.push(T(cx, cy + 6, `Ø${fmt(st.d, 0)}`, { s: 12, c: INK, w: 600 }), T(cx, cy + Rh + 18, 'hub', { s: 10.5 }));
     k.push(T(330, 60, `key ${c.b} × ${c.h} × ${fmt(st.l, 0)}`, { a: 'start', s: 11, c: INK, w: 600 }), T(330, 82, `side pressure ${fmt(c.p, 0)} MPa`, { a: 'start', c: sfCol(sf * 1.5), s: 13, w: 700 }), T(330, 104, `shear on the dashed plane ${fmt(c.tau, 0)} MPa`, { a: 'start', s: 10.5 }), T(330, 124, `t1 ${c.t1} mm in the shaft, ${fmt(c.h - c.t1, 1)} mm in the hub`, { a: 'start', s: 10.5 }));

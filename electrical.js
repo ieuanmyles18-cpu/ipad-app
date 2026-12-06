@@ -790,6 +790,7 @@ function reversingCard() {
     k.push(sv('circle', { cx: 110, cy: yo + 74, r: 30, fill: 'none', stroke: INK, 'stroke-width': 2 }), wt(110, yo + 72, 'M', { fw: 700, fs: 15 }), wt(110, yo + 88, '3~', { fs: 11 }));
     // control notes as a mini ladder on the right
     const cx = 400; k.push(wt(cx, 40, 'Control interlocks', { a: 'start', fw: 600 }));
+    svg.setAttribute('viewBox', `0 0 680 ${Math.max(yo + 116, 190)}`);
     k.push(ii(234, 62, 'isolator'), ii(214, 108, 'fuse'), ii(156, yb + 62, 'kmfwd'), ii(318, yb + 62, 'kmrev'), ii(428, yj + 10, 'phaseswap'), ii(278, yo + 12, 'overload'), ii(142, yo + 48, 'motor3'), ii(540, 36, 'interlock'));
     ['Forward: Stop → Fwd ∥ KM1 → KM2 NC → KM1 coil', 'Reverse: Stop → Rev ∥ KM2 → KM1 NC → KM2 coil', 'Mechanical interlock KM1 ↔ KM2', 'Optional: NC of the opposite button', 'for direct reversing', '(∥ = hold-in contact in parallel)'].forEach((t, i) => k.push(wt(cx, 64 + i * 18, t, { a: 'start', fs: 10.5, c: i < 3 ? INK : DIM })));
     svg.append(...onTop(k)); wrap.replaceChildren(svg);

@@ -15,6 +15,7 @@ const ii = (...a) => U.ii(...a);
 const T = (x, y, text, o = {}) => sv('text', { x, y, class: o.h ? 'halo' : null, 'text-anchor': o.a || 'middle', fill: o.c || DIM, 'font-size': o.s || 11.5, 'font-weight': o.w || null, text });
 const ln = (x1, y1, x2, y2, o = {}) => sv('line', { x1, y1, x2, y2, stroke: o.c || DIM, 'stroke-width': o.w || 1, 'stroke-dasharray': o.d || null });
 const head = (x1, y1, x2, y2, c, s = 7) => { const a = Math.atan2(y2 - y1, x2 - x1), p = t => `${x2 - s * Math.cos(a + t)},${y2 - s * Math.sin(a + t)}`; return sv('polygon', { points: `${x2},${y2} ${p(0.45)} ${p(-0.45)}`, fill: c }); };
+const MO = window.CMS.mo;
 const arrow = (x1, y1, x2, y2, c = INK, w = 1.6) => [ln(x1, y1, x2, y2, { c, w }), head(x1, y1, x2, y2, c, 6 + w)];
 function dimL(x1, y1, x2, y2, label, o = {}) {
   const c = o.c || DIM, vert = Math.abs(x2 - x1) < Math.abs(y2 - y1), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
@@ -112,7 +113,7 @@ function jointSvg(s, c) {
     k.push(sv('rect', { x: x1, y, width: x2 - x1, height: h, fill: PLATE[i % 3], stroke: STEEL }));
     const lx = side === 'L' ? 46 : 284; k.push(T(lx, y + h / 2 + 4, `t ${t}`, { a: side === 'L' ? 'start' : 'end', s: 10, c: INK, h: 1 }));
     const F = c.planes === 2 && side === 'L' ? 'F/2' : 'F';
-    k.push(...(side === 'L' ? arrow(x1 - 2, y + h / 2, x1 - 28, y + h / 2, RED, 1.8) : arrow(x2 + 2, y + h / 2, x2 + 28, y + h / 2, RED, 1.8)), T(side === 'L' ? x1 - 16 : x2 + 16, y + h / 2 - 7, F, { s: 10, c: RED, h: 1 }));
+    k.push(side === 'L' ? MO.tug(arrow(x1 - 2, y + h / 2, x1 - 28, y + h / 2, RED, 1.8), -4, 0) : MO.tug(arrow(x2 + 2, y + h / 2, x2 + 28, y + h / 2, RED, 1.8), 4, 0), T(side === 'L' ? x1 - 16 : x2 + 16, y + h / 2 - 7, F, { s: 10, c: RED, h: 1 }));
     y += h; if (i < layers.length - 1) planesY.push(y); });
   const yb = y0 + H; // bottom of the stack
   // fastener: shank, threads, heads
@@ -124,7 +125,7 @@ function jointSvg(s, c) {
     k.push(T(X + bw * 0.85 + 6, yb + 24, c.thread ? 'thread in the shear plane' : 'plain shank in the shear plane', { a: 'start', s: 10, c: c.thread ? AMBER : DIM, h: 1 })); }
   else if (kind === 'rivet') k.push(sv('path', { d: `M${X - bw} ${y0 - 1} A ${bw} 11 0 0 1 ${X + bw} ${y0 - 1} Z`, fill: '#a7b2c2', stroke: '#c9d2de' }), sv('rect', { x: X - bw * 0.75, y: yb + 1, width: bw * 1.5, height: 8, rx: 3, fill: '#a7b2c2', stroke: '#c9d2de' }), T(X + bw + 6, y0 - 6, 'driven rivet fills the hole', { a: 'start', s: 10 }));
   else k.push(sv('rect', { x: X - bw * 0.8, y: y0 - 10, width: bw * 1.6, height: 8, rx: 2, fill: '#a7b2c2', stroke: '#c9d2de' }), sv('rect', { x: X - bw / 2, y: yb + 2, width: bw, height: 12, fill: '#8d99ab', stroke: '#c9d2de' }), sv('circle', { cx: X, cy: yb + 8, r: 2.5, fill: '#2b3340' }));
-  for (const py of planesY) k.push(ln(X - bw / 2 - 26, py, X + bw / 2 + 26, py, { c: RED, w: 2.6, d: '7 3' }));
+  for (const py of planesY) k.push(ln(X - bw / 2 - 26, py, X + bw / 2 + 26, py, { c: RED, w: 2.6, d: '7 3' }), ...MO.dash(`M${X - bw / 2 - 26} ${py} L${X + bw / 2 + 26} ${py}`, { speed: 18, w: 1.2, op: 0.8, c: '#ffd0c8', da: '3 10' }));
   k.push(T(X, y0 - 22 - (kind === 'rivet' ? 4 : 0), `${c.f.kind === 'bolt' ? 'M' + c.d : 'Ø' + c.d} · ${c.n} off`, { c: INK, s: 11, w: 600 }));
   k.push(ii(X + bw / 2 + 36, planesY[0], c.planes === 2 ? 'fsdouble' : 'fsplane'));
   if (kind === 'bolt') k.push(ii(X - bw * 0.85 - 14, yb + 8, 'fsthread')); else if (kind === 'rivet') k.push(ii(X - bw - 14, y0 - 4, 'fsrivet')); else k.push(ii(X - bw - 12, y0 - 6, 'fspin'));
@@ -137,7 +138,7 @@ function jointSvg(s, c) {
   if (c.n > shown) k.push(T(px0 + pw - 4, py0 - 6, `${c.n} in all`, { a: 'end', s: 10 }));
   k.push(ln(px0, cy - r, hx(0), cy - r, { c: AMBER, w: 1.6, d: '4 3' }), ln(px0, cy + r, hx(0), cy + r, { c: AMBER, w: 1.6, d: '4 3' }));
   k.push(ln(hx(0), py0, hx(0), py0 + ph, { c: BLUE, w: 1.2, d: '3 3' }));
-  k.push(...arrow(px0 + pw + 4, cy, px0 + pw + 30, cy, RED, 1.8));
+  k.push(MO.tug(arrow(px0 + pw + 4, cy, px0 + pw + 30, cy, RED, 1.8), 4, 0));
   k.push(...dimL(px0, py0 + ph + 14, hx(0), py0 + ph + 14, `e1 ${fmt(s.e1, 0)}`, { ly: py0 + ph + 28 }));
   if (shown > 1) k.push(...dimL(hx(0), py0 + ph + 14, hx(1), py0 + ph + 14, `p1 ${fmt(s.p1, 0)}`, { ly: py0 + ph + 28 }));
   k.push(...dimL(px0 - 12, py0, px0 - 12, py0 + ph, `w ${fmt(s.w, 0)}`, { lx: px0 - 16, a: 'end' }));
@@ -227,10 +228,10 @@ function groupCard() {
     const Lmax = 38, rr = Math.max(4, Math.min(9, Math.min(st.px, st.py) * sc * 0.18));
     g.F.forEach((b, i) => { const mx = i === g.imax, x = X(b.x), y = Y(b.y), sx = b.fx / g.Rmax * Lmax, sy = -b.fy / g.Rmax * Lmax;
       k.push(sv('circle', { cx: x, cy: y, r: rr, fill: mx ? RED : '#8d99ab', stroke: '#c9d2de' }));
-      if (b.R > g.Rmax * 0.04) k.push(...arrow(x, y, x + sx, y + sy, mx ? RED : AMBER, mx ? 2.2 : 1.5)); });
+      if (b.R > g.Rmax * 0.04) k.push(MO.tug(arrow(x, y, x + sx, y + sy, mx ? RED : AMBER, mx ? 2.2 : 1.5), sx * 0.14, sy * 0.14)); });
     k.push(ln(X(0) - 7, Y(0), X(0) + 7, Y(0), { c: INK }), ln(X(0), Y(0) - 7, X(0), Y(0) + 7, { c: INK }));
     const lx = X(st.e), yTop = Y(hy + m);
-    k.push(...arrow(lx, yTop - 36, lx, yTop - 2, RED, 2.2), T(lx + 8, yTop - 26, `P ${fmt(st.P, 1)} kN`, { a: 'start', s: 11, c: INK, w: 600, h: 1 }));
+    k.push(MO.tug(arrow(lx, yTop - 36, lx, yTop - 2, RED, 2.2), 0, 4), T(lx + 8, yTop - 26, `P ${fmt(st.P, 1)} kN`, { a: 'start', s: 11, c: INK, w: 600, h: 1 }));
     if (st.e > 0) k.push(...dimL(X(0), Y(-hy - m) + 18, lx, Y(-hy - m) + 18, `e ${fmt(st.e, 0)}`, { ly: Y(-hy - m) + 32 }), ln(X(0), Y(0) + 8, X(0), Y(-hy - m) + 22, { c: '#5b6676', d: '3 3' }), ln(lx, yTop, lx, Y(-hy - m) + 22, { c: '#5b6676', d: '3 3' }));
     const b = g.F[g.imax], rx = 420;
     k.push(T(rx, 60, 'Most loaded fastener', { a: 'start', s: 10.5 }), T(rx, 80, `${fmt(g.Rmax / 1000, 2)} kN`, { a: 'start', c: sfCol(sf), s: 15, w: 700 }),

@@ -60,13 +60,16 @@ function beamCard() {
       ymax > limit ? verdict(`Deflection ${fmt(ymax, 2)} mm exceeds L/${st.lim}. Deflection scales with 1/I: a ${fmt(Math.cbrt(ymax / limit), 2)}× deeper rectangle would meet it.`, 'bad') : verdict(`Within L/${st.lim}.`, 'good'),
       sf != null && sf < 1.5 ? verdict(`Safety factor ${fmt(sf, 2)} on yield is low.`, 'bad') : null);
     // sketch
-    const x0 = 60, x1 = 540, yb = 50, g = [sv('line', { x1: x0, x2: x1, y1: yb, y2: yb, stroke: INK, 'stroke-width': 6, 'stroke-linecap': 'round' })];
+    // the beam bends under the load and springs back (deflection exaggerated); its shape depends on the supports
+    const x0 = 60, x1 = 540, yb = 50, MO = window.CMS.mo, shp = C.fixed === 'left' ? u => u * u * (3 - u) / 2 : C.fixed === 'pin' ? u => Math.sin(Math.PI * u) : u => 16 * u * u * (1 - u) * (1 - u);
+    const bend = a => Array.from({ length: 31 }, (_, i) => `${(x0 + (x1 - x0) * i / 30).toFixed(1)},${(yb + a * shp(i / 30)).toFixed(1)}`).join(' ');
+    const g = [MO.anim(sv('polyline', { points: bend(0), fill: 'none', stroke: INK, 'stroke-width': 6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }), 'points', [bend(0), bend(12), bend(0)], 2.4, { kt: '0;0.45;1', mode: 'spline' })];
     const pin = x => sv('polygon', { points: `${x},${yb + 4} ${x - 10},${yb + 22} ${x + 10},${yb + 22}`, fill: 'none', stroke: INK, 'stroke-width': 1.6 });
     const wall = x => [sv('line', { x1: x, x2: x, y1: yb - 26, y2: yb + 26, stroke: INK, 'stroke-width': 2 }), ...[0, 1, 2, 3, 4].map(i => sv('line', { x1: x, x2: x + (x < 300 ? -8 : 8), y1: yb - 22 + i * 11, y2: yb - 14 + i * 11, stroke: DIM }))];
     if (C.fixed === 'left') g.push(...wall(x0)); else if (C.fixed === 'pin') g.push(pin(x0), pin(x1)); else g.push(...wall(x0), ...wall(x1));
     const arrow = x => [sv('line', { x1: x, x2: x, y1: 10, y2: yb - 6, stroke: 'var(--series-2)', 'stroke-width': 2 }), sv('path', { d: `M${x - 5} ${yb - 14} L${x} ${yb - 5} L${x + 5} ${yb - 14}`, fill: 'none', stroke: 'var(--series-2)', 'stroke-width': 2 })];
-    if (C.udl) for (let i = 0; i <= 10; i++) g.push(...arrow(x0 + (x1 - x0) * i / 10).map(n => (n.setAttribute('y1', 24), n)));
-    else g.push(...arrow(C.fixed === 'left' ? x1 : (x0 + x1) / 2));
+    if (C.udl) for (let i = 0; i <= 10; i++) g.push(MO.tug(arrow(x0 + (x1 - x0) * i / 10).map(n => (n.setAttribute('y1', 24), n)), 0, 12 * shp(i / 10), 2.4));
+    else g.push(MO.tug(arrow(C.fixed === 'left' ? x1 : (x0 + x1) / 2), 0, 12, 2.4));
     g.push(sv('text', { x: 300, y: 100, 'text-anchor': 'middle', fill: DIM, 'font-size': 11, text: `L = ${fmt(L)} mm · ${C.udl ? `${fmt(st.w, 2)} N/mm` : `${fmt(P)} N`}` }));
     draw.replaceChildren(...g);
   }

@@ -134,6 +134,8 @@ function ballSvg({ D, ap, Deff, step, h }) {
   k.push(dimL(cx - R, 52, cx + R, 52, `ball Ø${fmt(D, 1)}`, { ly: 47, tc: '#e8ecf2' }));
   k.push(ln(cx - half, ys, cx + half, ys, { c: CUT, w: 4 }), T(cx, ys - 8, `Deff ${fmt(Deff, 2)}`, { c: CUT, w: 600 }));
   k.push(ln(cx + R, ys, cx + R + 30, ys, { d: '2 3' }), ln(cx, bottom, cx + R + 30, bottom, { d: '2 3' }), dimL(cx + R + 24, ys, cx + R + 24, bottom, `ap ${fmt(ap, 2)}`, { lx: cx + R + 30, ly: Math.min(ys, bottom - 10) - 4 }));
+  // the ball turning: streaks sweep across the shank and the ball
+  for (const yy of [64, 88, 140, 160]) { const hw = yy <= cy ? R - 4 : Math.sqrt(Math.max(0, R * R - (yy - cy) ** 2)) - 4; if (hw > 6) k.push(...MO.dash(`M${cx - hw} ${yy} L${cx + hw} ${yy}`, { speed: 40, w: 1.2, op: 0.3, c: '#e6edf6', da: '2 14' })); }
   k.push(T(cx, 120, 'speed is zero at the centre', { s: 10.5, c: '#d4dbe5' }));
   k.push(ii(cx + 48, ys - 12, 'deff'), ii(cx - R + 14, 80, 'ballnose'));
   // scallops
@@ -144,6 +146,8 @@ function ballSvg({ D, ap, Deff, step, h }) {
   k.push(sv('path', { d: `${profilePath(pts, X, Y)} L${x1} 230 L${x0} 230 Z`, fill: WORK, stroke: WORKS }), sv('path', { d: profilePath(pts, X, Y), fill: 'none', stroke: CUT, 'stroke-width': 2 }));
   for (let i = 0; i < passes; i++) k.push(arrow(X(i * step), 58, X(i * step), 76, BLUE, 1.4), T(X(i * step), 52, `${i + 1}`, { c: BLUE, s: 10.5 }));
   k.push(T(x0 - 8, 52, 'pass', { a: 'end', c: BLUE, s: 10.5 }));
+  // the cutter steps over pass by pass, leaving a cusp between each
+  if (!MO.still()) { const mk1 = sv('circle', { cx: X(0), cy: 82, r: 4.5, fill: BLUE, stroke: '#0d0f12' }); mk1.append(sv('animate', { attributeName: 'cx', values: Array.from({ length: passes }, (_, i) => X(i * step).toFixed(1)).join(';'), dur: `${passes * 0.7}s`, calcMode: 'discrete', repeatCount: 'indefinite' })); k.push(mk1); }
   k.push(dimL(X(step), 96, X(2 * step), 96, `stepover ${fmt(step, 3)}`), ln(X(step), 82, X(step), base, { d: '2 3' }), ln(X(2 * step), 82, X(2 * step), base, { d: '2 3' }));
   const xc = X(3.5 * step);
   k.push(ln(xc, base - peakP, 580, base - peakP, { d: '2 3' }), ln(x1, base, 580, base, { d: '2 3' }), dimL(572, base - peakP, 572, base, `h ${fmt(h * 1000, 1)} µm`, { lx: 596, ly: base - peakP - 8, a: 'end' }));
@@ -230,7 +234,9 @@ function tapSvg({ d, P, drill, kind }) {
     const yy = u < P / 4 ? yMin : u < P / 4 + 0.3125 * P ? yMin - (u - P / 4) / (0.3125 * P) * (yMin - yM) : u < 3 * P / 8 + 0.3125 * P ? yM : yM + (u - 3 * P / 8 - 0.3125 * P) / (0.3125 * P) * (yMin - yM);
     pts.push([x0 + x * kx, Math.min(yy, yD)]); }
   k.push(sv('path', { d: `M${x0} 34 ${pts.map(p => `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')} L${x1} 34 Z`, fill: WORK, stroke: WORKS }), T(x0 + 8, 50, 'nut / part material', { a: 'start', s: 11 }));
-  k.push(sv('path', { d: pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' '), fill: 'none', stroke: CUT, 'stroke-width': 1.8 }));
+  const prof = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+  // the tap's cutting edges follow the helix: marks run along the thread form, one pitch per turn
+  k.push(sv('path', { d: prof, fill: 'none', stroke: CUT, 'stroke-width': 1.8 }), ...MO.dash(prof, { speed: 60, w: 2.4, op: 0.75, c: '#fff1c2', da: '6 40' }));
   const line = (y, c, t, ty, dash) => [ln(x0, y, x1 + 14, y, { c, d: dash }), T(x1 + 18, ty ?? y + 4, t, { a: 'start', c })];
   const lo = Math.max(yMin, yD), hi = Math.min(yMin, yD);
   k.push(line(yM, INK, `major Ø ${fmt(d, 3)}`, yM - 2, '2 3'), line(yMin, BLUE, `minor Ø ${fmt(D1, 3)}`, yMin === lo ? lo + 16 : hi - 6, '5 3'), line(yD, CUT, `tap drill Ø ${fmt(drill, 2)}`, yD === lo && yD !== yMin ? lo + 16 : hi - 6, '6 3'));

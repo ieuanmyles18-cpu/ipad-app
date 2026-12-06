@@ -3,6 +3,7 @@
    First estimates: the welding standard, procedure qualification and inspection take precedence. */
 (() => {
 'use strict';
+const MO = window.CMS.mo;
 const { el, sv, fmt, store } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox, chips } = U;
 const $ = s => document.querySelector(s);
@@ -77,14 +78,16 @@ function weldSvg(s, c) {
     for (const sd of sides) { const x0 = cx + sd * 9; k.push(sv('polygon', { points: `${x0},${by} ${x0 + sd * z},${by} ${x0},${by - z}`, fill: WELD, stroke: '#b5832a' })); }
     const x0 = cx + 9; k.push(ln(x0, by, x0 + z / 2, by - z / 2, { c: RED, w: 1.6, d: '3 2' }), T(x0 + z / 2 + 6, by - z / 2 - 4, `a ${fmt(c.a, 1)}`, { a: 'start', s: 10.5, c: INK, h: 1 }));
     k.push(...dimL(x0, by + 32, x0 + z, by + 32, `z ${fmt(c.z, 1)}`, { ly: by + 46 }));
-    k.push(...arrow(cx, by - 102, cx, by - 124, RED, 2.2), T(cx + 10, by - 112, `F ${fmt(s.F, 1)} kN`, { a: 'start', s: 11, c: INK, w: 600, h: 1 }));
+    // the load runs down the upright, through the weld throat(s) and spreads into the base plate
+    for (const sd of sides) k.push(...MO.dots(`M${cx + sd * 4} ${by - 96} L${cx + sd * 4} ${by - z * 0.6} L${cx + sd * (9 + z * 0.35)} ${by - z * 0.25} L${cx + sd * (9 + z * 1.4)} ${by + 11} L${cx + sd * (60 + z)} ${by + 11}`, { n: 3, dur: 2.6, r: 2.1, c: '#ffd27a', op: 0.9, fade: '0;1;1;0', off: sd > 0 ? 0.4 : 0 }));
+    k.push(MO.tug(arrow(cx, by - 102, cx, by - 124, RED, 2.2), 0, -4), T(cx + 10, by - 112, `F ${fmt(s.F, 1)} kN`, { a: 'start', s: 11, c: INK, w: 600, h: 1 }));
     k.push(ii(x0 + z + 14, by - 6, 'wdleg'), ii(x0 + z / 2 - 16, by - z / 2 - 16, 'wdthroat'), ii(cx - 34, by - 70, 'wdtrans'));
   } else {
     k.push(sv('rect', { x: 40, y: by - 22, width: 160, height: 22, fill: '#46536a', stroke: STEEL }), sv('rect', { x: 100, y: by, width: 160, height: 22, fill: '#3a4556', stroke: STEEL }));
     k.push(sv('polygon', { points: `${200},${by - 22} ${200},${by} ${200 + z},${by}`, fill: WELD, stroke: '#b5832a' }));
     k.push(ln(200, by, 200 + z / 2, by - z / 2, { c: RED, w: 1.6, d: '3 2' }), T(200 + z / 2 + 6, by - z / 2 - 6, `a ${fmt(c.a, 1)}`, { a: 'start', s: 10.5, c: INK, h: 1 }));
     k.push(...dimL(200, by + 34, 200 + z, by + 34, `z ${fmt(c.z, 1)}`, { ly: by + 48 }));
-    k.push(sv('circle', { cx: 70, cy: by - 11, r: 7, fill: 'none', stroke: RED, 'stroke-width': 1.8 }), sv('circle', { cx: 70, cy: by - 11, r: 2, fill: RED }), T(70, by - 26, 'F out of the page', { s: 10, c: RED, h: 1 }));
+    k.push(MO.pulse(sv('circle', { cx: 70, cy: by - 11, r: 7, fill: 'none', stroke: RED, 'stroke-width': 1.8 })), sv('circle', { cx: 70, cy: by - 11, r: 2, fill: RED }), T(70, by - 26, 'F out of the page', { s: 10, c: RED, h: 1 }));
     k.push(ii(200 + z + 14, by - 4, 'wdleg'), ii(200 + z / 2 - 14, by - z / 2 - 18, 'wdthroat'), ii(110, by - 40, 'wdlong'));
   }
   // weld symbol (ISO 2553): arrow, reference line, identification line, fillet triangle(s), throat and length
@@ -154,9 +157,9 @@ function groupCard() {
     k.push(sv('rect', { x: X(Math.min(0, ...xs.slice(0, -1))) - 26, y: Y(ymax) - 14, width: 22, height: (ymax - ymin) * sc + 28, fill: '#3a4556', stroke: STEEL }), T(X(Math.min(0, ...xs.slice(0, -1))) - 15, Y(ymin) + 30, 'column', { s: 10 }));
     k.push(sv('path', { d: `M${X(0)} ${Y(ymax)} H${X(Math.max(st.shape === 'line' ? 0 : st.b, g.ex) + 16)} V${Y(ymin)} H${X(0)} Z`, fill: '#46536a', 'fill-opacity': 0.75, stroke: STEEL }));
     for (const [[x1, y1], [x2, y2]] of lines) k.push(ln(X(x1), Y(y1), X(x2), Y(y2), { c: WELD, w: 6 }));
-    const L = 34; for (const q of g.ends) { const mx = Math.abs(q.f - g.fmax) < 1e-6; k.push(...arrow(X(q.x), Y(q.y), X(q.x) + q.fx / g.fmax * L, Y(q.y) - q.fy / g.fmax * L, mx ? RED : AMBER, mx ? 2.2 : 1.4)); }
+    const L = 34; for (const q of g.ends) { const mx = Math.abs(q.f - g.fmax) < 1e-6; k.push(MO.tug(arrow(X(q.x), Y(q.y), X(q.x) + q.fx / g.fmax * L, Y(q.y) - q.fy / g.fmax * L, mx ? RED : AMBER, mx ? 2.2 : 1.4), q.fx / g.fmax * L * 0.14, -q.fy / g.fmax * L * 0.14)); }
     k.push(ln(X(g.xc) - 7, Y(g.yc), X(g.xc) + 7, Y(g.yc), { c: INK }), ln(X(g.xc), Y(g.yc) - 7, X(g.xc), Y(g.yc) + 7, { c: INK }));
-    k.push(...arrow(X(g.ex), Y(ymax) - 40, X(g.ex), Y(ymax) - 4, RED, 2.2), T(X(g.ex) + 8, Y(ymax) - 30, `P ${fmt(st.P, 1)} kN`, { a: 'start', s: 11, c: INK, w: 600, h: 1 }));
+    k.push(MO.tug(arrow(X(g.ex), Y(ymax) - 40, X(g.ex), Y(ymax) - 4, RED, 2.2), 0, 4), T(X(g.ex) + 8, Y(ymax) - 30, `P ${fmt(st.P, 1)} kN`, { a: 'start', s: 11, c: INK, w: 600, h: 1 }));
     if (st.e > 0) k.push(...dimL(X(g.xc), Y(ymin) + 22, X(g.ex), Y(ymin) + 22, `e ${fmt(st.e, 0)}`, { ly: Y(ymin) + 36 }));
     const rx = 430; k.push(T(rx, 70, 'Throat needed', { a: 'start', s: 10.5 }), T(rx, 90, `${fmt(aReq, 1)} mm`, { a: 'start', c: uCol(u), s: 15, w: 700 }), T(rx, 112, `${fmt(g.fmax, 0)} N/mm at the red corner`, { a: 'start', s: 10.5 }), T(rx, 132, 'arrows: force on the weld', { a: 'start', s: 10 }));
     k.push(ii(X(g.xc) - 14, Y(g.yc) - 14, 'wdcent'), ii(X(g.ex) + 14, Y(ymax) - 10, 'wdecc'), ii(rx + 130, 86, 'wdmax'), ii(rx + 150, 128, 'wdgroup'));

@@ -67,7 +67,8 @@ function spectrumSvg(lam) {
   const W = 600, L = 20, R = 580, lo = -14, hi = 5, X = m => L + (Math.log10(m) - lo) / (hi - lo) * (R - L), k = [title(16, 18, 'The electromagnetic spectrum (wavelength, log scale)')];
   // a wave that stretches from gamma (short, left) to radio (long, right)
   let wp = '', ph = 0; for (let x = L; x <= 480; x++) { const per = 3 + ((x - L) / (480 - L)) ** 2.2 * 70; ph += 2 * Math.PI / per; wp += `${x === L ? 'M' : 'L'}${x} ${(46 - 7 * Math.sin(ph)).toFixed(1)} `; }
-  k.push(sv('path', { d: wp, fill: 'none', stroke: '#9aa7b8', 'stroke-width': 1.3 }), T(L, 66, '← shorter waves, more energy per photon', { a: 'start', s: 10 }), T(R, 66, 'longer waves, less energy →', { a: 'end', s: 10 }));
+  // a bright pulse runs along the wave: every band travels at the same speed, only the wavelength differs
+  k.push(sv('path', { d: wp, fill: 'none', stroke: '#9aa7b8', 'stroke-width': 1.3 }), ...MO.dash(wp, { speed: 90, w: 2.4, op: 0.9, c: '#fff6d8', da: '14 160' }), T(L, 66, '← shorter waves, more energy per photon', { a: 'start', s: 10 }), T(R, 66, 'longer waves, less energy →', { a: 'end', s: 10 }));
   const y0 = 84, hgt = 34;
   for (const b of BANDS) { const x1 = X(b[2]), x2 = X(b[3]); k.push(sv('rect', { x: x1, y: y0, width: x2 - x1, height: hgt, fill: b[4], 'fill-opacity': b[0] === 'bvis' ? 0 : 0.35, stroke: b[4], 'stroke-width': 0.8 })); }
   const gi = 'rb' + (++gid), stops = []; for (let n = 380; n <= 780; n += 20) stops.push(sv('stop', { offset: `${(n - 380) / 4}%`, 'stop-color': lamRGB(n) }));
@@ -296,6 +297,8 @@ function irThermoCard() {
     k.push(sv('path', { d: `M${x0 - 40} ${y0 - 14} L${x0} ${y0 - 10} L${x0} ${y0 + 10} L${x0 - 40} ${y0 + 14} L${x0 - 40} ${y0 + 40} L${x0 - 52} ${y0 + 40} L${x0 - 52} ${y0 - 14} Z`, fill: '#56657c', stroke: STEEL }));
     k.push(sv('polygon', { points: `${x0},${y0 - 6} ${x1},${y0 - sh} ${x1},${y0 + sh} ${x0},${y0 + 6}`, fill: RED, 'fill-opacity': 0.12, stroke: RED, 'stroke-dasharray': '4 4' }));
     k.push(sv('rect', { x: x1, y: y0 - th, width: 16, height: 2 * th, fill: '#c9d2de', 'fill-opacity': 0.5, stroke: STEEL }), sv('rect', { x: x1, y: y0 - sh, width: 6, height: 2 * sh, fill: RED, 'fill-opacity': 0.7 }));
+    // infrared from the spot travels back into the lens; from beyond the target edge if the spot spills over
+    for (const f of [-0.7, -0.25, 0.25, 0.7]) k.push(...MO.dots(`M${x1 - 1} ${y0 + f * sh} L${x0 + 2} ${y0 + f * 5}`, { n: 2, dur: 1.8, r: 1.8, c: '#ff8a6a', op: 0.85, fade: '0;1;1;0.3', off: (f + 1) * 0.45 }));
     k.push(dimL(x0, y0 + 60, x1, y0 + 60, `${st.d} mm`, { ly: y0 + 76 }), T(x1 + 24, y0 - 22, `target ${st.tgt} mm`, { a: 'start', c: INK }), T(x1 + 24, y0 + 4, `spot ${fmt(spot, 1)} mm`, { a: 'start', c: RED }), T(x0 - 46, y0 + 56, `D:S ${st.ds}:1`, { s: 10.5 }));
     k.push(T(275, 40, `reads ${fmt(app, 1)} °C for a true ${st.Tt} °C`, { c: Math.abs(err) > 5 ? AMBER : GREEN, w: 600 }), T(275, 56, '(spot drawn ×6 for clarity)', { s: 10 }));
     k.push(ii(x0 - 30, y0 - 28, 'irthermo'), ii(240, y0 - 30, 'dsratio'), ii(x1 + 8, y0 + th + 18, 'emiss'));
@@ -346,7 +349,7 @@ function uvCureCard() {
       note('Dose (mJ/cm²) = irradiance (mW/cm²) × time (s). Use the adhesive maker\'s dose and wavelength, and measure the irradiance with a radiometer at the part: lamps fade with age and dirty windows.'));
     const k = [title(16, 18, 'Lamp, distance and the cure spot')], lx = 160, ly = 44, py = 190, dpx = Math.min(130, 20 + st.d * 1.2);
     k.push(sv('rect', { x: lx - 30, y: ly - 14, width: 60, height: 18, rx: 4, fill: '#56657c', stroke: STEEL }), sv('polygon', { points: `${lx - 20},${ly + 4} ${lx + 20},${ly + 4} ${lx + 60},${ly + 4 + dpx} ${lx - 60},${ly + 4 + dpx}`, fill: VIOLET, 'fill-opacity': 0.2, stroke: VIOLET, 'stroke-dasharray': '4 4' }));
-    for (const f of [-0.7, -0.35, 0, 0.35, 0.7]) k.push(...arrow(lx + f * 18, ly + 6, lx + f * 55, ly + dpx, VIOLET, 1));
+    for (const f of [-0.7, -0.35, 0, 0.35, 0.7]) k.push(...arrow(lx + f * 18, ly + 6, lx + f * 55, ly + dpx, VIOLET, 1), ...MO.dots(`M${lx + f * 18} ${ly + 6} L${lx + f * 55} ${ly + dpx - 2}`, { n: 2, dur: 1.4, r: 1.8, c: '#d7c8ff', op: 0.9, fade: '1;1;0.2', off: Math.abs(f) * 0.6 }));
     k.push(sv('rect', { x: lx - 90, y: ly + 4 + dpx, width: 180, height: 12, fill: '#c9d2de', 'fill-opacity': 0.4, stroke: STEEL }), T(lx, ly + 34 + dpx, 'part and adhesive', { s: 10.5 }));
     k.push(dimL(lx + 110, ly + 4, lx + 110, ly + 4 + dpx, `${st.d} mm`));
     const bx = 330, bw = 240; k.push(T(bx, 60, 'Dose builds up with time', { a: 'start', c: INK }), sv('rect', { x: bx, y: 74, width: bw, height: 22, rx: 4, fill: '#2c323b' }), sv('rect', { x: bx, y: 74, width: bw, height: 22, rx: 4, fill: VIOLET, 'fill-opacity': 0.6 }), T(bx + bw / 2, 89, `${st.dose} mJ/cm² after ${t < 120 ? fmt(t, 1) + ' s' : fmt(t / 60, 1) + ' min'}`, { c: '#0d0f12', w: 700 }),
@@ -370,7 +373,7 @@ function uvSafetyCard() {
     out.replaceChildren(tiles(tile('Limit from effective UV', ft(t1), '', '30 J/m² per day (weighted 180–400 nm)'), tile('Limit from UV-A to the eye', ft(t2), '', '10 kJ/m² per day (315–400 nm)'), tile('Allowed exposure', ft(t), '', `you need ${st.hours} h`)),
       ok ? verdict('Within the daily limits for the time needed.', 'good') : verdict(`Over the limit after ${ft(t)}: shield the source, increase the distance, or wear UV-rated face shield, glasses and gloves, and cover skin.`, 'bad'));
     const k = [title(16, 18, 'Allowed time against a working day')], x0 = 40, w = 520, f = Math.min(1, t / Math.max(want, 1));
-    k.push(sv('rect', { x: x0, y: 40, width: w, height: 26, rx: 5, fill: '#2c323b' }), sv('rect', { x: x0, y: 40, width: Math.max(3, f * w), height: 26, rx: 5, fill: ok ? GREEN : RED, 'fill-opacity': 0.7 }), T(x0 + 8, 58, `allowed ${ft(t)}`, { a: 'start', c: '#0d0f12', w: 700 }), T(x0 + w, 84, `needed ${st.hours} h`, { a: 'end' }), ii(x0 + w + 20, 52, 'uvlimit'));
+    k.push(sv('rect', { x: x0, y: 40, width: w, height: 26, rx: 5, fill: '#2c323b' }), sv('rect', { x: x0, y: 40, width: Math.max(3, f * w), height: 26, rx: 5, fill: ok ? GREEN : RED, 'fill-opacity': 0.7 }), (f * w > 130 ? T(x0 + 8, 58, `allowed ${ft(t)}`, { a: 'start', c: '#0d0f12', w: 700 }) : T(x0 + Math.max(3, f * w) + 8, 58, `allowed ${ft(t)}`, { a: 'start', c: ok ? GREEN : RED, w: 700 })), T(x0 + w, 84, `needed ${st.hours} h`, { a: 'end' }), ii(x0 + w + 20, 52, 'uvlimit'));
     fig.replaceChildren(mk(600, 100, 'UV exposure time', k));
   }
   bind('rad.uvs', st, I, render); render();
@@ -456,6 +459,9 @@ function decayCard() {
     out.replaceChildren(tiles(tile('Activity now', A >= 1 ? fmt(A, A >= 100 ? 0 : 1) : fmt(A * 1000, 1), A >= 1 ? 'GBq' : 'MBq', `${fmt(A / 37, 2)} Ci`), tile('Left', f >= 0.01 ? fmt(f * 100, 1) : f.toExponential(1), '%', `${fmt(n, 2)} half-lives`), tile('Half-life', fDays(st.half)), tile('Down to 10%', fDays(st.half * 3.32), '', 'and to 1% in ' + fDays(st.half * 6.64))));
     const k = [title(16, 18, `Radioactive decay after ${fDays(td)}`)], left = Math.round(f * 100), dead = new Set(ORDER.slice(0, 100 - left));
     for (let i = 0; i < 100; i++) { const x = 34 + (i % 20) * 14, y = 44 + Math.floor(i / 20) * 14; k.push(sv('circle', { cx: x, cy: y, r: 5, fill: dead.has(i) ? '#3a414c' : '#ffd400', stroke: dead.has(i) ? '#4b5462' : '#b89a00' })); }
+    // now and then a radioactive atom gives off a flash (one decay); which one is pure chance
+    if (!MO.still()) ORDER.slice(100 - left).filter((_, j) => j % 9 === 4).slice(0, 6).forEach((i, j) => { const x = 34 + (i % 20) * 14, y = 44 + Math.floor(i / 20) * 14, fl = sv('circle', { cx: x, cy: y, r: 5, fill: 'none', stroke: '#fff6b0', 'stroke-width': 2, opacity: 0 });
+      fl.append(sv('animate', { attributeName: 'r', values: '5;5;13', keyTimes: '0;0.9;1', dur: `${3 + j * 0.7}s`, begin: `${-j * 1.3}s`, repeatCount: 'indefinite' }), sv('animate', { attributeName: 'opacity', values: '0;0;0.9;0', keyTimes: '0;0.88;0.92;1', dur: `${3 + j * 0.7}s`, begin: `${-j * 1.3}s`, repeatCount: 'indefinite' })); k.push(fl); });
     k.push(T(34 - 5, 128, `${left} of 100 atoms still radioactive`, { a: 'start', c: INK, s: 11 }), T(34 - 5, 144, 'each one decays at random; half go every half-life', { a: 'start', s: 10 }), ii(320, 48, 'halflife'));
     // half-life staircase
     const bx = 350, by = 130, bw = 210, bh = 80; k.push(ln(bx, by, bx + bw, by, { c: '#5b6676' }), ln(bx, by, bx, by - bh, { c: '#5b6676' }));
@@ -495,8 +501,8 @@ function penetrationCard() {
   for (const [x, w, c] of bars) k.push(sv('rect', { x, y: 42, width: w, height: 158, fill: c, 'fill-opacity': 0.75, rx: 2 }));
   rows.forEach(([key, lab, c, stop], i) => {
     const y = 58 + i * 40; k.push(sv('circle', { cx: 32, cy: y, r: 6, fill: c }), T(44, y + 4, lab, { a: 'start', c: INK, s: 11 }), ii(140, y - 10, key));
-    if (stop) { k.push(sv('path', { d: Array.from({ length: Math.floor((stop - 150) / 10) }, (_, j) => `${j ? 'L' : 'M'}${150 + j * 10} ${y + (j % 2 ? -4 : 4)}`).join(' '), fill: 'none', stroke: c, 'stroke-width': 2 }), sv('circle', { cx: stop - 4, cy: y, r: 3, fill: c })); }
-    else { k.push(ln(150, y, 390, y, { c, w: 3.5 }), ln(414, y, 490, y, { c, w: 1.8, d: null }), ln(534, y, 584, y, { c, w: 0.9, d: '3 3' }), head(560, y, 584, y, c, 6), T(452, y - 6, 'weaker', { s: 9.5, c }), T(560, y - 6, 'trace', { s: 9.5, c })); }
+    if (stop) { const zd = Array.from({ length: Math.floor((stop - 150) / 10) }, (_, j) => `${j ? 'L' : 'M'}${150 + j * 10} ${y + (j % 2 ? -4 : 4)}`).join(' '); k.push(sv('path', { d: zd, fill: 'none', stroke: c, 'stroke-width': 2 }), sv('circle', { cx: stop - 4, cy: y, r: 3, fill: c }), ...MO.dots(zd, { n: 2, dur: (stop - 150) / 120, r: 3, c: '#ffffff', op: 0.9, fade: '1;1;1;0', off: i * 0.3 })); }
+    else { k.push(...MO.dots(`M150 ${y} L584 ${y}`, { n: 3, dur: 3.2, r: 3, c: '#ffffff', op: 0.9, fade: '1;1;0.6;0.15', off: 0.2 }), ln(150, y, 390, y, { c, w: 3.5 }), ln(414, y, 490, y, { c, w: 1.8, d: null }), ln(534, y, 584, y, { c, w: 0.9, d: '3 3' }), head(560, y, 584, y, c, 6), T(452, y - 6, 'weaker', { s: 9.5, c }), T(560, y - 6, 'trace', { s: 9.5, c })); }
   });
   for (const [x, w, , t] of bars) k.push(T(x + w / 2, 214, t, { s: 9.5 }));
   const fig = figBox(); fig.append(mk(600, 222, 'Penetration of alpha, beta, gamma and neutron radiation', k));
@@ -556,6 +562,7 @@ function linkCard() {
     const a1 = Ys(st.h1), a2 = Ys(st.h2), xm = (x0 + x1) / 2, ym = (a1 + a2) / 2, rpx = r1 / hmax * 140, ang = Math.atan2(a2 - a1, x1 - x0) * 180 / Math.PI;
     k.push(sv('ellipse', { cx: xm, cy: ym, rx: (x1 - x0) / 2, ry: Math.max(2, rpx), fill: VIOLET, 'fill-opacity': 0.12, stroke: VIOLET, 'stroke-dasharray': '4 4', transform: `rotate(${ang} ${xm} ${ym})` }));
     k.push(ln(x0, gy, x0, a1, { c: STEEL, w: 3 }), ln(x1, gy, x1, a2, { c: STEEL, w: 3 }), ln(x0, a1, x1, a2, { c: '#ffe28a', w: 1.6 }), sv('circle', { cx: x0, cy: a1, r: 4, fill: '#ffe28a' }), sv('circle', { cx: x1, cy: a2, r: 4, fill: '#ffe28a' }));
+    k.push(...MO.dots(`M${x0} ${a1} L${x1} ${a2}`, { n: 3, dur: 2.4, r: 2.4, c: '#fff6d8', op: 0.9 }));
     k.push(T(x0, Math.min(a1, gy) - 10, `${st.h1} m`, { c: INK }), T(x1, a2 - 10, `${st.h2} m`, { c: INK }), T(xm, gy + 46, `${st.d} km · ${st.f} MHz · margin ${fmt(m, 0)} dB`, { c: m < 0 ? RED : m < st.margin ? AMBER : GREEN, w: 600 }));
     k.push(dimL(xm + 4, ym, xm + 4, ym - rpx, `r₁ ${fmt(r1, 1)} m`, { lx: xm + 10, ly: ym - rpx / 2 }), T(xm, bulgeY(xm) + 16, `Earth bulge ${fmt(bulgeM, 1)} m`, { s: 10, c: INK }));
     k.push(ii(x0 + 16, a1 - 4, 'antenna'), ii(x0 + (x1 - x0) * 0.3, a1 + (a2 - a1) * 0.3 - 0.917 * rpx - 12, 'fresnel'), ii(xm + 78, bulgeY(xm) + 12, 'earthbulge'), ii(x1 - 16, a2 - 4, 'rxsens'));
@@ -596,6 +603,8 @@ function antennaCard() {
     const dx = 370, dl = px(hw * 1000);
     // radiation pattern: a doughnut round the dipole, seen side-on as two lobes
     for (const sgn of [-1, 1]) k.push(sv('path', { d: `M${dx} 110 C${dx + sgn * 30} 62 ${dx + sgn * 92} 70 ${dx + sgn * 92} 110 C${dx + sgn * 92} 150 ${dx + sgn * 30} 158 ${dx} 110 Z`, fill: VIOLET, 'fill-opacity': 0.12, stroke: VIOLET }));
+    // energy leaves broadside (sideways), none off the ends
+    for (const sgn of [-1, 1]) for (const dy of [-16, 0, 16]) k.push(...MO.dots(`M${dx + sgn * 8} ${110 + dy * 0.3} L${dx + sgn * 88} ${110 + dy}`, { n: 2, dur: 1.6, r: 2, c: '#d7c8ff', op: 0.9, fade: '1;1;0', off: Math.abs(dy) * 0.03 }));
     k.push(ln(dx, 110 - dl / 2, dx, 106, { c: '#ffe28a', w: 3 }), ln(dx, 114, dx, 110 + dl / 2, { c: '#ffe28a', w: 3 }), sv('rect', { x: dx - 5, y: 105, width: 10, height: 10, fill: AMBER }), dimL(dx + 108, 110 - dl / 2, dx + 108, 110 + dl / 2, `${fmt(hw * 1000, 0)} mm`));
     k.push(T(dx, 210, 'half-wave dipole: strongest broadside, null off the ends', { s: 10.5 }));
     k.push(ii(qx - 60, gy - 14, 'groundplane'), ii(dx + 16, Math.max(30, 110 - dl / 2 + 6), 'dipole'), ii(dx - 104, 110, 'antpattern'));

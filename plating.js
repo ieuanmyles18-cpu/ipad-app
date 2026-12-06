@@ -286,8 +286,10 @@ function cpSvg(st, c) {
   const px = 430, Y = v => 64 + (-0.4 - v) / 1.3 * 180, zone = (a, b, colr) => sv('rect', { x: px, y: Y(a), width: 16, height: Y(b) - Y(a), fill: colr, 'fill-opacity': 0.55 });
   k.push(T(px - 6, 50, 'Potential, V (Ag/AgCl)', { a: 'start', s: 10.5, c: INK, w: 600 }), zone(-0.4, c.S[1], RED), zone(c.S[1], c.S[2], GREEN), zone(c.S[2], -1.7, AMBER));
   for (const v of [-0.4, -0.8, -1.2, -1.6]) k.push(ln(px - 4, Y(v), px, Y(v), { c: DIM }), T(px - 6, Y(v) + 4, fmt(v, 1), { a: 'end', s: 9.5 }));
-  const mark = (v, t, colr) => [ln(px + 16, Y(v), px + 26, Y(v), { c: colr, w: 2 }), T(px + 30, Y(v) + 4, t, { a: 'start', s: 10, c: colr })];
-  k.push(mark(c.S[3], `${c.S[0].split(' (')[0].toLowerCase()} bare ${fmt(c.S[3], 2)}`, INK), mark(c.S[1], `protected ${fmt(c.S[1], 2)}`, GREEN), mark(c.S[2], `limit ${fmt(c.S[2], 2)}`, AMBER), mark(c.An[3], `anode ${fmt(c.An[3], 2)}`, BLUE));
+  // labels kept at least 13 px apart so close potentials (anode and limit) never overprint
+  const mks = [[c.S[3], `${c.S[0].split(' (')[0].toLowerCase()} bare ${fmt(c.S[3], 2)}`, INK], [c.S[1], `protected ${fmt(c.S[1], 2)}`, GREEN], [c.S[2], `limit ${fmt(c.S[2], 2)}`, AMBER], [c.An[3], `anode ${fmt(c.An[3], 2)}`, BLUE]].sort((a, b) => b[0] - a[0]);
+  let ly = -Infinity;
+  for (const [v, t, colr] of mks) { const yy = Math.max(Y(v), ly + 13); ly = yy; k.push(ln(px + 16, Y(v), px + 22, Y(v), { c: colr, w: 2 }), ln(px + 22, Y(v), px + 27, yy, { c: colr, w: 1 }), T(px + 30, yy + 4, t, { a: 'start', s: 10, c: colr })); }
   k.push(T(px + 8, Y(-0.55) + 4, 'corrodes', { s: 9.5, c: INK }), T(px + 8, 262, 'over-protected below', { s: 9.5, c: INK }));
   k.push(ii(ax + aw + 12, ay - 10, 'cpanode'), ii(sx + 40, 120, 'cpstruct'), ii(ax + aw / 2 + 14, 70, 'cpbond'), ii(px + 160, 50, 'cpref'), ii(px + 8, Y(-1.45), 'cpover'));
   return mk(600, 272, 'Sacrificial anode cathodic protection and potential scale', k);
@@ -358,7 +360,7 @@ function galvSvg(st, c) {
   for (let j = 0; j < nI; j++) { const x = x0 + 18 + j * (xm - x0 - 30) / Math.max(1, nI - 1); k.push(...MO.dots(`M${x} ${y - 2} L${x + 8} ${y - 46}`, { n: 1, dur: 1.6, r: 2.2, c: '#ffb199', op: 0.95, fade: '1;1;0', off: j * 0.3 })); }
   for (let j = 0; j < 4; j++) { const x = xm + 20 + j * (x1 - xm - 40) / 3; k.push(...MO.dots(`M${x} ${y - 46} L${x - 4} ${y - 2}`, { n: 1, dur: 1.8, r: 2, c: '#cfe3ff', op: 0.9, fade: '0;1;1', off: j * 0.4 })); }
   k.push(...MO.dash(`M${x0 + 20} ${y + 30} L${x1 - 20} ${y + 30}`, { speed: 30, w: 1.2, op: 0.7, c: '#1c222b', da: '3 15' }));
-  k.push(T((x0 + xm) / 2, y + 24, 'anode: metal dissolves', { s: 10.5, c: '#1c222b', w: 600 }), T((xm + x1) / 2, y + 24, 'cathode: O₂ + H₂O → OH⁻', { s: 10.5, c: '#1c222b', w: 600 }));
+  k.push(T((x0 + xm) / 2, y + 24, xm - x0 > 170 ? 'anode: metal dissolves' : 'anode', { s: 10.5, c: '#1c222b', w: 600 }), T((xm + x1) / 2, y + 24, x1 - xm > 170 ? 'cathode: O₂ + H₂O → OH⁻' : 'cathode', { s: 10.5, c: '#1c222b', w: 600 }));
   k.push(T((x0 + x1) / 2, y + 58, `electrons flow through the metal: anode → cathode · ${fmt(c.d, 2)} V`, { s: 10.5, c: INK }));
   k.push(T((x0 + x1) / 2, y - 52, 'water, salt or condensation', { s: 10, c: '#9cc6ff', h: 1 }));
   k.push(ii(x0 + 12, y + 54, 'gvanode'), ii(x1 - 12, y + 54, 'gvcathode'), ii((x0 + x1) / 2 + 92, y - 56, 'gvdrop'), ii(xm, y - 12, 'gvarea'));

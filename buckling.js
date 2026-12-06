@@ -4,6 +4,7 @@
    Classical formulas as first estimates: design codes (EN 1993, AISC 360, EN 13445, ASME VIII) and tests take precedence. */
 (() => {
 'use strict';
+const MO = window.CMS.mo;
 const { el, sv, fmt, store } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox, chips } = U;
 const $ = s => document.querySelector(s);
@@ -126,9 +127,12 @@ function columnCard() {
     const botKind = st.ends === 'pp' ? 'pin' : baseKind;
     k.push(ln(X, yb, X, yt, { c: '#5b6676', d: '4 4' }));
     const pts = Array.from({ length: 41 }, (_, i) => { const x = i / 40; return [X + amp * modeShape(st.ends, x), yb - x * Hc]; });
-    k.push(sv('polyline', { points: pts.map(q => q.join(',')).join(' '), fill: 'none', stroke: col, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-opacity': 0.9 }));
-    k.push(...supportSvg(botKind, X, yb, false), ...supportSvg(topKind, X + amp * modeShape(st.ends, 1), yt, true));
-    const tx = X + amp * modeShape(st.ends, 1); k.push(...arrow(tx, 26, tx, topKind === 'fixed' ? yt - 14 : yt - 2, RED, 2.2), T(tx + 10, 34, `P = ${kN(c.P).join(' ')}`, { a: 'start', c: INK, s: 11, w: 600 }));
+    // the buckled shape breathes between a small and the full deflection, the free top (if any) moving with it
+    const shape = f => Array.from({ length: 41 }, (_, i) => { const x = i / 40; return `${(X + f * amp * modeShape(st.ends, x)).toFixed(1)},${(yb - x * Hc).toFixed(1)}`; }).join(' ');
+    k.push(MO.anim(sv('polyline', { points: pts.map(q => q.join(',')).join(' '), fill: 'none', stroke: col, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-opacity': 0.9 }), 'points', [shape(1), shape(0.55), shape(1)], 2.6, { kt: '0;0.5;1', mode: 'spline', ks: true }));
+    const tx = X + amp * modeShape(st.ends, 1), topG = [supportSvg(topKind, tx, yt, true), arrow(tx, 26, tx, topKind === 'fixed' ? yt - 14 : yt - 2, RED, 2.2)];
+    k.push(...supportSvg(botKind, X, yb, false), Math.abs(tx - X) > 1 ? MO.tug(topG, -0.45 * (tx - X), 0, 2.6, { kt: '0;0.5;1' }) : MO.tug(topG, 0, 3, 2.6, { kt: '0;0.5;1' }));
+    k.push(T(tx + 10, 34, `P = ${kN(c.P).join(' ')}`, { a: 'start', c: INK, s: 11, w: 600 }));
     k.push(...dimL(60, yb, 60, yt, `L ${fmt(st.L, 0)}`, { lx: 54, a: 'end', ly: (yb + yt) / 2 + 4 }));
     // effective length: the part of the shape that behaves like a pinned–pinned column (between inflection points)
     const seg = st.ends === 'pp' ? [0, 1] : st.ends === 'ff' ? [0.25, 0.75] : st.ends === 'fp' ? [0.301, 1] : [0, 1], bx = X + amp + 30;
@@ -203,8 +207,8 @@ function plateCard() {
     const longKind = st.edges === 'ss' ? 'ss' : st.edges === 'cl' ? 'cl' : 'ss';
     k.push(...edge(x0, y0 + H, x0 + W, y0 + H, longKind, 0, 1), ...edge(x0, y0, x0 + W, y0, st.edges === 'free' ? 'free' : longKind, 0, -1), ...edge(x0, y0, x0, y0 + H, 'ss', -1, 0), ...edge(x0 + W, y0, x0 + W, y0 + H, 'ss', 1, 0));
     if (st.edges === 'free') k.push(T(x0 + W / 2, y0 - 8, 'free edge', { s: 10, h: 1 }));
-    if (sh) { k.push(...arrow(x0 + 10, y0 - 10, x0 + W - 10, y0 - 10, RED, 1.6), ...arrow(x0 + W - 10, y0 + H + 12, x0 + 10, y0 + H + 12, RED, 1.6), ...arrow(x0 + W + 12, y0 + H - 10, x0 + W + 12, y0 + 10, RED, 1.6), ...arrow(x0 - 12, y0 + 10, x0 - 12, y0 + H - 10, RED, 1.6)); }
-    else for (let i = 0; i < 4; i++) { const y = y0 + H * (i + 0.5) / 4; k.push(...arrow(x0 - 34, y, x0 - 8, y, RED, 1.6), ...arrow(x0 + W + 34, y, x0 + W + 8, y, RED, 1.6)); }
+    if (sh) { k.push(MO.tug(arrow(x0 + 10, y0 - 10, x0 + W - 10, y0 - 10, RED, 1.6), 4, 0), MO.tug(arrow(x0 + W - 10, y0 + H + 12, x0 + 10, y0 + H + 12, RED, 1.6), -4, 0), MO.tug(arrow(x0 + W + 12, y0 + H - 10, x0 + W + 12, y0 + 10, RED, 1.6), 0, -4), MO.tug(arrow(x0 - 12, y0 + 10, x0 - 12, y0 + H - 10, RED, 1.6), 0, 4)); }
+    else for (let i = 0; i < 4; i++) { const y = y0 + H * (i + 0.5) / 4; k.push(MO.tug(arrow(x0 - 34, y, x0 - 8, y, RED, 1.6), 4, 0), MO.tug(arrow(x0 + W + 34, y, x0 + W + 8, y, RED, 1.6), -4, 0)); }
     k.push(...dimL(x0, y0 + H + 28, x0 + W, y0 + H + 28, `a ${fmt(st.a, 0)} mm`, { ly: y0 + H + 42 }), T(x0 - (sh ? 20 : 40), y0 + H / 2 + 4, `b ${fmt(st.b, 0)}`, { a: 'end', s: 10.5, c: INK }));
     const rx = 440; k.push(T(rx, 60, `t ${st.t} mm · b/t ${fmt(c.bt, 0)}`, { a: 'start', s: 10.5 }), T(rx, 84, `k = ${fmt(c.k, 2)}`, { a: 'start', c: INK, s: 12, w: 600 }), T(rx, 108, sh ? 'buckles at τ =' : 'buckles at σ =', { a: 'start', s: 10.5 }), T(rx, 126, `${fmt(c.scr, c.scr < 10 ? 2 : 0)} MPa`, { a: 'start', c: sfCol(c.sf), s: 15, w: 700 }), T(rx, 146, `applied ${st.sig} MPa`, { a: 'start', s: 10.5 }),
       T(rx, 172, sh ? 'red and blue:' : `${c.m} half-wave${c.m > 1 ? 's' : ''} along a`, { a: 'start', s: 10 }), T(rx, 186, sh ? 'bulges out and in' : 'red out, blue in', { a: 'start', s: 10 }));
@@ -257,14 +261,14 @@ function cylCard() {
     k.push(sv('rect', { x: x0, y: cy - Dh / 2, width: Lw, height: Dh, fill: '#3a4556', stroke: STEEL }), sv('ellipse', { cx: x0, cy, rx: ry, ry: Dh / 2, fill: '#2b3340', stroke: STEEL }), sv('ellipse', { cx: x0 + Lw, cy, rx: ry, ry: Dh / 2, fill: '#46536a', stroke: STEEL }));
     if (ax) { const id = 'cy' + (++gid), nx = Math.max(3, Math.round(Lw / 26)), ny = 3; k.push(sv('defs', {}, sv('clipPath', { id }, sv('rect', { x: x0, y: cy - Dh / 2, width: Lw, height: Dh })))); const g = sv('g', { 'clip-path': `url(#${id})` });
       for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const cx = x0 + (i + 0.5 + (j % 2) * 0.5) * Lw / nx, yy = cy - Dh / 2 + (j + 0.5) * Dh / ny, w = Lw / nx * 0.45, h = Dh / ny * 0.42; g.append(sv('polygon', { points: `${cx - w},${yy} ${cx},${yy - h} ${cx + w},${yy} ${cx},${yy + h}`, fill: c.sf < 1.5 ? HOT : '#5b6b80', 'fill-opacity': c.sf < 1.5 ? 0.45 : 0.3, stroke: '#7b8aa0', 'stroke-width': 0.6 })); }
-      k.push(g); for (const y of [cy - Dh / 4, cy, cy + Dh / 4]) k.push(...arrow(x0 - 40, y, x0 - ry - 4, y, RED, 1.6), ...arrow(x0 + Lw + 40, y, x0 + Lw + ry + 4, y, RED, 1.6));
+      k.push(g); for (const y of [cy - Dh / 4, cy, cy + Dh / 4]) k.push(MO.tug(arrow(x0 - 40, y, x0 - ry - 4, y, RED, 1.6), 4, 0), MO.tug(arrow(x0 + Lw + 40, y, x0 + Lw + ry + 4, y, RED, 1.6), -4, 0));
       k.push(T(x0 + Lw / 2, cy + Dh / 2 + 18, 'diamond-shaped dents (shown for illustration)', { s: 10 })); }
-    else { for (let i = 0; i <= 6; i++) { const x = x0 + Lw * i / 6; k.push(...arrow(x, cy - Dh / 2 - 26, x, cy - Dh / 2 - 4, RED, 1.4), ...arrow(x, cy + Dh / 2 + 26, x, cy + Dh / 2 + 4, RED, 1.4)); } k.push(T(x0 + Lw / 2, cy + Dh / 2 + 42, `outside pressure ${fmt(st.p, 0)} kPa`, { s: 10, c: INK })); }
+    else { for (let i = 0; i <= 6; i++) { const x = x0 + Lw * i / 6; k.push(MO.tug(arrow(x, cy - Dh / 2 - 26, x, cy - Dh / 2 - 4, RED, 1.4), 0, 4), MO.tug(arrow(x, cy + Dh / 2 + 26, x, cy + Dh / 2 + 4, RED, 1.4), 0, -4)); } k.push(T(x0 + Lw / 2, cy + Dh / 2 + 42, `outside pressure ${fmt(st.p, 0)} kPa`, { s: 10, c: INK })); }
     k.push(...dimL(x0, 36, x0 + Lw, 36, `L ${fmt(st.L, 0)}`), T(x0 - ry - 8, cy + 4, `D ${fmt(st.D, 0)}`, { a: 'end', s: 10.5, c: INK, h: 1 }));
     // end view
     const ex = 430, R0 = 46, n = ax ? 0 : c.n;
     k.push(sv('circle', { cx: ex, cy, r: R0, fill: 'none', stroke: '#5b6676', 'stroke-dasharray': '4 4' }));
-    if (n) { const pts = Array.from({ length: 181 }, (_, i) => { const th = i / 180 * 2 * Math.PI, r = R0 * (1 + 0.12 * Math.cos(n * th)); return `${ex + r * Math.cos(th)},${cy + r * Math.sin(th)}`; }); k.push(sv('polygon', { points: pts.join(' '), fill: HOT, 'fill-opacity': 0.15, stroke: sfCol(c.sf), 'stroke-width': 2.2 }), T(ex, cy + R0 + 22, `end view: ${n} lobes`, { s: 10.5, c: INK })); }
+    if (n) { const lob = a => Array.from({ length: 181 }, (_, i) => { const th = i / 180 * 2 * Math.PI, r = R0 * (1 + a * Math.cos(n * th)); return `${(ex + r * Math.cos(th)).toFixed(1)},${(cy + r * Math.sin(th)).toFixed(1)}`; }).join(' '); k.push(MO.anim(sv('polygon', { points: lob(0.12), fill: HOT, 'fill-opacity': 0.15, stroke: sfCol(c.sf), 'stroke-width': 2.2 }), 'points', [lob(0.12), lob(0.03), lob(0.12)], 2.6, { kt: '0;0.5;1', mode: 'spline' }), T(ex, cy + R0 + 22, `end view: ${n} lobes`, { s: 10.5, c: INK })); }
     else k.push(sv('circle', { cx: ex, cy, r: R0, fill: 'none', stroke: sfCol(c.sf), 'stroke-width': 2.2 }), sv('circle', { cx: ex, cy, r: R0 - Math.max(1.5, R0 / c.Rt * 4), fill: 'none', stroke: STEEL }), T(ex, cy + R0 + 22, `end view · R/t ${fmt(c.Rt, 0)}`, { s: 10.5, c: INK }));
     k.push(T(ex, 52, ax ? `knockdown ${fmt(c.gam, 2)}` : `collapses at ${fmt(c.pcr * 1000, 0)} kPa`, { s: 11, c: sfCol(c.sf), w: 600 }));
     k.push(ii(x0 + Lw / 2, cy, ax ? 'bkcyl' : 'bkvac'), ii(ex + R0 + 18, cy - R0, ax ? 'bkknock' : 'bklobes'));

@@ -4,6 +4,7 @@
    maker, EN 13906 or the SMI handbook for a real design. */
 (() => {
 'use strict';
+const MO = window.CMS.mo;
 const { el, sv, fmt, store } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox, chips } = U;
 const $ = s => document.querySelector(s);
@@ -108,8 +109,13 @@ function compSvg(st, c) {
   const x0 = 110, rows = [['free L0', st.L0, 0], ['fitted L1', st.L1, c.F1], ['working L2', st.L2, c.F2], ['solid', c.Ls, c.Fs]];
   rows.forEach(([lab, L, F], i) => {
     const cy = 56 + i * 46, x1 = x0 + Math.max(4, L) * xs, n = Math.min(Math.round(st.na + 2), Math.max(2, Math.floor((x1 - x0) / Math.max(2, w * 1.1))));
-    k.push(ln(x0 - 4, cy - R - 5, x0 - 4, cy + R + 5, { c: STEEL, w: 3 }), ln(x1 + 4, cy - R - 5, x1 + 4, cy + R + 5, { c: STEEL, w: 3 }));
-    k.push(...coil(x0, x1, cy, R, n, w, i === 3 ? (st.L2 <= c.Ls ? RED : AMBER) : WIRE));
+    const plate = ln(x1 + 4, cy - R - 5, x1 + 4, cy + R + 5, { c: STEEL, w: 3 }), cl = coil(x0, x1, cy, R, n, w, i === 3 ? (st.L2 <= c.Ls ? RED : AMBER) : WIRE);
+    k.push(ln(x0 - 4, cy - R - 5, x0 - 4, cy + R + 5, { c: STEEL, w: 3 }));
+    // the fitted spring works through its stroke: pressed from L1 to L2 and released, again and again
+    const f = i === 1 && st.L1 > st.L2 && st.L2 > 0 ? Math.max(4, st.L2) / Math.max(4, st.L1) : 1;
+    if (f < 1 && !MO.still()) { const gs = sv('g', {}, sv('g', { transform: `translate(${-x0} 0)` }, ...cl)); gs.append(sv('animateTransform', { attributeName: 'transform', type: 'scale', values: `1 1;${f.toFixed(4)} 1;1 1`, keyTimes: '0;0.45;1', calcMode: 'spline', keySplines: '0.4 0 0.2 1;0.4 0 0.2 1', dur: '2.4s', repeatCount: 'indefinite' }));
+      k.push(sv('g', { transform: `translate(${x0} 0)` }, gs), MO.tug(plate, -(x1 - x0) * (1 - f), 0, 2.4)); }
+    else k.push(...cl, plate);
     k.push(T(x0 - 14, cy + 4, lab, { a: 'end', s: 10.5, c: INK }), T(x1 + 14, cy - 2, `${fmt(L, 1)} mm`, { a: 'start', s: 10, c: INK, h: 1 }), T(x1 + 14, cy + 12, i ? `${fmt(F, F < 100 ? 1 : 0)} N` : '0 N', { a: 'start', s: 10, h: 1 }));
   });
   k.push(...dimL(x0, 236, x0 + st.L0 * xs, 236, `stroke L1 → L2: ${fmt(st.L1 - st.L2, 1)} mm`, { ly: 230 }));

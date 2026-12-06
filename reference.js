@@ -294,6 +294,8 @@ function bagStackSvg() {
   k.push(sv('rect', { x: 300, y: py - 22, width: 24, height: 18, rx: 3, fill: '#a0a5ad' }), sv('rect', { x: 307, y: py - 40, width: 10, height: 18, fill: '#a0a5ad' }),
     sv('text', { x: 312, y: py - 46, 'text-anchor': 'middle', fill: DIM, 'font-size': 10, text: 'vacuum port (on breather, off the part)' }),
     sv('rect', { x: 92, y: mids[3][1] - 3, width: 8, height: 6, fill: '#e2554f' }), sv('text', { x: 96, y: py - 10, 'text-anchor': 'middle', fill: DIM, 'font-size': 10, text: 'thermocouple' }), sv('line', { x1: 96, x2: 96, y1: py - 6, y2: mids[3][1] - 4, stroke: DIM, 'stroke-width': 0.8 }));
+  // air drawn out through the breather to the port, and away up the vacuum line
+  { const by = mids[6][1]; for (const xs of [x0 + 60, x1 - 60]) k.push(...window.CMS.mo.dots(`M${xs} ${by} L312 ${by} L312 ${py - 44}`, { n: 3, dur: 3, r: 1.8, c: '#dff0ff', op: 0.85, fade: '0;1;1;0', off: xs > 200 ? 0.6 : 0 })); }
   const LK = ['bag', 'breather', 'relfilm', 'peelply', 'laminate', 'peelply', 'release', 'tool'];
   k.push(ii(92, 262, 'sealant'), ii(338, py - 14, 'vport'), ii(144, py - 14, 'tcbag'));
   [...mids].reverse().forEach(([n, yy, xx], i) => { const ty = 22 + i * 28;

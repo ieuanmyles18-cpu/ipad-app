@@ -216,7 +216,8 @@ function blSvg(b) {
   k.push(sv('rect', { x: cx - 120, y: yP - hh - 30, width: 240, height: 30, fill: G2, 'fill-opacity': 0.5 }), sv('rect', { x: cx - 120, y: yP + hh, width: 240, height: 30, fill: G1, 'fill-opacity': 0.5 }));
   for (const dx of [-p / 2, p / 2]) k.push(tooth(cx + dx, w / 2, false, G2));
   const pw = (p - w - g) / 2, pc = cx + p / 2 - w / 2 - pw; // pinion tooth touches the right wheel tooth
-  k.push(tooth(pc, pw, true, G1));
+  // on reversal the pinion tooth crosses the play and knocks against the other flank, then drives forward again
+  k.push(MO.tug(tooth(pc, pw, true, G1), -g, 0, 3.2));
   k.push(ln(cx - 130, yP, cx + 130, yP, { c: INK, d: '6 4' }), T(cx - 134, yP + 4, 'pitch line', { a: 'end', s: 10 }));
   const xa = cx - p / 2 + w / 2, xb = xa + g;
   k.push(ln(xa, yP - 4, xa, yP + 44, { c: AMBER }), ln(xb, yP - 4, xb, yP + 44, { c: AMBER }), ...arrow(xa - 18, yP + 40, xa, yP + 40, AMBER, 1.4), ...arrow(xb + 18, yP + 40, xb, yP + 40, AMBER, 1.4));

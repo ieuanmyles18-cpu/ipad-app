@@ -120,6 +120,9 @@ function loopSvg(rows, c, o) {
   const gt = `gap ${fmt(c.nom, 3)} (worst case ${fmt(c.meth[0].min, 3)} to ${fmt(c.meth[0].max, 3)})`;
   k.push(T(Math.max(70 + gt.length * 2.8, Math.min(560 - gt.length * 2.8, (a + b) / 2)), y + 18, gt, { s: 10.5, c: bad ? RED : INK, w: 600, h: 1 }));
   k.push(ii(Math.min(586, Math.max(70 + gt.length * 2.8, Math.min(560 - gt.length * 2.8, (a + b) / 2)) + gt.length * 2.9 + 14), y + 14, 'tsgap'));
+  // a marker walks the loop: along each dimension in turn, then back along the gap to the start
+  { let d = `M${X(0)} ${top + 14}`; rows.forEach((r, i) => { const yy = top + i * rh + 14; d += ` L${X(xs[i])} ${yy} L${X(xs[i + 1])} ${yy}`; }); d += ` L${X(xs[n])} ${y} L${X(0)} ${y}`;
+    k.push(...window.CMS.mo.dots(d, { n: 1, dur: 2.2 * (n + 1), r: 3.4, c: '#ffffff', op: 0.9 })); }
   k.push(T(16, H - 8, 'Green adds to the gap, amber takes from it. Arrow lengths to scale.', { a: 'start', s: 10 }));
   return mk(600, H, 'Tolerance stack-up loop', k);
 }

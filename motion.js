@@ -83,7 +83,7 @@ function spin(node, cx, cy, period, dir = 1) {
 }
 // animate one attribute through a list of values (a replay or a cycle); keyTimes optional
 function anim(node, attr, values, dur, o = {}) {
-  if (!still()) node.append(sv('animate', { attributeName: attr, values: values.join(';'), dur: `${dur}s`, repeatCount: 'indefinite', keyTimes: o.kt || null, calcMode: o.mode || null, begin: o.begin || null }));
+  if (!still()) node.append(sv('animate', { attributeName: attr, values: values.join(';'), dur: `${dur}s`, repeatCount: 'indefinite', keyTimes: o.kt || null, calcMode: o.mode || null, keySplines: o.mode === 'spline' ? Array(values.length - 1).fill('0.45 0 0.55 1').join(';') : null, begin: o.begin || null }));
   return node;
 }
 // move a group back and forth by (dx, dy), e.g. a vibrating mass or a pulsing load
@@ -97,5 +97,21 @@ const stillLayer = (...k) => sv('g', { class: 'mo-still' }, ...k.flat(9).filter(
 // a pulsing load arrow or marker
 const pulse = (node, period = 1.6) => { if (!still()) node.append(sv('animate', { attributeName: 'opacity', values: '1;0.45;1', dur: `${period}s`, repeatCount: 'indefinite' })); return node; };
 
-window.CMS.mo = { still, lim, lgrad, glow, dots, dash, pipe, wave, waves, rotor, packets, jiggle, drip, spin, anim, sway, runLayer, stillLayer, pulse, HOT };
+// a load arrow (or any group) that tugs in its own direction and eases back: shows a force being applied, cycle by cycle
+function tug(nodes, dx, dy, period = 1.8, o = {}) {
+  const g = sv('g', {}, ...[nodes].flat(9).filter(Boolean));
+  if (!still()) g.append(sv('animateTransform', { attributeName: 'transform', type: 'translate', values: `0 0;${dx} ${dy};0 0`, keyTimes: o.kt || '0;0.45;1', calcMode: 'spline', keySplines: '0.4 0 0.2 1;0.4 0 0.2 1', dur: `${lim(period, 0.3, 20).toFixed(2)}s`, begin: o.begin || null, repeatCount: 'indefinite' }));
+  return g;
+}
+// a group that turns back and forth about (cx, cy) by ±deg degrees (rocking teeth, a swinging part)
+function rock(node, cx, cy, deg, period = 2) {
+  if (!still()) node.append(sv('animateTransform', { attributeName: 'transform', type: 'rotate', values: `0 ${cx} ${cy};${deg} ${cx} ${cy};0 ${cx} ${cy};${-deg} ${cx} ${cy};0 ${cx} ${cy}`, dur: `${lim(period, 0.3, 20).toFixed(2)}s`, repeatCount: 'indefinite' }));
+  return node;
+}
+// morph a path between shapes (d strings with the same commands), there and back
+function morph(node, ds, period = 2.4) {
+  if (!still()) node.append(sv('animate', { attributeName: 'd', values: [...ds, ...ds.slice(0, -1).reverse()].join(';'), dur: `${lim(period, 0.3, 20).toFixed(2)}s`, repeatCount: 'indefinite', calcMode: 'spline', keySplines: Array(ds.length * 2 - 2).fill('0.45 0 0.55 1').join(';') }));
+  return node;
+}
+window.CMS.mo = { tug, rock, morph, still, lim, lgrad, glow, dots, dash, pipe, wave, waves, rotor, packets, jiggle, drip, spin, anim, sway, runLayer, stillLayer, pulse, HOT };
 })();

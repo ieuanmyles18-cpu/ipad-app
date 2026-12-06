@@ -4,6 +4,7 @@
    Simplified: concentric clamping and loading, one bolt; full VDI 2230 or FEA for critical joints. */
 (() => {
 'use strict';
+const MO = window.CMS.mo;
 const { el, sv, fmt, store } = window.CMS;
 const U = window.CMS.ui, { tile, field, card, verdict, note, num, sel, controls, tiles, bind, state, lineChart, chartBox, chips } = U;
 const $ = s => document.querySelector(s);
@@ -70,7 +71,7 @@ function jointSvg(s, c) {
   k.push(sv('rect', { x: cx - rh, y: top, width: 2 * rh, height: H, fill: '#15181d' }), sv('rect', { x: cx - rb, y: top - 2, width: 2 * rb, height: H + 4, fill: '#8d99ab', stroke: '#c9d2de' }));
   const hh = Math.max(8, 0.65 * c.d * sc); k.push(sv('rect', { x: cx - rw - 2, y: top - hh, width: 2 * rw + 4, height: hh, fill: '#a7b2c2', stroke: '#c9d2de' }), sv('rect', { x: cx - rw - 2, y: yb, width: 2 * rw + 4, height: hh * 1.2, fill: '#a7b2c2', stroke: '#c9d2de' }), sv('rect', { x: cx - rb, y: yb + hh * 1.2, width: 2 * rb, height: 8, fill: '#8d99ab', stroke: '#c9d2de' }));
   for (let yy = top + half + 6; yy < yb + hh * 1.2 + 8; yy += 4) k.push(ln(cx - rb, yy, cx + rb, yy + 3, { c: '#5b6676' }));
-  k.push(...arrow(plateL + 14, top + 12, plateL + 14, top - 22, RED, 2), ...arrow(plateL + 14, yb - 12, plateL + 14, yb + 22, RED, 2), ...arrow(plateL + W - 14, top + 12, plateL + W - 14, top - 22, RED, 2), ...arrow(plateL + W - 14, yb - 12, plateL + W - 14, yb + 22, RED, 2));
+  k.push(MO.tug([arrow(plateL + 14, top + 12, plateL + 14, top - 22, RED, 2), arrow(plateL + W - 14, top + 12, plateL + W - 14, top - 22, RED, 2)], 0, -4), MO.tug([arrow(plateL + 14, yb - 12, plateL + 14, yb + 22, RED, 2), arrow(plateL + W - 14, yb - 12, plateL + W - 14, yb + 22, RED, 2)], 0, 4));
   k.push(T(plateL, top - 30, `FA ${fmt(s.FA, 1)} kN`, { a: 'start', s: 10.5, c: RED, h: 1 }));
   k.push(...dimL(plateL - 14, top, plateL - 14, yb, `lk ${fmt(s.lk, 0)}`, { lx: plateL - 18, a: 'end' }), ...dimL(plateL, yb + hh * 1.2 + 26, plateL + W, yb + hh * 1.2 + 26, `DA ${fmt(c.DA, 0)}`, { ly: yb + hh * 1.2 + 40 }));
   k.push(T(cx + rw + spread + 6, top + half - 4, 'cone', { a: 'start', s: 10, c: BLUE, h: 1 }), T(cx + rw + 8, top - hh / 2 + 4, `M${c.d} · ${s.cls}`, { a: 'start', s: 11, c: INK, w: 600, h: 1 }));
@@ -90,6 +91,10 @@ function diagramSvg(c) {
   k.push(T(X(xb) + 6, Y(FV + c.FSA / 2) + 4, `FSA ${fmt(c.FSA / 1000, 2)}`, { a: 'start', s: 10, c: AMBER, h: 1 }), T(X(xb) + 6, Y(FV - c.FPA / 2) + 4, `FPA ${fmt(c.FPA / 1000, 2)}`, { a: 'start', s: 10, c: BLUE, h: 1 }));
   if (platePt > 0) k.push(ln(X(xb) - 4, Y(platePt), X(xb) + 4, Y(platePt), { c: GREEN, w: 2 }), ln(X(xb), Y(platePt), X(xb), Y(0), { c: GREEN, w: 2, d: '3 2' }), T(X(xb) - 6, Y(platePt / 2) + 4, `FKR ${fmt(platePt / 1000, 1)}`, { a: 'end', s: 10, c: GREEN, h: 1 }));
   else k.push(T(X(xb) - 6, Y0 - 8, 'joint opens', { a: 'end', s: 10, c: RED, h: 1 }));
+  // working points: as the load FA comes on (in step with the arrows on the joint) the bolt gains FSA and the plates lose FPA
+  if (!MO.still()) { const kt = { keyTimes: '0;0.45;1', calcMode: 'spline', keySplines: '0.4 0 0.2 1;0.4 0 0.2 1' }, cyc = (node, a, v) => node.append(sv('animate', { attributeName: a, values: v.join(';'), dur: '1.8s', repeatCount: 'indefinite', ...kt }));
+    const pb = sv('circle', { cx: X(fS), cy: Y(FV), r: 4, fill: AMBER, stroke: '#0d0f12' }), pp = sv('circle', { cx: X(fS), cy: Y(FV), r: 4, fill: BLUE, stroke: '#0d0f12' });
+    cyc(pb, 'cx', [X(fS), X(xb), X(fS)]); cyc(pb, 'cy', [Y(FV), Y(FV + c.FSA), Y(FV)]); cyc(pp, 'cx', [X(fS), X(xb), X(fS)]); cyc(pp, 'cy', [Y(FV), Y(Math.max(platePt, 0)), Y(FV)]); k.push(pb, pp); }
   k.push(T(X(fS * 0.45), Y(FV * 0.45) - 8, 'bolt', { a: 'end', s: 10, c: AMBER, h: 1 }), T(X(fS + fP * 0.6) + 6, Y(FV * 0.4), 'plates', { a: 'start', s: 10, c: BLUE, h: 1 }));
   k.push(ii(X(xb) + 66, Y(FV + c.FSA / 2) - 4, 'btphi'), ii(X(xb) - 74, Y(Math.max(platePt, 0) / 2) - 12, 'btfkr'), ii(X(0) + 96, Y(FV) - 10, 'btpre'));
   return k;

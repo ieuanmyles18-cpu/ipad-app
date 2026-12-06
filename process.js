@@ -276,7 +276,8 @@ function springCard() {
     const pt = a => [ox + Lf * Math.cos(a), oy - Lf * Math.sin(a)];
     const [nx, ny] = pt(a0), [sx, sy] = pt(a1);
     svg.replaceChildren(sv('polyline', { points: `${ox + 220},${oy} ${ox},${oy} ${nx},${ny}`, fill: 'none', stroke: DIM, 'stroke-width': 2, 'stroke-dasharray': '6 4' }),
-      sv('polyline', { points: `${ox + 220},${oy} ${ox},${oy} ${sx},${sy}`, fill: 'none', stroke: 'var(--series-1)', 'stroke-width': 4, 'stroke-linejoin': 'round' }),
+      // cooling from cure: the part leaves the tool shape and springs in, cycle after cycle
+      window.CMS.mo.anim(sv('polyline', { points: `${ox + 220},${oy} ${ox},${oy} ${sx},${sy}`, fill: 'none', stroke: 'var(--series-1)', 'stroke-width': 4, 'stroke-linejoin': 'round' }), 'points', [`${ox + 220},${oy} ${ox},${oy} ${nx},${ny}`, `${ox + 220},${oy} ${ox},${oy} ${sx},${sy}`, `${ox + 220},${oy} ${ox},${oy} ${sx},${sy}`, `${ox + 220},${oy} ${ox},${oy} ${nx},${ny}`], 5, { kt: '0;0.4;0.85;1', mode: 'spline' }),
       sv('text', { x: nx - 10, y: ny + 4, 'text-anchor': 'end', fill: DIM, 'font-size': 11, text: `tool ${st.theta}°` }), sv('text', { x: sx + 10, y: sy + 4, fill: INK, 'font-size': 11, text: `part ${fmt(st.theta - deg, 2)}°` }),
       sv('text', { x: 590, y: 168, 'text-anchor': 'end', fill: DIM, 'font-size': 10, text: 'angle change drawn ×10' }));
   }
